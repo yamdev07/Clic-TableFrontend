@@ -5,6 +5,7 @@ import { Toaster } from 'vue-sonner'
 import App from './App.vue'
 import router from './router'
 import './assets/skeleton.css'
+import './assets/theme.css'
 
 const app = createApp(App)
 
