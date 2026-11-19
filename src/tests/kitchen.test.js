@@ -178,4 +178,97 @@ describe('Kitchen store', () => {
     store.removeOrder('a')
     expect(store.orders.map((o) => o.id)).toEqual(['b'])
   })
+  describe('Kitchen store : actions', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.resetAllMocks()
+  })
+
+  it('startOrder appelle le backend puis recharge la liste', async () => {
+    api.patch.mockResolvedValueOnce({ data: {} })
+    api.get.mockResolvedValueOnce({ data: [makeOrder('o1', 'preparing')] })
+    const store = useKitchenStore()
+
+    const ok = await store.startOrder('o1')
+
+    expect(ok).toBe(true)
+    expect(api.patch).toHaveBeenCalledWith('/kitchen/orders/o1/cooking')
+    expect(api.get).toHaveBeenCalledWith('/kitchen/pending')
+    expect(store.preparingOrders.map((o) => o.id)).toEqual(['o1'])
+    expect(store.busyOrderIds).toEqual([])
+  })
+
+  it('markOrderReady appelle PATCH ready puis recharge', async () => {
+    api.patch.mockResolvedValueOnce({ data: {} })
+    api.get.mockResolvedValueOnce({ data: [makeOrder('o1', 'ready', { status: 'ready' })] })
+    const store = useKitchenStore()
+
+    expect(await store.markOrderReady('o1')).toBe(true)
+    expect(api.patch).toHaveBeenCalledWith('/kitchen/orders/o1/ready')
+    expect(store.readyOrders).toHaveLength(1)
+  })
+
+  it('reportOutOfStock appelle la route du plat puis recharge', async () => {
+    api.patch.mockResolvedValueOnce({ data: {} })
+    api.get.mockResolvedValueOnce({ data: [] })
+    const store = useKitchenStore()
+
+    expect(await store.reportOutOfStock('o1', 'i1')).toBe(true)
+    expect(api.patch).toHaveBeenCalledWith('/kitchen/items/i1/rupture')
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('si le backend refuse, renvoie false et recharge quand même la liste', async () => {
+    api.patch.mockRejectedValueOnce({ response: { status: 422 } })
+    api.get.mockResolvedValueOnce({ data: [makeOrder('o1', 'ready', { status: 'ready' })] })
+    const store = useKitchenStore()
+    store.applyOrderUpdate(makeOrder('o1', 'preparing'))
+
+    const ok = await store.markOrderReady('o1')
+
+    expect(ok).toBe(false)
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(store.readyOrders).toHaveLength(1)
+    expect(store.busyOrderIds).toEqual([])
+  })
+
+  it("callWaiter ne recharge pas la liste quand l'appel réussit", async () => {
+    api.post.mockResolvedValueOnce({ data: {} })
+    const store = useKitchenStore()
+
+    expect(await store.callWaiter('o1')).toBe(true)
+    expect(api.post).toHaveBeenCalledWith('/kitchen/orders/o1/call-waiter')
+    expect(api.get).not.toHaveBeenCalled()
+  })
+
+  it("callWaiter recharge la liste quand l'appel est refusé", async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 422 } })
+    api.get.mockResolvedValueOnce({ data: [] })
+    const store = useKitchenStore()
+
+    expect(await store.callWaiter('o1')).toBe(false)
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it("bloque un deuxième clic pendant qu'une action est en cours sur la même commande", async () => {
+    let finish
+    api.patch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    api.get.mockResolvedValueOnce({ data: [] })
+    const store = useKitchenStore()
+
+    const first = store.startOrder('o1')
+    expect(store.busyOrderIds).toEqual(['o1'])
+
+    expect(await store.startOrder('o1')).toBe(false)
+    expect(api.patch).toHaveBeenCalledTimes(1)
+
+    finish({ data: {} })
+    expect(await first).toBe(true)
+    expect(store.busyOrderIds).toEqual([])
+  })
+})
 })

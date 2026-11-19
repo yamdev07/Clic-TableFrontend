@@ -1,471 +1,308 @@
 <template>
   <div class="kitchen-view">
-    <header class="header">
-      <h1>👨‍🍳 Écran Cuisine</h1>
-      <div class="header-actions">
-        <div class="legend">
-          <span class="legend-dot pending"></span> En attente
-          <span class="legend-dot cooking"></span> En cuisson
-          <span class="legend-dot ready"></span> Prêt
+    <header class="kv-header">
+      <div>
+        <div class="kv-title-row">
+          <h1>Écran Cuisine (KDS)</h1>
+          <span v-if="restaurantName" class="kv-restaurant">{{ restaurantName }}</span>
         </div>
-        <button @click="refreshOrders" class="refresh-btn">🔄 Actualiser</button>
-        <router-link to="/" class="back-btn">← Retour</router-link>
+        <p class="kv-date">{{ todayLabel }}</p>
       </div>
+
+      <label class="kv-search">
+        <Search :size="16" />
+        <input v-model="search" type="search" placeholder="Rechercher plat, table…" />
+      </label>
     </header>
 
-    <!-- Skeleton -->
-    <div v-if="loading" class="kitchen-grid">
-      <div v-for="col in 3" :key="col" class="kitchen-column">
-        <div class="sk sk-btn sk-full" style="margin-bottom:12px"></div>
-        <div v-for="n in 3" :key="n" class="sk sk-big sk-full" style="margin-bottom:10px"></div>
+    <section class="kv-stats">
+      <div class="kv-stat">
+        <div>
+          <span class="kv-stat-label">Nouvelles commandes</span>
+          <strong class="kv-stat-value">{{ pad(counts.pending) }}</strong>
+        </div>
+        <span class="kv-stat-icon kv-stat-icon--pending"><Receipt :size="18" /></span>
+      </div>
+      <div class="kv-stat">
+        <div>
+          <span class="kv-stat-label">En préparation</span>
+          <strong class="kv-stat-value">{{ pad(counts.preparing) }}</strong>
+        </div>
+        <span class="kv-stat-icon kv-stat-icon--preparing"><Flame :size="18" /></span>
+      </div>
+      <div class="kv-stat">
+        <div>
+          <span class="kv-stat-label">Commandes prêtes au passe</span>
+          <strong class="kv-stat-value">{{ pad(counts.ready) }}</strong>
+        </div>
+        <span class="kv-stat-icon kv-stat-icon--ready"><CircleCheck :size="18" /></span>
+      </div>
+    </section>
+
+    <div class="kv-toolbar">
+      <div class="kv-filters">
+        <button
+          v-for="filter in filters"
+          :key="filter.key"
+          type="button"
+          class="kv-chip"
+          :class="[`kv-chip--${filter.key}`, { 'is-active': activeFilter === filter.key }]"
+          @click="activeFilter = filter.key"
+        >
+          <component :is="filter.icon" :size="14" />
+          <span>{{ filter.label }} ({{ filter.count }})</span>
+        </button>
+      </div>
+      <div class="kv-toolbar-actions">
+        <button type="button" class="kv-btn" :disabled="refreshing" @click="refresh">
+          <RefreshCw :size="14" :class="{ spinning: refreshing }" />
+          <span>Actualiser</span>
+        </button>
+        <router-link v-if="canSeeDashboard" to="/" class="kv-btn kv-btn--outline">
+          <span>Tableau de bord</span>
+          <ChevronRight :size="14" />
+        </router-link>
       </div>
     </div>
 
-    <div v-else class="kitchen-grid">
-      <!-- Commandes en attente -->
-      <div class="kitchen-column">
-        <div class="column-header pending">
-          <h2>⏳ En attente</h2>
-          <span class="count">{{ pendingItems.length }}</span>
-        </div>
-        <div class="items-list">
-          <div v-for="item in pendingItems" :key="item.id" class="kitchen-card pending">
-            <div class="card-header">
-              <span class="order-number">#{{ item.order?.order_number }}</span>
-              <span class="table-number">Table {{ item.order?.table?.number }}</span>
-            </div>
-            <div class="card-body">
-              <div class="item-name">{{ item.item_name }}</div>
-              <div class="item-details">
-                <span class="quantity">x{{ item.quantity }}</span>
-                <span v-if="item.special_instructions" class="notes">📝 {{ item.special_instructions }}</span>
-              </div>
-            </div>
-            <div class="card-footer">
-              <span class="time">{{ formatTime(item.created_at) }}</span>
-              <div class="card-actions">
-                <button @click="startCooking(item)" class="action-btn start">Commencer</button>
-                <button @click="confirmRupture(item)" class="action-btn rupture" title="Signaler rupture de stock">🚫</button>
-              </div>
-            </div>
-          </div>
-          <div v-if="pendingItems.length === 0" class="empty-state">Aucune commande en attente</div>
+    <div v-if="loading" class="kv-grid" aria-busy="true">
+      <div v-for="n in 3" :key="n" class="kv-column">
+        <div class="kv-skeleton">
+          <div class="sk sk-btn sk-full"></div>
+          <div class="sk sk-big sk-full"></div>
+          <div class="sk sk-big sk-full"></div>
         </div>
       </div>
+    </div>
 
-      <!-- En cuisson -->
-      <div class="kitchen-column">
-        <div class="column-header cooking">
-          <h2>🔥 En cuisson</h2>
-          <span class="count">{{ cookingItems.length }}</span>
+    <div v-else class="kv-grid">
+      <section v-for="column in columns" :key="column.key" class="kv-column">
+        <header class="kv-column-header" :class="`kv-column-header--${column.key}`">
+          <h2>
+            <component :is="column.icon" :size="16" />
+            {{ column.title }}
+          </h2>
+          <span class="kv-count">{{ column.orders.length }}</span>
+        </header>
+        <div class="kv-column-body">
+          <p v-if="column.orders.length === 0" class="kv-empty">{{ column.empty }}</p>
+                    <KitchenOrderCard
+            v-for="order in column.orders"
+            :key="order.id"
+            :order="order"
+            :now="now"
+            :busy="busyOrderIds.includes(order.id)"
+            :waiter-called-at="calledAt[order.id] ?? null"
+            @start="onStart"
+            @ready="onReady"
+            @call-waiter="onCallWaiter"
+            @report-out-of-stock="(item) => onReportOutOfStock(order, item)"
+          />
         </div>
-        <div class="items-list">
-          <div v-for="item in cookingItems" :key="item.id" class="kitchen-card cooking">
-            <div class="card-header">
-              <span class="order-number">#{{ item.order?.order_number }}</span>
-              <span class="table-number">Table {{ item.order?.table?.number }}</span>
-            </div>
-            <div class="card-body">
-              <div class="item-name">{{ item.item_name }}</div>
-              <div class="item-details">
-                <span class="quantity">x{{ item.quantity }}</span>
-                <span v-if="item.special_instructions" class="notes">📝 {{ item.special_instructions }}</span>
-              </div>
-            </div>
-            <div class="card-footer">
-              <span class="time">En cours...</span>
-              <button @click="markReady(item)" class="action-btn ready">Prêt</button>
-            </div>
-          </div>
-          <div v-if="cookingItems.length === 0" class="empty-state">Aucune commande en cuisson</div>
-        </div>
-      </div>
-
-      <!-- Prêts -->
-      <div class="kitchen-column">
-        <div class="column-header ready">
-          <h2>✅ Prêts</h2>
-          <span class="count">{{ readyItems.length }}</span>
-        </div>
-        <div class="items-list">
-          <div v-for="item in readyItems" :key="item.id" class="kitchen-card ready">
-            <div class="card-header">
-              <span class="order-number">#{{ item.order?.order_number }}</span>
-              <span class="table-number">Table {{ item.order?.table?.number }}</span>
-            </div>
-            <div class="card-body">
-              <div class="item-name">{{ item.item_name }}</div>
-              <div class="item-details">
-                <span class="quantity">x{{ item.quantity }}</span>
-              </div>
-            </div>
-            <div class="card-footer">
-              <span class="time">{{ formatTime(item.updated_at) }}</span>
-              <button @click="serveItem(item)" class="action-btn serve">Servi</button>
-            </div>
-          </div>
-          <div v-if="readyItems.length === 0" class="empty-state">Aucun plat prêt</div>
-        </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import api from '@/services/api'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import {
+  ChevronRight,
+  CircleCheck,
+  Flame,
+  Receipt,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Utensils,
+} from '@lucide/vue'
+import KitchenOrderCard from '@/components/kitchen/KitchenOrderCard.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useEcho } from '@/composables/useEcho'
-import { toast } from '@/composables/useNotif'
+import { useKitchenStore } from '@/stores/kitchen'
+import { RESTAURANT_TIMEZONE, matchesSearch } from '@/utils/kitchenDisplay'
 
 const authStore = useAuthStore()
-const { subscribeKitchen, disconnect: disconnectEcho } = useEcho()
+const kitchenStore = useKitchenStore()
+const { counts, loading, busyOrderIds } = storeToRefs(kitchenStore)
+const search = ref('')
+const activeFilter = ref('all')
+const refreshing = ref(false)
+const now = ref(Date.now())
 
-const allItems = ref([])
-const loading  = ref(true)
+const restaurantName = computed(() => authStore.user?.restaurant?.name ?? '')
+const canSeeDashboard = computed(() => authStore.canAccess('Dashboard'))
 
-const pendingItems = computed(() => allItems.value.filter(i => i.kitchen_status === 'pending'))
-const cookingItems = computed(() => allItems.value.filter(i => i.kitchen_status === 'cooking'))
-const readyItems   = computed(() => allItems.value.filter(i => i.kitchen_status === 'ready'))
+const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: RESTAURANT_TIMEZONE,
+})
+const todayLabel = computed(() => {
+  const text = dateFormatter.format(now.value)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+})
 
-let refreshInterval = null
+const pad = (n) => String(n).padStart(2, '0')
 
-// ── WebSocket handler ─────────────────────────────────────────────────────────
-function handleItemStatusChanged(data) {
-  const idx = allItems.value.findIndex(i => i.id === data.id)
-  if (idx !== -1) {
-    if (data.kitchen_status === 'served') {
-      allItems.value.splice(idx, 1)
-    } else {
-      allItems.value[idx] = { ...allItems.value[idx], ...data }
-    }
-  }
-}
+const filters = computed(() => [
+  { key: 'all', label: 'Toutes', icon: SlidersHorizontal, count: counts.value.all },
+  { key: 'pending', label: 'En attente', icon: Receipt, count: counts.value.pending },
+  { key: 'preparing', label: 'En préparation', icon: Flame, count: counts.value.preparing },
+  { key: 'ready', label: 'Prêtes', icon: Utensils, count: counts.value.ready },
+])
 
-function handleNewOrder(data) {
-  // Nouvelle commande envoyée en cuisine : ajoute les items en attente
-  const newItems = (data.items || []).map(item => ({
-    ...item,
-    order: {
-      id:           data.id,
-      order_number: data.order_number,
-      table:        data.table,
+const visible = (orders) => orders.filter((order) => matchesSearch(order, search.value))
+
+const columns = computed(() =>
+  [
+    {
+      key: 'pending',
+      title: 'En attente (Queued)',
+      icon: Receipt,
+      orders: visible(kitchenStore.pendingOrders),
+      empty: 'Aucune commande en attente de lancement',
     },
-  }))
-  newItems.forEach(item => {
-    if (!allItems.value.some(i => i.id === item.id)) {
-      allItems.value.push(item)
-    }
-  })
+    {
+      key: 'preparing',
+      title: 'En préparation (Preparing)',
+      icon: Flame,
+      orders: visible(kitchenStore.preparingOrders),
+      empty: 'Aucune préparation en cours',
+    },
+    {
+      key: 'ready',
+      title: 'Prêtes au passe (Ready)',
+      icon: Utensils,
+      orders: visible(kitchenStore.readyOrders),
+      empty: 'Aucune commande prête au passe',
+    },
+  ].filter((column) => activeFilter.value === 'all' || activeFilter.value === column.key),
+)
+// Heure du dernier appel au serveur, par commande (seulement affichage : rien n'est enregistré)
+const calledAt = ref({})
+
+const onStart = (order) => kitchenStore.startOrder(order.id)
+const onReady = (order) => kitchenStore.markOrderReady(order.id)
+
+async function onCallWaiter(order) {
+  const ok = await kitchenStore.callWaiter(order.id)
+  if (ok) calledAt.value = { ...calledAt.value, [order.id]: Date.now() }
 }
 
-// ── HTTP ──────────────────────────────────────────────────────────────────────
-const formatTime = (date) => {
-  if (!date) return ''
-  return new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
-
-// Squelette uniquement au premier chargement (pas de clignotement au polling)
-async function loadOrders() {
-  if (!allItems.value.length) loading.value = true
-  try {
-    const response = await api.get('/kitchen/pending')
-    allItems.value = response.data
-  } catch {
-    toast.error('Impossible de charger les commandes en cuisine')
-  } finally {
-    loading.value = false
-  }
-}
-
-const refreshOrders = () => loadOrders()
-
-async function startCooking(item) {
-  try {
-    await api.patch(`/kitchen/items/${item.id}/cooking`)
-    const idx = allItems.value.findIndex(i => i.id === item.id)
-    if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], kitchen_status: 'cooking' }
-    toast.success(`"${item.item_name}" en cours de cuisson`)
-  } catch { toast.error('Erreur lors du passage en cuisson') }
-}
-
-async function markReady(item) {
-  try {
-    await api.patch(`/kitchen/items/${item.id}/ready`)
-    const idx = allItems.value.findIndex(i => i.id === item.id)
-    if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], kitchen_status: 'ready' }
-    toast.success(`"${item.item_name}" prêt à servir`)
-  } catch { toast.error('Erreur lors du passage en prêt') }
-}
-
-async function serveItem(item) {
-  try {
-    await api.patch(`/kitchen/items/${item.id}/serve`)
-    allItems.value = allItems.value.filter(i => i.id !== item.id)
-    toast.success(`"${item.item_name}" servi`)
-  } catch { toast.error('Erreur lors du service') }
-}
-
-async function confirmRupture(item) {
+async function onReportOutOfStock(order, item) {
   const confirmed = window.confirm(
-    `Signaler rupture de stock pour "${item.item_name}" ?\n\nCela va retirer ce plat du menu jusqu'à réactivation.`
+    `Signaler la rupture de « ${item.item_name} » ?\n\n` +
+      'Le plat sera retiré du menu pour tout le restaurant et de cette commande. ' +
+      'La cuisine ne peut pas annuler cette action.',
   )
   if (!confirmed) return
-  try {
-    await api.patch(`/kitchen/items/${item.id}/rupture`)
-    allItems.value = allItems.value.filter(i => i.id !== item.id)
-    toast.warning(`Rupture signalée : "${item.item_name}"`)
-  } catch { toast.error('Erreur lors de la rupture') }
+  await kitchenStore.reportOutOfStock(order.id, item.id)
 }
 
-// ── Lifecycle ─────────────────────────────────────────────────────────────────
-onMounted(() => {
-  loadOrders()
-  // Polling de secours toutes les 15 s (le WS est la source principale)
-  refreshInterval = setInterval(loadOrders, 15000)
+async function refresh() {
+  refreshing.value = true
+  await kitchenStore.loadOrders()
+  now.value = Date.now()
+  refreshing.value = false
+}
 
-  const restaurantId = authStore.user?.restaurant_id
-  if (restaurantId) {
-    subscribeKitchen(restaurantId, {
-      'item.status.changed': handleItemStatusChanged,
-      'order.received':      handleNewOrder,
-    })
-  }
+let clockTimer = null
+let refreshTimer = null
+
+onMounted(() => {
+  kitchenStore.loadOrders()
+  // Les minutes écoulées et les retards se mettent à jour toutes les 30 secondes
+  clockTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 30000)
+  // Rechargement de secours toutes les 15 s (le temps réel viendra à l'étape 4)
+  refreshTimer = setInterval(() => kitchenStore.loadOrders(), 15000)
 })
 
 onBeforeUnmount(() => {
-  if (refreshInterval) clearInterval(refreshInterval)
-  disconnectEcho()
+  clearInterval(clockTimer)
+  clearInterval(refreshTimer)
 })
 </script>
 
 <style scoped>
 .kitchen-view {
   min-height: 100vh;
-  background: #f7fafc;
-  padding: 20px;
+  padding: 24px 32px 40px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
 }
-
-.header {
-  background: white;
-  padding: 16px 24px;
-  border-radius: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+.kv-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.kv-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kv-title-row h1 { margin: 0; font-family: var(--font-serif); font-size: 28px; font-weight: 400; color: var(--text); }
+.kv-restaurant { padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-text); font-size: 12px; font-weight: 600; }
+.kv-date { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+.kv-search {
+  display: flex; align-items: center; gap: 8px; flex: 0 1 380px; min-width: 240px; height: 40px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-muted);
 }
+.kv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
 
-.header h1 {
-  color: #2d3748;
-  font-size: 24px;
-  margin: 0;
+.kv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kv-stat {
+  display: flex; align-items: center; justify-content: space-between; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
 }
+.kv-stat-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.kv-stat-value { display: block; margin-top: 4px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kv-stat-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; }
+.kv-stat-icon--pending { background: rgba(107, 33, 168, 0.12); color: var(--kitchen-queued); }
+.kv-stat-icon--preparing { background: rgba(234, 88, 12, 0.12); color: var(--kitchen-preparing); }
+.kv-stat-icon--ready { background: rgba(21, 128, 61, 0.12); color: var(--kitchen-ready); }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+.kv-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
 }
-
-.legend {
-  display: flex;
-  gap: 16px;
-  font-size: 12px;
+.kv-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.kv-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
 }
-
-.legend-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 4px;
+.kv-chip:hover { color: var(--text); }
+.kv-chip.is-active { color: #fff; }
+.kv-chip.is-active.kv-chip--all,
+.kv-chip.is-active.kv-chip--preparing { background: var(--kitchen-preparing); border-color: var(--kitchen-preparing); }
+.kv-chip.is-active.kv-chip--pending { background: var(--kitchen-queued); border-color: var(--kitchen-queued); }
+.kv-chip.is-active.kv-chip--ready { background: var(--kitchen-ready); border-color: var(--kitchen-ready); }
+.kv-toolbar-actions { display: flex; gap: 10px; }
+.kv-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
 }
+.kv-btn:hover:not(:disabled) { background: var(--surface-2); }
+.kv-btn:disabled { opacity: 0.6; cursor: default; }
+.kv-btn--outline { border-color: var(--brand-text); color: var(--brand-text); }
+.kv-btn--outline:hover { background: var(--brand-soft); }
+.spinning { animation: kv-spin 0.9s linear infinite; }
+@keyframes kv-spin { to { transform: rotate(360deg); } }
 
-.legend-dot.pending { background: #f56565; }
-.legend-dot.cooking { background: #ed8936; }
-.legend-dot.ready { background: #48bb78; }
-
-.refresh-btn, .back-btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  text-decoration: none;
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
+.kv-column {
+  min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
 }
-
-.refresh-btn {
-  background: #4299e1;
-  color: white;
+.kv-column-header { display: flex; align-items: center; justify-content: space-between; padding: 14px; color: #fff; }
+.kv-column-header h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-sans); font-size: 14px; font-weight: 700; }
+.kv-column-header--pending { background: var(--kitchen-queued); }
+.kv-column-header--preparing { background: var(--kitchen-preparing); }
+.kv-column-header--ready { background: var(--kitchen-ready); }
+.kv-count {
+  min-width: 24px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.2);
+  font-size: 12px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums;
 }
-
-.back-btn {
-  background: #718096;
-  color: white;
-}
-
-.kitchen-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-.kitchen-column {
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 140px);
-}
-
-.column-header {
-  padding: 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 2px solid;
-}
-
-.column-header.pending { border-color: #f56565; background: #fff5f5; }
-.column-header.cooking { border-color: #ed8936; background: #fffaf0; }
-.column-header.ready { border-color: #48bb78; background: #f0fff4; }
-
-.column-header h2 {
-  font-size: 16px;
-  margin: 0;
-}
-
-.count {
-  background: #e2e8f0;
-  padding: 2px 8px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.items-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.kitchen-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 12px;
-  transition: all 0.2s;
-}
-
-.kitchen-card.pending { border-left: 4px solid #f56565; }
-.kitchen-card.cooking { border-left: 4px solid #ed8936; }
-.kitchen-card.ready { border-left: 4px solid #48bb78; }
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 12px;
-}
-
-.order-number {
-  font-weight: bold;
-  color: #2d3748;
-}
-
-.table-number {
-  color: #718096;
-}
-
-.card-body {
-  margin-bottom: 10px;
-}
-
-.item-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.item-details {
-  display: flex;
-  gap: 10px;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #718096;
-}
-
-.notes {
-  font-style: italic;
-}
-
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #e2e8f0;
-}
-
-.card-actions {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.time {
-  font-size: 11px;
-  color: #a0aec0;
-}
-
-.action-btn {
-  padding: 4px 12px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.action-btn.start { background: #f56565; color: white; }
-.action-btn.start:hover { background: #e53e3e; }
-
-.action-btn.ready { background: #ed8936; color: white; }
-.action-btn.ready:hover { background: #dd6b20; }
-
-.action-btn.serve { background: #48bb78; color: white; }
-.action-btn.serve:hover { background: #38a169; }
-
-.action-btn.rupture {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 4px 8px;
-}
-.action-btn.rupture:hover { background: #fecaca; }
-
-.empty-state {
-  text-align: center;
-  padding: 40px;
-  color: #a0aec0;
-  font-size: 13px;
-}
-
-@media (max-width: 900px) {
-  .kitchen-grid {
-    grid-template-columns: 1fr;
-  }
-  .kitchen-column {
-    height: auto;
-    max-height: 400px;
-  }
-}
+.kv-column-body { display: flex; flex-direction: column; gap: 12px; padding: 8px; min-height: 320px; }
+.kv-skeleton { padding: 12px; }
+.kv-empty { margin: 0; padding: 32px 12px; text-align: center; font-size: 12px; font-style: italic; color: var(--text-muted); }
 </style>

@@ -7,10 +7,11 @@ const SCREEN_STAGES = ['pending', 'preparing', 'ready']
 const isOnScreen = (order) => SCREEN_STAGES.includes(order?.kitchen_stage)
 
 export const useKitchenStore = defineStore('kitchen', {
-  state: () => ({
+   state: () => ({
     orders: [],
     loading: false, // true seulement pendant le tout premier chargement
     loaded: false,
+    busyOrderIds: [], // commandes dont une action est en cours (évite les doubles clics)
   }),
 
   getters: {
@@ -55,8 +56,48 @@ export const useKitchenStore = defineStore('kitchen', {
       else this.orders[index] = order
     },
 
-    removeOrder(orderId) {
+       removeOrder(orderId) {
       this.orders = this.orders.filter((o) => o.id !== orderId)
+    },
+
+    // Exécute une action sur une commande, puis recharge la liste depuis le backend.
+    // Renvoie true si l'action a réussi. Aucune notification d'erreur ici : api.js affiche déjà
+    // les erreurs 403, 422, 500 et réseau. Après un refus on recharge quand même, car l'état
+    // affiché est peut-être périmé (par exemple un serveur a déjà confirmé le service).
+    async runOrderAction(orderId, request, { reloadOnSuccess = true } = {}) {
+      if (this.busyOrderIds.includes(orderId)) return false
+      this.busyOrderIds.push(orderId)
+      let ok = false
+      try {
+        await request()
+        ok = true
+      } catch {
+        ok = false
+      } finally {
+        this.busyOrderIds = this.busyOrderIds.filter((id) => id !== orderId)
+      }
+      if (!ok || reloadOnSuccess) await this.loadOrders()
+      return ok
+    },
+
+    startOrder(orderId) {
+      return this.runOrderAction(orderId, () => kitchenService.startOrder(orderId))
+    },
+
+    markOrderReady(orderId) {
+      return this.runOrderAction(orderId, () => kitchenService.markOrderReady(orderId))
+    },
+
+    // Notification seulement : la commande reste « ready », donc pas de rechargement si ça réussit
+    callWaiter(orderId) {
+      return this.runOrderAction(orderId, () => kitchenService.callWaiter(orderId), {
+        reloadOnSuccess: false,
+      })
+    },
+
+    reportOutOfStock(orderId, itemId) {
+      return this.runOrderAction(orderId, () => kitchenService.reportOutOfStock(itemId))
     },
   },
 })
+
