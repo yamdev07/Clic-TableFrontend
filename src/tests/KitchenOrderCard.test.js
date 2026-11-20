@@ -188,5 +188,37 @@ describe('KitchenOrderCard', () => {
     expect(wrapper.text()).toContain('Serveur prévenu à 11:05')
     expect(wrapper.text()).toContain('Rappeler')
   })
+    it('plat indisponible dans le menu : badge, avertissement et lancement désactivé', () => {
+    const wrapper = mountCard(
+      makeOrder({
+        status: 'open',
+        items: [
+          makeItem({ id: 'a', item_name: 'Beignets de Poisson', menu_out_of_stock: true }),
+          makeItem({ id: 'b', item_name: 'Alloco' }),
+        ],
+      }),
+    )
+
+    expect(wrapper.text()).toContain('Indisponible')
+    expect(wrapper.text()).toContain('le serveur doit modifier ou annuler la commande')
+    expect(wrapper.find('.koc-btn').attributes('disabled')).toBeDefined()
+  })
+
+  it("plat indisponible : cliquer sur le bouton de lancement n'émet rien", async () => {
+    const wrapper = mountCard(
+      makeOrder({ status: 'open', items: [makeItem({ menu_out_of_stock: true })] }),
+    )
+
+    await wrapper.find('.koc-btn').trigger('click')
+
+    expect(wrapper.emitted('start')).toBeUndefined()
+  })
+
+  it("sans plat indisponible, le lancement reste possible et rien n'est signalé", () => {
+    const wrapper = mountCard(makeOrder({ status: 'open' }))
+
+    expect(wrapper.text()).not.toContain('Indisponible')
+    expect(wrapper.find('.koc-btn').attributes('disabled')).toBeUndefined()
+  })
 })
 

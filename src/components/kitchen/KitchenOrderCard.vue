@@ -86,7 +86,8 @@
           <span class="koc-item-line" :class="{ 'is-done': checked[item.id] }">
             <strong class="koc-qty">{{ item.quantity }}x</strong> {{ item.item_name }}
           </span>
-          <span v-if="item.out_of_stock" class="koc-badge koc-badge--red">Rupture</span>
+                   <span v-if="item.out_of_stock" class="koc-badge koc-badge--red">Rupture</span>
+          <span v-if="item.menu_out_of_stock" class="koc-badge koc-badge--red">Indisponible</span>
           <span v-if="optionsLabel(item)" class="koc-item-note">{{ optionsLabel(item) }}</span>
           <span v-if="item.special_instructions" class="koc-item-note koc-item-note--instr">
             <StickyNote :size="12" />
@@ -106,16 +107,20 @@
       </li>
     </ul>
 
-    <p v-if="allOutOfStock" class="koc-warning">
+        <p v-if="allOutOfStock" class="koc-warning">
       Tous les plats sont en rupture : le serveur doit annuler la commande.
+    </p>
+    <p v-if="menuBlocked" class="koc-warning">
+      Plat indisponible : le serveur doit modifier ou annuler la commande avant son lancement.
     </p>
 
     <div v-if="primaryAction" class="koc-actions">
       <button
-        v-if="primaryAction === 'start'"
+               v-if="primaryAction === 'start'"
         type="button"
         class="koc-btn koc-btn--dark"
-        :disabled="busy"
+        :disabled="busy || menuBlocked"
+        :title="menuBlocked ? 'Un plat est indisponible : en attente du serveur' : undefined"
         @click="emit('start', order)"
       >
         <Flame :size="16" class="koc-flame" />
@@ -200,6 +205,8 @@ const primaryAction = computed(() => {
 const allOutOfStock = computed(
   () => items.value.length > 0 && items.value.every((item) => item.out_of_stock),
 )
+// Un plat pas encore lancé est déclaré en rupture dans le menu : le backend refuse le lancement
+const menuBlocked = computed(() => items.value.some((item) => item.menu_out_of_stock))
 
 const canReport = (item) =>
   props.order.status === 'in_progress' &&
