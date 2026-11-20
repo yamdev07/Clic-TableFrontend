@@ -104,8 +104,10 @@ export const useAuthStore = defineStore('auth', {
         const response = await api.get('/me')
         this.user = response.data
         return response.data
-      } catch (error) {
-        this.logout()
+           } catch (error) {
+        // Seul un refus d'authentification (401) invalide la session :
+        // une coupure réseau ou une erreur serveur ne déconnecte pas l'utilisateur.
+        if (error.response?.status === 401) this.logout()
         return null
       }
     },

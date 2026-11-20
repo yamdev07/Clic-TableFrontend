@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import Notification from '@/components/Notification.vue'
 import Sidebar from '@/components/Sidebar.vue'
@@ -32,9 +32,13 @@ const showSidebar = computed(
   () => !['/login', '/register'].includes(route.path) && !authStore.isSuperAdmin,
 )
 
-if (authStore.token && !authStore.user) {
-  authStore.fetchMe()
-}
+
+
+onMounted(async () => {
+  if (authStore.token && !authStore.user) {
+    await authStore.fetchMe()
+  }
+})
 </script>
 
 <style>

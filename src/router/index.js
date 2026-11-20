@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNavLoader } from '@/composables/useNavLoader'
+import { authGuard } from '@/router/guard'
 
 const routes = [
   {
@@ -94,29 +95,11 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from) => {
+router.beforeEach(async (to) => {
   const { start } = useNavLoader()
   start()
 
-  const authStore = useAuthStore()
-  const isAuthenticated = authStore.isAuthenticated
-
-  if (to.meta.requiresGuest && isAuthenticated) {
-    return authStore.homeRoute
-  }
-
-  if (to.meta.requiresAuth) {
-    if (!isAuthenticated) return '/login'
-
-    if (authStore.user && to.name !== 'Login') {
-      const allowed = authStore.canAccess(to.name)
-      if (!allowed) {
-        return authStore.homeRoute
-      }
-    }
-  }
-
-  return true
+  return authGuard(to, useAuthStore())
 })
 
 router.afterEach(() => {
