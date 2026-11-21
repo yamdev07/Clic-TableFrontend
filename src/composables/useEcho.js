@@ -10,8 +10,26 @@ import { ref } from 'vue'
 import { API_BASE_URL, REVERB } from '@/config'
 
 let echoInstance = null
+let echoToken = null // jeton avec lequel la connexion a été ouverte
+
+const currentToken = () => localStorage.getItem('token') ?? ''
+
+function closeEcho() {
+  try {
+    echoInstance?.connector?.pusher?.disconnect()
+  } catch {
+    // connexion déjà fermée
+  }
+  echoInstance = null
+  echoToken = null
+}
 
 async function getEcho() {
+  const token = currentToken()
+
+  // Autre compte depuis l'ouverture (déconnexion puis reconnexion sans recharger la page) :
+  // l'ancienne connexion porte l'ancien jeton, on en ouvre une neuve.
+  if (echoInstance && echoToken !== token) closeEcho()
   if (echoInstance) return echoInstance
 
   try {
@@ -20,45 +38,53 @@ async function getEcho() {
       import('pusher-js'),
     ])
 
+    // Un autre abonnement a pu ouvrir la connexion pendant le chargement des modules
+    if (echoInstance && echoToken === token) return echoInstance
+
     window.Pusher = Pusher
 
-    echoInstance = new Echo({
+    const instance = new Echo({
       broadcaster: 'reverb',
-      key:         REVERB.key,
-      wsHost:      REVERB.host,
-      wsPort:      REVERB.port,
-      wssPort:     REVERB.port,
-      forceTLS:    REVERB.scheme === 'https',
+      key: REVERB.key,
+      wsHost: REVERB.host,
+      wsPort: REVERB.port,
+      wssPort: REVERB.port,
+      forceTLS: REVERB.scheme === 'https',
       enabledTransports: ['ws', 'wss'],
       // Désactiver les retries automatiques de Pusher
-      activityTimeout:  30000,
-      pongTimeout:      10000,
+      activityTimeout: 30000,
+      pongTimeout: 10000,
       authEndpoint: `${API_BASE_URL}/broadcasting/auth`,
       auth: {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token') ?? ''}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       },
     })
+    echoInstance = instance
+    echoToken = token
 
     // Si Reverb est indisponible : log propre, pas de spam
-    const pusher = echoInstance.connector.pusher
+    const pusher = instance.connector.pusher
+    const drop = () => {
+      pusher.disconnect()
+      if (echoInstance === instance) {
+        echoInstance = null
+        echoToken = null
+      }
+    }
     pusher.connection.bind('unavailable', () => {
       console.warn('[WebSocket] Reverb indisponible — polling actif. Démarrez : php artisan reverb:start')
-      pusher.disconnect()
-      echoInstance = null
+      drop()
     })
     pusher.connection.bind('failed', () => {
       console.warn('[WebSocket] Connexion Reverb échouée — polling actif.')
-      pusher.disconnect()
-      echoInstance = null
+      drop()
     })
 
-    return echoInstance
+    return instance
   } catch (err) {
     console.warn(
       '[useEcho] Laravel Echo non disponible — polling actif comme fallback.\n' +
-      'Exécutez : npm install',
+        'Exécutez : npm install',
       err.message,
     )
     return null
@@ -67,37 +93,31 @@ async function getEcho() {
 
 export function useEcho() {
   const connected = ref(false)
-  const subscriptions = []
+  const bindings = [] // écouteurs posés par ce composant : { channel, event, handler }
 
-  async function subscribeKitchen(restaurantId, listeners) {
+  async function subscribe(channelName, listeners) {
     const echo = await getEcho()
     if (!echo) return null
 
-    const channel = echo.private(`kitchen.${restaurantId}`)
+    const channel = echo.private(channelName)
     for (const [event, handler] of Object.entries(listeners)) {
       channel.listen(`.${event}`, handler)
+      bindings.push({ channel, event: `.${event}`, handler })
     }
-    subscriptions.push(channel)
     connected.value = true
     return channel
   }
 
-  async function subscribeRestaurant(restaurantId, listeners) {
-    const echo = await getEcho()
-    if (!echo) return null
+  const subscribeKitchen = (restaurantId, listeners) => subscribe(`kitchen.${restaurantId}`, listeners)
+  const subscribeRestaurant = (restaurantId, listeners) => subscribe(`restaurant.${restaurantId}`, listeners)
 
-    const channel = echo.private(`restaurant.${restaurantId}`)
-    for (const [event, handler] of Object.entries(listeners)) {
-      channel.listen(`.${event}`, handler)
-    }
-    subscriptions.push(channel)
-    connected.value = true
-    return channel
-  }
-
+  // Retire seulement les écouteurs de ce composant. Le canal n'est pas fermé : un autre écran
+  // peut l'utiliser, et un canal fermé puis rouvert garderait un abonnement périmé.
   function disconnect() {
-    subscriptions.forEach(ch => ch.unsubscribe?.())
-    subscriptions.length = 0
+    for (const { channel, event, handler } of bindings) {
+      channel.stopListening(event, handler)
+    }
+    bindings.length = 0
     connected.value = false
   }
 
