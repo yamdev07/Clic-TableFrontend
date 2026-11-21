@@ -132,4 +132,33 @@ describe('useEcho', () => {
     expect(handlerA).not.toHaveBeenCalled()
     expect(handlerB).toHaveBeenCalledTimes(1)
   })
+    it("un abonnement encore en cours quand disconnect est appelé ne pose aucun écouteur", async () => {
+    const { useEcho } = await load()
+    const handler = vi.fn()
+    const api = useEcho()
+
+    const pending = api.subscribeKitchen('r1', { 'kitchen.order.updated': handler })
+    api.disconnect() // l'écran est quitté avant la fin de l'abonnement
+
+    expect(await pending).toBeNull()
+    expect(api.connected.value).toBe(false)
+    expect(fake.instances[0].channels).toEqual({})
+  })
+
+  it('le même composant peut se réabonner après un disconnect', async () => {
+    const { useEcho } = await load()
+    const handler = vi.fn()
+    const api = useEcho()
+
+    await api.subscribeKitchen('r1', { 'kitchen.order.updated': handler })
+    api.disconnect()
+    await api.subscribeKitchen('r2', { 'kitchen.order.updated': handler })
+
+    fake.instances[0].channels['kitchen.r1'].emit('.kitchen.order.updated', { id: 'x' })
+    expect(handler).not.toHaveBeenCalled()
+
+    fake.instances[0].channels['kitchen.r2'].emit('.kitchen.order.updated', { id: 'o1' })
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(api.connected.value).toBe(true)
+  })
 })

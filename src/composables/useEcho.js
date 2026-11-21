@@ -93,11 +93,14 @@ async function getEcho() {
 
 export function useEcho() {
   const connected = ref(false)
-  const bindings = [] // écouteurs posés par ce composant : { channel, event, handler }
+   const bindings = [] // écouteurs posés par ce composant : { channel, event, handler }
+  let generation = 0 // augmente à chaque disconnect : un abonnement démarré avant est abandonné
 
   async function subscribe(channelName, listeners) {
+      const startedAt = generation
     const echo = await getEcho()
-    if (!echo) return null
+    // Pas de connexion, ou disconnect() appelé pendant l'attente (écran quitté) : on ne pose rien
+    if (!echo || startedAt !== generation) return null
 
     const channel = echo.private(channelName)
     for (const [event, handler] of Object.entries(listeners)) {
@@ -113,7 +116,8 @@ export function useEcho() {
 
   // Retire seulement les écouteurs de ce composant. Le canal n'est pas fermé : un autre écran
   // peut l'utiliser, et un canal fermé puis rouvert garderait un abonnement périmé.
-  function disconnect() {
+   function disconnect() {
+    generation++
     for (const { channel, event, handler } of bindings) {
       channel.stopListening(event, handler)
     }
