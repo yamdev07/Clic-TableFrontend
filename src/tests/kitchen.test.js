@@ -271,4 +271,113 @@ describe('Kitchen store', () => {
     expect(store.busyOrderIds).toEqual([])
   })
 })
+describe('Kitchen store : temps réel', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.resetAllMocks()
+  })
+
+  it('kitchen.order.updated : place la commande dans sa colonne, sans doublon', () => {
+    const store = useKitchenStore()
+
+    store.handleOrderUpdated(makeOrder('a', 'pending'))
+    store.handleOrderUpdated(makeOrder('a', 'preparing'))
+    store.handleOrderUpdated(makeOrder('a', 'preparing')) // même événement reçu deux fois
+
+    expect(store.orders).toHaveLength(1)
+    expect(store.pendingOrders).toHaveLength(0)
+    expect(store.preparingOrders.map((o) => o.id)).toEqual(['a'])
+  })
+
+  it('kitchen.order.updated avec kitchen_stage nul : retire la carte', () => {
+    const store = useKitchenStore()
+    store.applyOrderUpdate(makeOrder('a', 'ready'))
+
+    store.handleOrderUpdated(makeOrder('a', null, { status: 'served' }))
+
+    expect(store.orders).toEqual([])
+  })
+
+  it('order.cancelled : retire la commande annulée', () => {
+    const store = useKitchenStore()
+    store.applyOrderUpdate(makeOrder('a', 'pending'))
+    store.applyOrderUpdate(makeOrder('b', 'ready'))
+
+    store.handleOrderCancelled({ id: 'a', order_number: 'ORD-a', table: { id: 't1', number: '8' } })
+
+    expect(store.orders.map((o) => o.id)).toEqual(['b'])
+  })
+
+  it('order.cancelled pour une commande inconnue : ne change rien', () => {
+    const store = useKitchenStore()
+    store.applyOrderUpdate(makeOrder('a', 'pending'))
+
+    store.handleOrderCancelled({ id: 'zzz', order_number: 'ORD-zzz', table: null })
+
+    expect(store.orders.map((o) => o.id)).toEqual(['a'])
+  })
+
+  it('order.received : recharge la liste depuis le backend', async () => {
+    api.get.mockResolvedValueOnce({ data: [makeOrder('n', 'pending')] })
+    const store = useKitchenStore()
+
+    await store.handleOrderReceived()
+
+    expect(api.get).toHaveBeenCalledWith('/kitchen/pending')
+    expect(store.pendingOrders.map((o) => o.id)).toEqual(['n'])
+  })
+
+  it("un événement arrivé pendant un chargement n'est pas écrasé par une réponse plus ancienne", async () => {
+    let answerFirst
+    // Premier chargement : lent, sa réponse sera plus ancienne que l'événement
+    api.get.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerFirst = resolve
+      }),
+    )
+    // Rechargement : l'état à jour
+    api.get.mockResolvedValueOnce({ data: [makeOrder('a', 'preparing')] })
+    const store = useKitchenStore()
+
+    const slow = store.loadOrders()
+    store.handleOrderUpdated(makeOrder('a', 'preparing')) // l'événement arrive avant la réponse
+    answerFirst({ data: [makeOrder('a', 'pending')] })
+    await slow
+
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(store.preparingOrders.map((o) => o.id)).toEqual(['a'])
+    expect(store.pendingOrders).toHaveLength(0)
+  })
+
+  it("sans événement pendant le chargement : une seule requête", async () => {
+    api.get.mockResolvedValueOnce({ data: [] })
+    const store = useKitchenStore()
+
+    await store.loadOrders()
+
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('une seule relance, même si un autre événement arrive pendant la relance', async () => {
+    let answerFirst
+    let answerSecond
+    api.get.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    api.get.mockReturnValueOnce(new Promise((resolve) => (answerSecond = resolve)))
+    const store = useKitchenStore()
+
+    const pending = store.loadOrders()
+    store.handleOrderUpdated(makeOrder('a', 'pending'))
+    answerFirst({ data: [] })
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
+
+    // Au plus une relance : un événement arrivé pendant la relance sera repris au prochain rechargement
+    store.handleOrderUpdated(makeOrder('b', 'pending'))
+    answerSecond({ data: [makeOrder('a', 'pending')] })
+    await pending
+
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(store.loading).toBe(false)
+    expect(store.orders.map((o) => o.id)).toEqual(['a'])
+  })
+})
 })
