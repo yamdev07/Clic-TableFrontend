@@ -105,7 +105,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import {
   ChevronRight,
@@ -120,6 +120,7 @@ import {
 import KitchenOrderCard from '@/components/kitchen/KitchenOrderCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useKitchenStore } from '@/stores/kitchen'
+import { useEcho } from '@/composables/useEcho'
 import { RESTAURANT_TIMEZONE, matchesSearch } from '@/utils/kitchenDisplay'
 
 const authStore = useAuthStore()
@@ -209,6 +210,29 @@ async function refresh() {
   refreshing.value = false
 }
 
+// ── Temps réel : abonnement dès que le restaurant de l'utilisateur est connu ──
+const { subscribeKitchen, disconnect: disconnectEcho } = useEcho()
+
+const restaurantId = computed(() => authStore.user?.restaurant_id ?? null)
+
+watch(
+  restaurantId,
+  async (id) => {
+    disconnectEcho() // abandonne l'abonnement précédent, ou celui encore en cours d'ouverture
+    if (!id) return
+
+    const channel = await subscribeKitchen(id, {
+      'kitchen.order.updated': (order) => kitchenStore.handleOrderUpdated(order),
+      'order.cancelled': (payload) => kitchenStore.handleOrderCancelled(payload),
+      'order.received': () => kitchenStore.handleOrderReceived(),
+    })
+
+    // Des événements ont pu partir avant que l'abonnement soit actif : on se resynchronise une fois
+    if (channel) kitchenStore.loadOrders()
+  },
+  { immediate: true },
+)
+
 let clockTimer = null
 let refreshTimer = null
 
@@ -218,13 +242,14 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = Date.now()
   }, 30000)
-  // Rechargement de secours toutes les 15 s (le temps réel viendra à l'étape 4)
+  // Rechargement de secours toutes les 15 s, au cas où un événement temps réel serait perdu
   refreshTimer = setInterval(() => kitchenStore.loadOrders(), 15000)
 })
 
 onBeforeUnmount(() => {
   clearInterval(clockTimer)
   clearInterval(refreshTimer)
+  disconnectEcho()
 })
 </script>
 
