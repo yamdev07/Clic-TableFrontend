@@ -61,23 +61,23 @@ async function getEcho() {
     })
     echoInstance = instance
     echoToken = token
-
-    // Si Reverb est indisponible : log propre, pas de spam
     const pusher = instance.connector.pusher
-    const drop = () => {
+
+    // Reverb injoignable (arrêté, coupure réseau) : pusher-js réessaie seul avec un délai croissant
+    // et relance une tentative dès que le réseau revient. On ne coupe donc PAS la connexion ici ;
+    // le rechargement de secours de l'écran garde les données à jour pendant la coupure.
+    pusher.connection.bind('unavailable', () => {
+      console.warn('[WebSocket] Reverb indisponible — rechargement de secours actif, nouvelle tentative automatique. (En local : php artisan reverb:start)')
+    })
+
+    // Navigateur sans WebSocket : réessayer ne servirait à rien
+    pusher.connection.bind('failed', () => {
+      console.warn('[WebSocket] WebSocket non supporté par ce navigateur — rechargement de secours actif.')
       pusher.disconnect()
       if (echoInstance === instance) {
         echoInstance = null
         echoToken = null
       }
-    }
-    pusher.connection.bind('unavailable', () => {
-      console.warn('[WebSocket] Reverb indisponible — polling actif. Démarrez : php artisan reverb:start')
-      drop()
-    })
-    pusher.connection.bind('failed', () => {
-      console.warn('[WebSocket] Connexion Reverb échouée — polling actif.')
-      drop()
     })
 
     return instance

@@ -24,11 +24,19 @@ vi.mock('laravel-echo', () => {
   }
 
   class FakeEcho {
-    constructor(options) {
+      constructor(options) {
       this.options = options
       this.channels = {}
+      this.connectionHandlers = {} // écouteurs d'état de la connexion, pour les simuler dans les tests
       this.connector = {
-        pusher: { connection: { bind: vi.fn() }, disconnect: vi.fn() },
+        pusher: {
+          connection: {
+            bind: vi.fn((event, handler) => {
+              this.connectionHandlers[event] = handler
+            }),
+          },
+          disconnect: vi.fn(),
+        },
       }
       fake.instances.push(this)
     }
@@ -160,5 +168,36 @@ describe('useEcho', () => {
     fake.instances[0].channels['kitchen.r2'].emit('.kitchen.order.updated', { id: 'o1' })
     expect(handler).toHaveBeenCalledTimes(1)
     expect(api.connected.value).toBe(true)
+  })
+    it("Reverb indisponible : un avertissement, mais la connexion n'est pas coupée (pusher-js réessaie seul)", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { useEcho } = await load()
+
+    await useEcho().subscribeKitchen('r1', {})
+    fake.instances[0].connectionHandlers.unavailable()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(fake.instances[0].connector.pusher.disconnect).not.toHaveBeenCalled()
+
+    // La connexion est conservée : un nouvel abonnement n'en rouvre pas une autre
+    await useEcho().subscribeRestaurant('r1', {})
+    expect(fake.instances).toHaveLength(1)
+
+    warn.mockRestore()
+  })
+
+  it("navigateur sans WebSocket (failed) : connexion fermée, une nouvelle sera ouverte à l'abonnement suivant", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { useEcho } = await load()
+
+    await useEcho().subscribeKitchen('r1', {})
+    fake.instances[0].connectionHandlers.failed()
+
+    expect(fake.instances[0].connector.pusher.disconnect).toHaveBeenCalledTimes(1)
+
+    await useEcho().subscribeKitchen('r1', {})
+    expect(fake.instances).toHaveLength(2)
+
+    warn.mockRestore()
   })
 })
