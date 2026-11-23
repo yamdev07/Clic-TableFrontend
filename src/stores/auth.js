@@ -18,7 +18,7 @@ const ROLE_PERMISSIONS = {
   manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments'],
   waiter: ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
-  cashier: ['Payments', 'Orders'],
+  cashier: ['Payments', 'Orders', 'Menu'],
 }
 
 const ROLE_HOME = {
@@ -53,7 +53,17 @@ export const useAuthStore = defineStore('auth', {
     canAccess: (state) => (routeName) => {
       if (!state.user?.role) return false
       const allowed = ROLE_PERMISSIONS[state.user.role] || []
-      return allowed.includes(routeName)
+           return allowed.includes(routeName)
+    },
+
+    // Ce que l'écran Menu affiche : gestion complète (admin, gérant), signalement
+    // de rupture (cuisinier) ou consultation seule (les autres).
+    // Il ne fait que cacher des boutons : le backend refuse ce qui n'est pas permis.
+    menuMode: (state) => {
+      const role = state.user?.role
+      if (role === 'admin' || role === 'manager') return 'manage'
+      if (role === 'kitchen') return 'report'
+      return 'view'
     },
   },
 
