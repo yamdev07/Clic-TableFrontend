@@ -5,8 +5,9 @@ import {
   buildReason,
   getStockState,
   formatOutOfStockDate,
+  formatPrice,
+  formatOrdersCount,
 } from '@/utils/menuDisplay'
-
 // 23 novembre 2026, 15:00 à Porto-Novo (UTC+1)
 const NOW = Date.parse('2026-11-23T14:00:00Z')
 
@@ -81,4 +82,44 @@ describe('formatOutOfStockDate', () => {
     expect(formatOutOfStockDate(null, NOW)).toBe('')
     expect(formatOutOfStockDate('pas une date', NOW)).toBe('')
   })
+  // Intl met des espaces insécables entre les milliers : on les remplace pour comparer
+const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ')
+
+describe('formatPrice', () => {
+  it('formate un prix en F CFA avec des espaces entre les milliers', () => {
+    expect(plain(formatPrice(4500))).toBe('4 500 F CFA')
+    expect(plain(formatPrice(2000000))).toBe('2 000 000 F CFA')
+    expect(plain(formatPrice(500))).toBe('500 F CFA')
+  })
+
+  it('affiche 0 F CFA pour un prix nul', () => {
+    expect(plain(formatPrice(0))).toBe('0 F CFA')
+  })
+
+  it('renvoie une chaîne vide si le prix est absent ou invalide', () => {
+    expect(formatPrice(null)).toBe('')
+    expect(formatPrice(undefined)).toBe('')
+    expect(formatPrice('abc')).toBe('')
+  })
+})
+
+describe('formatOrdersCount', () => {
+  it('abrège à partir de mille, avec une décimale', () => {
+    expect(formatOrdersCount(3900)).toBe('3.9k')
+    expect(formatOrdersCount(4000)).toBe('4.0k')
+    expect(formatOrdersCount(1000)).toBe('1.0k')
+    expect(formatOrdersCount(12500)).toBe('12.5k')
+  })
+
+  it('laisse les petits nombres tels quels', () => {
+    expect(formatOrdersCount(850)).toBe('850')
+    expect(formatOrdersCount(999)).toBe('999')
+    expect(formatOrdersCount(0)).toBe('0')
+  })
+
+  it('renvoie une chaîne vide si la valeur est absente', () => {
+    expect(formatOrdersCount(null)).toBe('')
+    expect(formatOrdersCount(undefined)).toBe('')
+  })
+})
 })

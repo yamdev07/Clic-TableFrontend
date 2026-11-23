@@ -59,3 +59,20 @@ export function formatOutOfStockDate(value, nowMs) {
   if (daysAgo === 1) return `Hier à ${clock}`
   return `${day.day}/${day.month} à ${clock}`
 }
+const priceFormatter = new Intl.NumberFormat('fr-FR')
+
+// « 4 500 F CFA ». Renvoie '' si le prix est absent ou invalide, jamais « NaN F CFA ».
+export function formatPrice(amount) {
+  if (amount === null || amount === undefined || amount === '') return ''
+  const value = Number(amount)
+  return Number.isFinite(value) ? `${priceFormatter.format(value)} F CFA` : ''
+}
+
+// Nombre de commandes abrégé à partir de mille : 3900 -> « 3.9k ». Renvoie '' si la valeur
+// est absente : la carte n'affiche alors rien plutôt qu'un chiffre inventé.
+export function formatOrdersCount(count) {
+  if (count === null || count === undefined || count === '') return ''
+  const value = Number(count)
+  if (!Number.isFinite(value)) return ''
+  return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)
+}
