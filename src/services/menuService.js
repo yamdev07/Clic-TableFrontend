@@ -1,0 +1,36 @@
+import api from '@/services/api'
+
+// Champs envoyés à la création d'un plat
+const CREATE_FIELDS = ['name', 'description', 'price', 'category_id', 'preparation_time', 'image']
+
+const isFilled = (value) => value !== null && value !== undefined && value !== ''
+
+export const menuService = {
+  // Catégories du restaurant, chacune avec ses plats (menu_items)
+  async fetchMenu() {
+    const response = await api.get('/menu')
+    return response.data
+  },
+
+  // Crée un plat. L'image est un fichier (File) : l'envoi se fait en multipart,
+  // sinon axios le convertirait en JSON à cause du Content-Type par défaut de api.js.
+  createItem(fields) {
+    const form = new FormData()
+    for (const key of CREATE_FIELDS) {
+      if (isFilled(fields[key])) form.append(key, fields[key])
+    }
+    return api.post('/menu', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  // Modifie un plat (en JSON : le backend n'accepte pas d'image à la modification)
+  updateItem: (itemId, fields) => api.put(`/menu/${itemId}`, fields),
+
+  // Supprime un plat (gérant et admin)
+  deleteItem: (itemId) => api.delete(`/menu/${itemId}`),
+
+  // Déclare la rupture d'un plat, motif obligatoire (gérant, admin, cuisinier)
+  declareOutOfStock: (itemId, reason) => api.patch(`/menu/${itemId}/out-of-stock`, { reason }),
+
+  // Remet un plat en vente (gérant et admin seulement)
+  restock: (itemId) => api.patch(`/menu/${itemId}/in-stock`),
+}
