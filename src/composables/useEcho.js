@@ -90,6 +90,16 @@ async function getEcho() {
     return null
   }
 }
+export function resetEcho() {
+  if (echoInstance) {
+    try {
+      echoInstance.disconnect()
+    } catch {
+      // connexion déjà fermée
+    }
+    echoInstance = null
+  }
+}
 
 export function useEcho() {
   const connected = ref(false)

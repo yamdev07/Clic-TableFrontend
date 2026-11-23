@@ -208,8 +208,6 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-/* ── Fonts ── */
-
 /* ── Root ── */
 .login-root {
   display: flex;

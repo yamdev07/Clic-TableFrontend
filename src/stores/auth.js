@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import api from '@/services/api'
+import { resetEcho } from '@/composables/useEcho'
 
 const ROLE_LABELS = {
   super_admin: 'Plateforme',
@@ -13,18 +14,18 @@ const ROLE_LABELS = {
 // Which routes each role can access (by route name)
 const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
-  admin:   ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
+  admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
   manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments'],
-  waiter:  ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrder'],
+  waiter: ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
   cashier: ['Payments', 'Orders'],
 }
 
 const ROLE_HOME = {
   super_admin: '/platform',
-  admin:   '/',
+  admin: '/',
   manager: '/',
-  waiter:  '/waiter',
+  waiter: '/waiter',
   kitchen: '/kitchen',
   cashier: '/payments',
 }
@@ -47,6 +48,8 @@ export const useAuthStore = defineStore('auth', {
     userRole: (state) => state.user?.role || '',
     userRoleLabel: (state) => ROLE_LABELS[state.user?.role] || state.user?.role || '',
     homeRoute: (state) => ROLE_HOME[state.user?.role] || '/',
+    restaurantId: (state) => state.user?.restaurant_id || '',
+    restaurantName: (state) => state.user?.restaurant?.name || '',
     canAccess: (state) => (routeName) => {
       if (!state.user?.role) return false
       const allowed = ROLE_PERMISSIONS[state.user.role] || []
@@ -93,10 +96,21 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    logout() {
+    logout({ remote = true } = {}) {
+      const token = this.token
+
+      // 1. Nettoyage local immédiat
       this.token = null
       this.user = null
       localStorage.removeItem('token')
+
+      // 2. Fermer la connexion temps réel de l'ancien utilisateur
+      resetEcho()
+
+      // 3. Invalider le token côté serveur, sans bloquer la déconnexion
+      if (remote && token) {
+        api.post('/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
+      }
     },
 
     async fetchMe() {
@@ -104,10 +118,10 @@ export const useAuthStore = defineStore('auth', {
         const response = await api.get('/me')
         this.user = response.data
         return response.data
-           } catch (error) {
+      } catch (error) {
         // Seul un refus d'authentification (401) invalide la session :
         // une coupure réseau ou une erreur serveur ne déconnecte pas l'utilisateur.
-        if (error.response?.status === 401) this.logout()
+        if (error.response?.status === 401) this.logout({ remote: false })
         return null
       }
     },

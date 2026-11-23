@@ -10,6 +10,7 @@ const routes = [
     component: () => import('@/views/Login.vue'),
     meta: { requiresGuest: true },
   },
+
   {
     path: '/register',
     name: 'Register',
