@@ -1,6 +1,6 @@
 <template>
   <Transition name="notif">
-    <div v-if="notif" class="notif-backdrop" @click="notif = null">
+    <div v-if="notif" class="notif-backdrop" style="pointer-events: none">
       <div class="notif-box" :class="notif.type" @click.stop>
         <div class="notif-icon-wrap">
           <svg v-if="notif.type === 'success'" viewBox="0 0 24 24" fill="none">
@@ -41,7 +41,7 @@ import { notif } from '@/composables/useNotif'
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  pointer-events: all;
+  pointer-events: none;
 }
 
 .notif-box {
