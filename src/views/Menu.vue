@@ -1,600 +1,276 @@
 <template>
-  <div class="menu-layout">
-    <div class="topbar">
+  <div class="menu-view">
+    <header class="mv-header">
       <div>
-        <h1 class="page-title">Gestion du Menu</h1>
-        <p class="page-sub">Gérez vos plats et catégories</p>
-      </div>
-      <button @click="openCreateModal" class="btn-primary">
-        + Nouveau plat
-      </button>
-    </div>
-
-    <!-- Skeleton -->
-    <template v-if="loading">
-      <div class="categories-section">
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <div v-for="n in 5" :key="n" class="sk sk-chip" :style="`width:${70+n*15}px`"></div>
+        <div class="mv-title-row">
+          <h1>Menu</h1>
+          <span class="mv-badge" :class="`mv-badge--${menuMode}`">{{ header.badge }}</span>
         </div>
+        <p class="mv-sub">{{ header.subtitle }}</p>
       </div>
-      <div class="items-section">
-        <div class="items-grid">
-          <div v-for="n in 8" :key="n" class="sk sk-big sk-full"></div>
-        </div>
+      <div class="mv-controls">
+        <label class="mv-search">
+          <Search :size="16" />
+          <input v-model="search" type="search" placeholder="Rechercher un plat…" />
+        </label>
+        <button v-if="canCreate" type="button" class="mv-new" @click="showForm = true">
+          <Plus :size="16" />
+          <span>Nouveau plat</span>
+        </button>
       </div>
-    </template>
+    </header>
 
-    <!-- Catégories -->
-    <div v-if="!loading" class="categories-section">
-      <div class="categories-header">
-        <h2>Catégories</h2>
-      </div>
-      <div class="categories-list">
-        <div
-          v-for="cat in categories"
-          :key="cat.id"
-          class="category-chip-wrap"
-          :class="{ active: selectedCategory === cat.id }"
+    <div class="mv-toolbar">
+      <div class="mv-tabs">
+        <button
+          type="button"
+          class="mv-tab"
+          :class="{ 'is-active': selectedCategory === null }"
+          :aria-pressed="selectedCategory === null"
+          @click="selectedCategory = null"
         >
-          <button
-            @click="selectedCategory = cat.id"
-            class="category-chip"
-            :class="{ active: selectedCategory === cat.id }"
-          >
-            {{ cat.name }}
-            <span class="category-count">{{ getItemCount(cat.id) }}</span>
-          </button>
-          <button
-            @click.stop="openCategoryModal(cat)"
-            class="chip-edit-btn"
-            title="Renommer"
-          >✏️</button>
-        </div>
+          Tous ({{ items.length }})
+        </button>
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          type="button"
+          class="mv-tab"
+          :class="{ 'is-active': selectedCategory === category.id }"
+          :aria-pressed="selectedCategory === category.id"
+          @click="selectedCategory = category.id"
+        >
+          {{ category.name }}
+        </button>
+      </div>
+      <div class="mv-filters">
+        <button
+          v-for="filter in FILTERS"
+          :key="filter.key"
+          type="button"
+          class="mv-filter"
+          :class="{ 'is-active': availability === filter.key }"
+          :aria-pressed="availability === filter.key"
+          @click="availability = filter.key"
+        >
+          {{ filter.label }}
+        </button>
       </div>
     </div>
 
-    <!-- Menu Items -->
-    <div v-if="!loading" class="items-section">
-      <div class="items-header">
-        <h2>Plats</h2>
-        <div class="search-bar">
-          <input type="text" v-model="search" placeholder="Rechercher un plat..." />
-        </div>
-      </div>
-
-      <div class="items-grid">
-        <div v-for="item in filteredItems" :key="item.id" class="menu-card">
-          <div class="menu-card-image">
-            <div class="menu-icon">🍽️</div>
-          </div>
-          <div class="menu-card-body">
-            <div class="menu-card-header">
-              <h3>{{ item.name }}</h3>
-              <span class="price">{{ formatMoney(item.price) }}</span>
-            </div>
-            <p class="description">{{ item.description || 'Aucune description' }}</p>
-            <div class="menu-card-footer">
-              <span class="time-badge">⏱️ {{ item.preparation_time || 15 }} min</span>
-              <div class="actions">
-                <button @click="toggleAvailability(item)" class="icon-btn" :title="item.is_available ? 'Disponible' : 'Indisponible'">
-                  {{ item.is_available ? '🟢' : '🔴' }}
-                </button>
-                <button @click="openEditModal(item)" class="icon-btn">✏️</button>
-                <button @click="deleteItem(item.id)" class="icon-btn danger">🗑️</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div v-if="filteredItems.length === 0" class="empty-state">
-          <p>Aucun plat trouvé</p>
-        </div>
-      </div>
+    <div v-if="loading" class="mv-grid" aria-busy="true">
+      <div v-for="n in 6" :key="n" class="sk sk-big sk-full"></div>
+    </div>
+    <p v-else-if="!loaded" class="mv-empty">
+      Impossible de charger le menu. Nouvel essai automatique dans quelques secondes.
+    </p>
+    <div v-else-if="filteredItems.length === 0" class="mv-empty">
+      <UtensilsCrossed :size="32" />
+      <p>Aucun plat trouvé</p>
+    </div>
+    <div v-else class="mv-grid">
+      <MenuItemCard
+        v-for="item in filteredItems"
+        :key="item.id"
+        :item="item"
+        :mode="menuMode"
+        :category-name="menuStore.categoryName(item.category_id)"
+        :now="now"
+        :busy="busyItemIds.includes(item.id)"
+        @report-out-of-stock="onReport"
+        @restock="onRestock"
+        @delete="onDelete"
+      />
     </div>
 
-    <!-- Modal Catégorie -->
-    <div v-if="categoryModal" class="modal" @click.self="closeModals">
-      <div class="modal-content">
-        <h2>Renommer la catégorie</h2>
-        <input type="text" v-model="categoryForm.name" placeholder="Nom de la catégorie" />
-        <div class="modal-actions">
-          <button @click="saveCategory" class="btn-primary">Enregistrer</button>
-          <button @click="closeModals" class="btn-secondary">Annuler</button>
-        </div>
-      </div>
-    </div>
+    <OutOfStockModal
+      v-if="reportingItem"
+      :item="reportingItem"
+      :category-name="menuStore.categoryName(reportingItem.category_id)"
+      :author-name="authStore.userName"
+      :author-role="authStore.userRoleLabel"
+      :busy="busyItemIds.includes(reportingItem.id)"
+      @confirm="confirmReport"
+      @cancel="reportingItem = null"
+    />
 
-    <!-- Modal Plat -->
-    <div v-if="itemModal" class="modal" @click.self="closeModals">
-      <div class="modal-content">
-        <h2>{{ editingItem ? 'Modifier' : 'Nouveau' }} plat</h2>
-        <input type="text" v-model="itemForm.name" placeholder="Nom du plat" />
-        <textarea v-model="itemForm.description" placeholder="Description" rows="3"></textarea>
-        <input type="number" v-model="itemForm.price" placeholder="Prix (FCFA)" />
-        <select v-model="itemForm.category_id">
-          <option :value="null">Sélectionner une catégorie</option>
-          <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-        </select>
-        <input type="number" v-model="itemForm.preparation_time" placeholder="Temps de préparation (min)" />
-        <div class="modal-actions">
-          <button @click="saveItem" class="btn-primary">Enregistrer</button>
-          <button @click="closeModals" class="btn-secondary">Annuler</button>
-        </div>
-      </div>
-    </div>
+    <ItemFormModal
+      v-if="showForm"
+      :categories="categories"
+      :busy="saving"
+      @confirm="onCreate"
+      @cancel="showForm = false"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from '@/services/api'
-import { toast } from '@/composables/useNotif'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { Plus, Search, UtensilsCrossed } from '@lucide/vue'
+import MenuItemCard from '@/components/menu/MenuItemCard.vue'
+import OutOfStockModal from '@/components/menu/OutOfStockModal.vue'
+import ItemFormModal from '@/components/menu/ItemFormModal.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useMenuStore } from '@/stores/menu'
+import { getStockState } from '@/utils/menuDisplay'
 
-const loading = ref(true)
+const authStore = useAuthStore()
+const menuStore = useMenuStore()
+const { categories, items, loading, loaded, saving, busyItemIds } = storeToRefs(menuStore)
 
-// Menu data
-const categories = ref([])
-const items = ref([])
-const selectedCategory = ref(null)
-const search = ref('')
-const categoryModal = ref(false)
-const itemModal = ref(false)
-const editingCategory = ref(null)
-const editingItem = ref(null)
-const categoryForm = ref({ name: '' })
-const itemForm = ref({ name: '', description: '', price: 0, category_id: null, preparation_time: 15 })
+const menuMode = computed(() => authStore.menuMode)
+const canCreate = computed(() => menuMode.value === 'manage')
 
-const filteredItems = computed(() => {
-  let result = items.value
-  if (selectedCategory.value) {
-    result = result.filter(i => i.category_id === selectedCategory.value)
-  }
-  if (search.value) {
-    result = result.filter(i => i.name.toLowerCase().includes(search.value.toLowerCase()))
-  }
-  return result
+const HEADERS = {
+  manage: {
+    badge: 'Gestion & Réapprovisionnement',
+    subtitle: 'Catalogue complet des mets, disponibilité en salle, gestion des stocks et réapprovisionnement',
+  },
+  report: {
+    badge: 'Cuisine · Consultation & Signalement rupture',
+    subtitle:
+      'Consultez les mets et signalez immédiatement toute rupture d’ingrédients pour avertir la salle et la direction',
+  },
+  waiter: {
+    badge: 'Consultation seule (Serveur)',
+    subtitle: 'Consultez la composition, les prix et les disponibilités des mets pour le service en salle',
+  },
+  cashier: {
+    badge: 'Consultation seule (Caisse)',
+    subtitle:
+      'Consultez les mets, descriptions et tarifs pour l’encaissement et la facturation sans modification',
+  },
+}
+
+const header = computed(() => {
+  if (menuMode.value === 'manage') return HEADERS.manage
+  if (menuMode.value === 'report') return HEADERS.report
+  return authStore.userRole === 'cashier' ? HEADERS.cashier : HEADERS.waiter
 })
 
-const formatMoney = (amount) => {
-  return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA'
+const FILTERS = [
+  { key: 'all', label: 'Tous' },
+  { key: 'available', label: 'Disponibles' },
+  { key: 'out_of_stock', label: 'Épuisés' },
+]
+
+const search = ref('')
+const selectedCategory = ref(null)
+const availability = ref('all')
+const now = ref(Date.now())
+const reportingItem = ref(null)
+const showForm = ref(false)
+
+const normalize = (text) =>
+  String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+// Un plat masqué (indisponible sans rupture) ne se voit que sous « Tous »
+const filteredItems = computed(() => {
+  const query = normalize(search.value)
+  return items.value.filter((item) => {
+    if (selectedCategory.value !== null && item.category_id !== selectedCategory.value) return false
+    const state = getStockState(item)
+    if (availability.value === 'available' && state !== 'available') return false
+    if (availability.value === 'out_of_stock' && state !== 'out_of_stock') return false
+    if (!query) return true
+    return normalize(item.name).includes(query) || normalize(item.description).includes(query)
+  })
+})
+
+const onReport = (item) => {
+  reportingItem.value = item
 }
 
-const getItemCount = (categoryId) => {
-  return items.value.filter(i => i.category_id === categoryId).length
+// api.js affiche déjà les erreurs, et le store recharge le menu même après un refus
+async function confirmReport(reason) {
+  const item = reportingItem.value
+  if (!item) return
+  await menuStore.declareOutOfStock(item.id, reason)
+  reportingItem.value = null
 }
 
-const loadData = async () => {
-  loading.value = true
-  try {
-    const res = await api.get('/menu')
-    categories.value = res.data
-    const allItems = []
-    for (const cat of categories.value) {
-      allItems.push(...cat.menu_items.map(item => ({ ...item, category_id: cat.id })))
-    }
-    items.value = allItems
-    if (categories.value.length > 0 && !selectedCategory.value) {
-      selectedCategory.value = categories.value[0].id
-    }
-  } catch (error) {
-    console.error('Erreur chargement menu', error)
-  } finally {
-    loading.value = false
-  }
+const onRestock = (item) => menuStore.restock(item.id)
+
+async function onDelete(item) {
+  const confirmed = window.confirm(`Supprimer « ${item.name} » du menu ?\n\nCette action est définitive.`)
+  if (!confirmed) return
+  await menuStore.deleteItem(item.id)
 }
 
-const openCategoryModal = (cat = null) => {
-  editingCategory.value = cat
-  categoryForm.value = cat ? { name: cat.name } : { name: '' }
-  categoryModal.value = true
+async function onCreate(fields) {
+  const ok = await menuStore.createItem(fields)
+  if (ok) showForm.value = false
 }
 
-const openCreateModal = () => {
-  editingItem.value = null
-  itemForm.value = { name: '', description: '', price: 0, category_id: selectedCategory.value, preparation_time: 15 }
-  itemModal.value = true
-}
-
-const openEditModal = (item) => {
-  editingItem.value = item
-  itemForm.value = { ...item }
-  itemModal.value = true
-}
-
-const closeModals = () => {
-  categoryModal.value = false
-  itemModal.value = false
-  editingCategory.value = null
-  editingItem.value = null
-}
-
-const saveCategory = async () => {
-  try {
-    if (editingCategory.value) {
-      await api.put(`/categories/${editingCategory.value.id}`, categoryForm.value)
-      toast.success('Catégorie renommée', { description: categoryForm.value.name })
-    } else {
-      await api.post('/categories', categoryForm.value)
-      toast.success('Catégorie créée', { description: categoryForm.value.name })
-    }
-    await loadData()
-    closeModals()
-  } catch (error) {
-    toast.error('Erreur', { description: error.response?.data?.message || 'Impossible de sauvegarder la catégorie' })
-  }
-}
-
-const saveItem = async () => {
-  try {
-    if (editingItem.value) {
-      await api.put(`/menu/${editingItem.value.id}`, itemForm.value)
-      toast.success('Plat mis à jour', { description: itemForm.value.name })
-    } else {
-      await api.post('/menu', itemForm.value)
-      toast.success('Plat ajouté au menu', { description: itemForm.value.name })
-    }
-    await loadData()
-    closeModals()
-  } catch (error) {
-    toast.error('Erreur', { description: error.response?.data?.message || 'Impossible de sauvegarder le plat' })
-  }
-}
-
-const toggleAvailability = async (item) => {
-  const newState = !item.is_available
-  try {
-    await api.patch(`/menu/${item.id}/availability`, { is_available: newState })
-    toast.success(newState ? `"${item.name}" disponible` : `"${item.name}" indisponible`)
-    await loadData()
-  } catch {
-    toast.error('Impossible de changer la disponibilité')
-  }
-}
-
-const deleteItem = async (id) => {
-  const item = items.value.find(i => i.id === id)
-  if (confirm(`Supprimer "${item?.name}" ?`)) {
-    try {
-      await api.delete(`/menu/${id}`)
-      toast.success('Plat supprimé')
-      await loadData()
-    } catch (error) {
-      toast.error('Erreur', { description: error.response?.data?.message || 'Impossible de supprimer le plat' })
-    }
-  }
-}
+let reloadTimer = null
 
 onMounted(() => {
-  loadData()
+  menuStore.loadMenu()
+  // Rechargement toutes les 30 s : une rupture déclarée ailleurs finit par apparaître
+  reloadTimer = setInterval(() => {
+    now.value = Date.now()
+    menuStore.loadMenu()
+  }, 30000)
+})
+
+onBeforeUnmount(() => {
+  clearInterval(reloadTimer)
 })
 </script>
 
 <style scoped>
-
-.menu-layout {
+.menu-view {
   min-height: 100vh;
-  background: #f4f4f6;
-  font-family: 'DM Sans', sans-serif;
-  color: #0f0f12;
-  padding: 32px 36px;
-  max-width: 1400px;
-  margin: 0 auto;
+  padding: 24px 32px 40px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
 }
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 28px;
+.mv-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.mv-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mv-title-row h1 { margin: 0; font-family: var(--font-serif); font-size: 30px; font-weight: 400; }
+.mv-badge { padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.mv-badge--manage { background: var(--brand-soft); color: var(--brand-text); }
+.mv-badge--report { background: rgba(245, 158, 11, 0.12); color: #b45309; border-color: rgba(245, 158, 11, 0.25); }
+.mv-badge--view { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+.mv-sub { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); max-width: 640px; }
+.mv-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mv-search {
+  display: flex; align-items: center; gap: 8px; width: 260px; height: 40px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted);
 }
-
-.page-title {
-  font-size: 22px;
-  font-weight: 600;
-  color: #0f0f12;
-  margin: 0 0 3px;
-  letter-spacing: -0.03em;
+.mv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.mv-new {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer;
+  border: 0; border-radius: 12px; background: var(--brand-button); color: #fff; font: inherit; font-size: 12px; font-weight: 600;
 }
-
-.page-sub {
-  font-size: 13px;
-  color: #9b9bab;
-  margin: 0;
+.mv-new:hover { background: var(--brand-hover); }
+.mv-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border);
 }
-
-.btn-primary {
-  background: #7c3aed;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
+.mv-tabs, .mv-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.mv-tab, .mv-filter {
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600;
 }
-
-.btn-primary:hover {
-  background: #6d28d9;
+.mv-tab:hover, .mv-filter:hover { color: var(--text); background: var(--surface-2); }
+.mv-tab.is-active { color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--brand); border-radius: 8px 8px 0 0; }
+.mv-filter.is-active { background: var(--brand-soft); color: var(--brand-text); }
+.mv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; align-items: start; }
+.mv-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 48px 16px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  color: var(--text-muted); font-size: 13px; text-align: center;
 }
-
-.btn-outline {
-  background: white;
-  border: 1px solid #e4e4ec;
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-outline:hover {
-  border-color: #7c3aed;
-  color: #7c3aed;
-}
-
-.btn-secondary {
-  background: #e4e4ec;
-  color: #3f3f4e;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.categories-section {
-  background: white;
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 24px;
-  border: 1px solid #e4e4ec;
-}
-
-.categories-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.categories-header h2 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.categories-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.category-chip-wrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.category-chip {
-  background: #f4f4f6;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.category-chip.active {
-  background: #7c3aed;
-  color: white;
-}
-
-.chip-edit-btn {
-  background: none;
-  border: none;
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 12px;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-
-.category-chip-wrap:hover .chip-edit-btn {
-  opacity: 1;
-}
-
-.category-count {
-  background: rgba(0,0,0,0.1);
-  padding: 2px 6px;
-  border-radius: 12px;
-  font-size: 11px;
-}
-
-.category-chip.active .category-count {
-  background: rgba(255,255,255,0.2);
-}
-
-.items-section {
-  background: white;
-  border-radius: 12px;
-  padding: 20px;
-  border: 1px solid #e4e4ec;
-}
-
-.items-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.items-header h2 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.search-bar input {
-  padding: 8px 12px;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  width: 220px;
-  font-size: 13px;
-}
-
-.items-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-}
-
-.menu-card {
-  border: 1px solid #e4e4ec;
-  border-radius: 12px;
-  overflow: hidden;
-  transition: all 0.2s;
-}
-
-.menu-card:hover {
-  border-color: #c4b5fd;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-}
-
-.menu-card-image {
-  height: 100px;
-  background: #f4f4f6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.menu-icon {
-  font-size: 40px;
-}
-
-.menu-card-body {
-  padding: 16px;
-}
-
-.menu-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 8px;
-}
-
-.menu-card-header h3 {
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.price {
-  font-weight: 600;
-  color: #7c3aed;
-  font-size: 14px;
-}
-
-.description {
-  font-size: 12px;
-  color: #9b9bab;
-  margin-bottom: 12px;
-  line-height: 1.4;
-}
-
-.menu-card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.time-badge {
-  font-size: 11px;
-  color: #9b9bab;
-  background: #f4f4f6;
-  padding: 4px 8px;
-  border-radius: 12px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-}
-
-.icon-btn {
-  background: none;
-  border: none;
-  font-size: 16px;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-
-.icon-btn:hover {
-  background: #f4f4f6;
-}
-
-.icon-btn.danger:hover {
-  background: #fee2e2;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 60px;
-  color: #c5c5d0;
-}
-
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  width: 90%;
-  max-width: 450px;
-}
-
-.modal-content h2 {
-  font-size: 18px;
-  margin-bottom: 20px;
-}
-
-.modal-content input,
-.modal-content textarea,
-.modal-content select {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  font-size: 14px;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-
+.mv-empty p { margin: 0; }
 @media (max-width: 900px) {
-  .menu-layout {
-    padding: 20px 16px;
-  }
+  .menu-view { padding: 20px 16px 32px; }
+  .mv-search { width: 100%; }
 }
 </style>
