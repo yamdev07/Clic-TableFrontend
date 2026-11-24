@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Orders from '@/views/Orders.vue'
+import { waiterService } from '@/services/waiterService'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/services/api', () => ({
   default: {
@@ -36,6 +38,27 @@ const baseOrder = (id, status, items = []) => ({
 describe('Orders.vue — règles serveur d’annulation', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+  it('abonne et désabonne les événements temps réel serveur au cycle de vie du composant', () => {
+    const unsubscribeMock = vi.fn()
+    const subscribeSpy = vi
+      .spyOn(waiterService, 'subscribeWaiterRealtimeEvents')
+      .mockReturnValue(unsubscribeMock)
+
+    const authStore = useAuthStore()
+    authStore.user = { id: 'u1', role: 'waiter', restaurant_id: 'rest-42' }
+
+    const wrapper = mount(Orders, {
+      global: {
+        stubs: { Transition: false },
+      },
+    })
+
+    expect(subscribeSpy).toHaveBeenCalledWith('rest-42', expect.any(Function))
+
+    wrapper.unmount()
+    expect(unsubscribeMock).toHaveBeenCalled()
+    subscribeSpy.mockRestore()
   })
 
   it('affiche "Annuler la commande" dans la modale détail si aucun plat n’a démarré', async () => {

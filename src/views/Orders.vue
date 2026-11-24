@@ -326,11 +326,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount ,onUnmounted,watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { canWaiterCancelOrder, canRemoveOutOfStockItem, waiterService } from '@/services/waiterService'
+import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 
 const orders = ref([])
@@ -497,6 +498,32 @@ async function removeOutOfStockItem(order, item) {
     toast.error(e.response?.data?.message || 'Impossible de retirer cet article')
   }
 }
+const authStore = useAuthStore()
+let unsubscribeRealtime = null
+
+function stopRealtime() {
+  if (typeof unsubscribeRealtime === 'function') {
+    unsubscribeRealtime()
+    unsubscribeRealtime = null
+  }
+}
+
+watch(
+  () => authStore.user?.restaurant_id,
+  (restaurantId) => {
+    stopRealtime()
+    if (restaurantId) {
+      unsubscribeRealtime = waiterService.subscribeWaiterRealtimeEvents(restaurantId, () => {
+        loadOrders()
+      })
+    }
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  stopRealtime()
+})
 
 onMounted(() => {
   loadOrders()
