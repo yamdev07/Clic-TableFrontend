@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach} from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Orders from '@/views/Orders.vue'
@@ -44,6 +44,23 @@ const baseOrder = (id, status, items = []) => ({
   table: { id: 't1', number: '1' },
   items,
 })
+function mountOrders(options = {}) {
+  const mountOptions = {
+    ...options,
+    global: {
+      stubs: { Transition: false },
+    },
+  }
+
+  if (options.global?.stubs) {
+    mountOptions.global.stubs = {
+      ...mountOptions.global.stubs,
+      ...options.global.stubs,
+    }
+  }
+
+  return mount(Orders, mountOptions)
+}
 
 describe('Orders.vue — règles serveur d’annulation', () => {
   beforeEach(() => {
@@ -154,5 +171,26 @@ describe('Orders.vue — règles serveur d’annulation', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.text()).toContain('Retirer (rupture)')
+  })
+  it('affiche les colonnes de la vue liste et l’action Demander encaissement pour une commande servie', async () => {
+    const wrapper = mountOrders()
+
+    wrapper.vm.orders = [
+      {
+        ...baseOrder('srv-1', 'served', [
+          { id: 'i-s1', item_name: 'Beignets de Poisson', quantity: 1, unit_price: 4920, kitchen_status: 'served' },
+        ]),
+        user: { name: 'Jean Serveur' },
+      },
+    ]
+    wrapper.vm.view = 'list'
+    wrapper.vm.loading = false
+    await wrapper.vm.$nextTick()
+
+    const text = wrapper.text()
+    expect(text).toContain('N° TICKET')
+    expect(text).toContain('TABLE / SERVICE')
+    expect(text).toContain('SERVEUR')
+    expect(text).toContain('Demander encaissement')
   })
 })
