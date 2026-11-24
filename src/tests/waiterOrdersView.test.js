@@ -193,4 +193,23 @@ describe('Orders.vue — règles serveur d’annulation', () => {
     expect(text).toContain('SERVEUR')
     expect(text).toContain('Demander encaissement')
   })
+  it('affiche les libellés exacts de la maquette pour les cartes prêtes et annulées', async () => {
+    const wrapper = mountOrders()
+
+    wrapper.vm.orders = [
+      baseOrder('rdy-1', 'ready', [
+        { id: 'i-1', item_name: 'Thiéboudienne', quantity: 1, unit_price: 6500, kitchen_status: 'ready' },
+      ]),
+      baseOrder('can-1', 'cancelled', [
+        { id: 'i-2', item_name: 'Yassa Poulet', quantity: 1, unit_price: 5500, kitchen_status: 'pending' },
+      ]),
+    ]
+    wrapper.vm.loading = false
+    await wrapper.vm.$nextTick()
+
+    const text = wrapper.text()
+    expect(text).toContain('Appel cuisine à')
+    expect(text).toContain('Plat prêt : Confirmer le service')
+    expect(text).toContain('Commande annulée')
+  })
 })

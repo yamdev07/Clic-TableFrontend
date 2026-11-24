@@ -155,7 +155,7 @@
             v-for="f in statusFilters"
             :key="f.value"
             class="filter-chip"
-            :class="{ active: activeFilter === f.value }"
+            :class="[f.value, { active: activeFilter === f.value }]"
             @click="activeFilter = f.value"
           >
             {{ f.label }}
@@ -174,7 +174,7 @@
             v-for="order in filteredOrders"
             :key="order.id"
             class="ticket-card"
-            :class="{ 'is-open': order.status === 'open' }"
+            :class="{ 'has-blocking-rupture': order.status === 'open' && (order.items || []).some(isItemRupture) }"
             @click="openDetail(order)"
           >
             <!-- En-tête carte -->
@@ -268,14 +268,18 @@
                 <span class="ticket-total-val">{{ formatMoney(order.total) }}</span>
               </div>
 
-              <!-- Statut ready : Confirmer le service -->
-              <button
-                v-if="order.status === 'ready'"
-                class="card-cta primary"
-                @click="updateStatus(order, 'served')"
-              >
-                Confirmer le service
-              </button>
+              <!-- Statut ready : Appel cuisine + Plat prêt : Confirmer le service -->
+              <template v-if="order.status === 'ready'">
+                <div class="card-cta soft-green">
+                  🔔 Appel cuisine à {{ formatTime(order.updated_at || order.created_at) }}
+                </div>
+                <button
+                  class="card-cta solid-green"
+                  @click="updateStatus(order, 'served')"
+                >
+                  🍴 Plat prêt : Confirmer le service
+                </button>
+              </template>
 
               <!-- Statut served : Demander l'encaissement -->
               <button
@@ -308,6 +312,11 @@
               <!-- Statut paid : Commande réglée -->
               <div v-else-if="order.status === 'paid'" class="card-cta soft-green">
                 ✓ Commande réglée ✓
+              </div>
+
+              <!-- Statut cancelled : Commande annulée -->
+              <div v-else-if="order.status === 'cancelled'" class="card-cta soft-danger">
+                ⊗ Commande annulée
               </div>
             </div>
           </div>
@@ -720,6 +729,7 @@ const summarizeItems = (items = []) => {
 
 const getRingClass = (order) => {
   if (order.status === 'paid' || order.status === 'served' || order.status === 'ready') return 'green'
+  if (order.status === 'in_progress') return 'cooking'
   return 'danger'
 }
 
@@ -727,6 +737,7 @@ const getRingSubLabel = (order) => {
   if (order.status === 'paid') return 'Payé'
   if (order.status === 'served') return 'Servi'
   if (order.status === 'ready') return 'Prêt'
+  if (order.status === 'in_progress') return 'Cuisson'
   return 'Retard'
 }
 
@@ -1033,8 +1044,8 @@ onBeforeUnmount(() => clearInterval(interval))
   cursor: pointer;
 }
 .view-toggle button.active {
-  background: var(--brand-soft);
-  color: var(--brand-text);
+  background: var(--text);
+  color: var(--surface);
 }
 
 .filter-chips {
@@ -1051,13 +1062,36 @@ onBeforeUnmount(() => clearInterval(interval))
   background: var(--surface);
   color: var(--text-muted);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
-.filter-chip.active {
+.filter-chip.active,
+.filter-chip.active.all {
   background: var(--text);
   color: var(--surface);
   border-color: var(--text);
+}
+.filter-chip.active.open,
+.filter-chip.active.in_progress {
+  background: var(--kitchen-preparing);
+  color: #fff;
+  border-color: var(--kitchen-preparing);
+}
+.filter-chip.active.ready,
+.filter-chip.active.paid {
+  background: var(--kitchen-ready);
+  color: #fff;
+  border-color: var(--kitchen-ready);
+}
+.filter-chip.active.served {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+.filter-chip.active.cancelled {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
 }
 
 /* Cards Grid */
@@ -1076,7 +1110,7 @@ onBeforeUnmount(() => clearInterval(interval))
   gap: 14px;
   cursor: pointer;
 }
-.ticket-card.is-open {
+.ticket-card.has-blocking-rupture {
   border-color: var(--brand);
 }
 .ticket-head {
@@ -1174,6 +1208,11 @@ onBeforeUnmount(() => clearInterval(interval))
   display: grid;
   place-items: center;
   flex-shrink: 0;
+}
+.timer-ring.cooking {
+  border-color: var(--gauge-track);
+  border-top-color: var(--kitchen-preparing);
+  border-left-color: var(--kitchen-preparing);
 }
 .timer-ring.danger {
   border-color: var(--danger);
@@ -1309,6 +1348,14 @@ onBeforeUnmount(() => clearInterval(interval))
 .card-cta.primary:hover {
   background: var(--brand-hover);
 }
+.card-cta.solid-green {
+  background: var(--kitchen-ready);
+  color: #fff;
+  cursor: pointer;
+}
+.card-cta.solid-green:hover {
+  filter: brightness(0.95);
+}
 .card-cta.soft-purple {
   background: var(--brand-soft);
   color: var(--brand-text);
@@ -1329,6 +1376,11 @@ onBeforeUnmount(() => clearInterval(interval))
   background: rgba(5, 150, 105, 0.1);
   color: var(--success);
   border: 1px solid rgba(5, 150, 105, 0.3);
+}
+.card-cta.soft-danger {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, 0.28);
 }
 
 /* Table vue liste */
