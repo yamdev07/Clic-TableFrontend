@@ -224,6 +224,14 @@
                 :key="item.id"
                 class="item-row"
               >
+              <button
+                v-if="canRemoveOutOfStockItem(selectedOrder, item)"
+                type="button"
+                class="action-btn danger"
+                @click="removeOutOfStockItem(selectedOrder, item)"
+              >
+                Retirer (rupture)
+              </button>
                 <div class="item-info">
                   <span class="item-qty">×{{ item.quantity }}</span>
                   <span class="item-name">{{ item.menu_item?.name || item.item_name || '—' }}</span>
@@ -322,8 +330,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
-import { canWaiterCancelOrder } from '@/services/waiterService'
-
+import { canWaiterCancelOrder, canRemoveOutOfStockItem, waiterService } from '@/services/waiterService'
 const router = useRouter()
 
 const orders = ref([])
@@ -478,6 +485,18 @@ const getStatusLabel = (s) => ({
   open: 'Ouverte', in_progress: 'En préparation', ready: 'Prête',
   served: 'Servie', paid: 'Payée', cancelled: 'Annulée',
 }[s] || s)
+async function removeOutOfStockItem(order, item) {
+  if (!order || !item || !canRemoveOutOfStockItem(order, item)) return
+  try {
+    await waiterService.removeOrderItem(order.id, item.id)
+    toast.success(`"${item.item_name || 'Article'}" retiré de la commande`)
+    await loadOrders()
+    const updated = orders.value.find((o) => o.id === order.id)
+    if (updated) selectedOrder.value = updated
+  } catch (e) {
+    toast.error(e.response?.data?.message || 'Impossible de retirer cet article')
+  }
+}
 
 onMounted(() => {
   loadOrders()

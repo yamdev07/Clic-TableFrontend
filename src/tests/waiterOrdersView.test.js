@@ -73,4 +73,29 @@ describe('Orders.vue — règles serveur d’annulation', () => {
 
     expect(wrapper.text()).not.toContain('Annuler la commande')
   })
+  it('affiche l’action de retrait uniquement sur un article en rupture avant démarrage de la préparation', async () => {
+    const wrapper = mount(Orders, {
+      global: {
+        stubs: { Transition: false },
+      },
+    })
+
+    wrapper.vm.orders = [
+      baseOrder('3', 'open', [
+        {
+          id: 'i-rupture',
+          item_name: 'Poisson braisé',
+          quantity: 1,
+          unit_price: 5000,
+          kitchen_status: 'pending',
+          out_of_stock_at: '2026-11-24T10:05:00Z',
+        },
+      ]),
+    ]
+    wrapper.vm.loading = false
+    wrapper.vm.openDetail(wrapper.vm.orders[0])
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('Retirer (rupture)')
+  })
 })
