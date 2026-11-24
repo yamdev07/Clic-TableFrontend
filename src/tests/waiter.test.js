@@ -8,6 +8,7 @@ vi.mock('@/services/api', () => ({
     get: vi.fn(),
     post: vi.fn(),
     patch: vi.fn(),
+    delete: vi.fn(),
     interceptors: {
       request: { use: vi.fn() },
       response: { use: vi.fn() },
@@ -111,5 +112,44 @@ describe('waiterService & useWaiterStore', () => {
     expect(api.get).toHaveBeenCalledWith('/orders')
     expect(list).toHaveLength(1)
     expect(list[0].id).toBe('99')
+  })
+  it('removeOutOfStockItem supprime un article en rupture via DELETE /orders/{id}/items/{itemId}', async () => {
+    api.delete.mockResolvedValueOnce({ data: { success: true } })
+    api.get.mockResolvedValueOnce({
+      data: [
+        makeOrder('30', {
+          status: 'open',
+          items: [{ id: 'item-out', kitchen_status: 'pending', out_of_stock_at: '2026-11-24T10:00:00Z' }],
+        }),
+      ],
+    })
+    const store = useWaiterStore()
+    store.orders = [
+      makeOrder('30', {
+        status: 'open',
+        items: [{ id: 'item-out', kitchen_status: 'pending', out_of_stock_at: '2026-11-24T10:00:00Z' }],
+      }),
+    ]
+
+    const ok = await store.removeOutOfStockItem('30', 'item-out')
+
+    expect(ok).toBe(true)
+    expect(api.delete).toHaveBeenCalledWith('/orders/30/items/item-out')
+  })
+
+  it('subscribeWaiterRealtimeEvents écoute les événements commandes et cuisine si Echo est présent', () => {
+    const listenMock = vi.fn().mockReturnThis()
+    const privateMock = vi.fn(() => ({ listen: listenMock }))
+    window.Echo = { private: privateMock }
+
+    const onEvent = vi.fn()
+    const unsubscribe = waiterService.subscribeWaiterRealtimeEvents('rest-1', onEvent)
+
+    expect(privateMock).toHaveBeenCalledWith('restaurant.rest-1')
+    expect(listenMock).toHaveBeenCalled()
+    expect(typeof unsubscribe).toBe('function')
+
+    unsubscribe()
+    delete window.Echo
   })
 })

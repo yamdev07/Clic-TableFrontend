@@ -6,8 +6,10 @@ export function canWaiterCancelOrder(order) {
     return false
   }
   const items = order.items || []
-  const hasStartedCooking = items.some((item) =>
-    ['preparing', 'cooking', 'ready', 'served'].includes(item.status),
+  const hasStartedCooking = items.some(
+    (item) =>
+      !item.out_of_stock_at &&
+      ['preparing', 'cooking', 'ready', 'served'].includes(item.status || item.kitchen_status),
   )
   return !hasStartedCooking
 }
@@ -17,10 +19,11 @@ export function canRemoveOutOfStockItem(order, item) {
   if (['cancelled', 'paid', 'served', 'in_progress', 'ready'].includes(order.status)) {
     return false
   }
-  if (['preparing', 'cooking', 'ready', 'served'].includes(item.status)) {
+  const itemStatus = item.status || item.kitchen_status
+  if (['preparing', 'cooking', 'ready', 'served'].includes(itemStatus)) {
     return false
   }
-  return Boolean(item.out_of_stock || item.status === 'out_of_stock')
+  return Boolean(item.out_of_stock_at || item.out_of_stock || itemStatus === 'out_of_stock')
 }
 
 export const waiterService = {
@@ -42,5 +45,36 @@ export const waiterService = {
   async removeOrderItem(orderId, itemId) {
     const response = await api.delete(`/orders/${orderId}/items/${itemId}`)
     return response.data
+  },
+
+  subscribeWaiterRealtimeEvents(restaurantId, onEvent) {
+    const echo = typeof window !== 'undefined' ? window.Echo : null
+    if (!echo || typeof echo.private !== 'function' || !restaurantId) {
+      return () => {}
+    }
+
+    const channel = echo.private(`restaurant.${restaurantId}`)
+    const events = [
+      'NewOrderReceived',
+      'KitchenOrderUpdated',
+      'OrderStatusChanged',
+      'OrderCancelled',
+    ]
+
+    if (typeof channel.listen === 'function') {
+      for (const eventName of events) {
+        channel.listen(eventName, (payload) => {
+          if (typeof onEvent === 'function') {
+            onEvent(eventName, payload)
+          }
+        })
+      }
+    }
+
+    return () => {
+      if (typeof echo.leave === 'function') {
+        echo.leave(`restaurant.${restaurantId}`)
+      }
+    }
   },
 }
