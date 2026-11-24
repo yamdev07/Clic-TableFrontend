@@ -105,4 +105,11 @@ describe('waiterService & useWaiterStore', () => {
     expect(ok).toBe(false)
     expect(api.patch).not.toHaveBeenCalled()
   })
+  it('waiterService.fetchOrders appelle GET /orders et retourne les commandes', async () => {
+    api.get.mockResolvedValueOnce({ data: [makeOrder('99')] })
+    const list = await waiterService.fetchOrders()
+    expect(api.get).toHaveBeenCalledWith('/orders')
+    expect(list).toHaveLength(1)
+    expect(list[0].id).toBe('99')
+  })
 })

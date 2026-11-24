@@ -258,8 +258,8 @@
 
           <div class="modal-footer">
             <button class="action-btn ghost" @click="closeDetail">Fermer</button>
-            <button
-              v-if="selectedOrder.status !== 'paid' && selectedOrder.status !== 'cancelled'"
+           <button
+              v-if="canWaiterCancelOrder(selectedOrder)"
               class="action-btn danger"
               @click="updateStatus(selectedOrder, 'cancelled')"
             >
@@ -322,6 +322,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
+import { canWaiterCancelOrder } from '@/services/waiterService'
 
 const router = useRouter()
 
