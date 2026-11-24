@@ -1,0 +1,93 @@
+import { defineStore } from 'pinia'
+import { menuService } from '@/services/menuService'
+
+export const useMenuStore = defineStore('menu', {
+  state: () => ({
+    categories: [], // { id, name }
+    items: [], // tous les plats à plat, chacun avec son category_id
+    loading: false, // true seulement pendant le tout premier chargement
+    loaded: false,
+    saving: false, // création d'un plat en cours
+    busyItemIds: [], // plats dont une action est en cours (évite les doubles clics)
+  }),
+
+  getters: {
+    // Nom de la catégorie d'un plat, ou '' si elle est inconnue
+    categoryName: (state) => (categoryId) =>
+      state.categories.find((category) => category.id === categoryId)?.name ?? '',
+  },
+
+  actions: {
+    // Recharge le menu depuis le backend. Renvoie true si ça a marché.
+    // Aucune notification ici : api.js affiche déjà les erreurs.
+    async loadMenu() {
+      if (!this.loaded) this.loading = true
+      try {
+        const data = await menuService.fetchMenu()
+        const categories = []
+        const items = []
+        for (const category of data) {
+          categories.push({ id: category.id, name: category.name })
+          for (const item of category.menu_items ?? []) {
+            items.push({ ...item, category_id: item.category_id ?? category.id })
+          }
+        }
+        this.categories = categories
+        this.items = items
+        this.loaded = true
+        return true
+      } catch {
+        return false // on garde ce qui est déjà affiché
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // Exécute une action sur un plat, puis recharge le menu depuis le backend. Les réponses de
+    // /out-of-stock et /in-stock n'ont ni image_url ni orders_count : on ne remplace donc pas le plat
+    // par la réponse. Après un refus on recharge quand même, l'état affiché est peut-être périmé.
+    async runItemAction(itemId, request) {
+      if (this.busyItemIds.includes(itemId)) return false
+      this.busyItemIds.push(itemId)
+      let ok = false
+      try {
+        await request()
+        ok = true
+      } catch {
+        ok = false
+      } finally {
+        this.busyItemIds = this.busyItemIds.filter((id) => id !== itemId)
+      }
+      await this.loadMenu()
+      return ok
+    },
+
+    declareOutOfStock(itemId, reason) {
+      return this.runItemAction(itemId, () => menuService.declareOutOfStock(itemId, reason))
+    },
+
+    restock(itemId) {
+      return this.runItemAction(itemId, () => menuService.restock(itemId))
+    },
+
+    deleteItem(itemId) {
+      return this.runItemAction(itemId, () => menuService.deleteItem(itemId))
+    },
+
+    // Crée un plat (image possible). Renvoie true si ça a marché ; si le backend refuse, rien n'a
+    // changé et on ne recharge pas.
+    async createItem(fields) {
+      if (this.saving) return false
+      this.saving = true
+      try {
+        await menuService.createItem(fields)
+      } catch {
+        return false
+      } finally {
+        this.saving = false
+      }
+      await this.loadMenu()
+      return true
+    },
+  },
+})
