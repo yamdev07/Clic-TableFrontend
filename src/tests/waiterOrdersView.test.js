@@ -24,6 +24,16 @@ vi.mock('@/composables/useNotif', () => ({
     info: vi.fn(),
   },
 }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+  }),
+  useRoute: () => ({
+    params: {},
+    query: {},
+  }),
+}))
 
 const baseOrder = (id, status, items = []) => ({
   id,
@@ -38,6 +48,30 @@ const baseOrder = (id, status, items = []) => ({
 describe('Orders.vue — règles serveur d’annulation', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+  it('affiche l’en-tête Commandes de salle, les KPIs et l’appel au passe quand une commande est prête', async () => {
+    const wrapper = mount(Orders, {
+      global: {
+        stubs: { Transition: false },
+      },
+    })
+
+    wrapper.vm.orders = [
+      baseOrder('ready-1', 'ready', [
+        { id: 'i-r1', item_name: 'Poisson braisé', quantity: 1, unit_price: 6000, kitchen_status: 'ready' },
+      ]),
+    ]
+    wrapper.vm.loading = false
+    await wrapper.vm.$nextTick()
+
+    const text = wrapper.text()
+    expect(text).toContain('Commandes de salle')
+    expect(text).toContain('Commandes en attente')
+    expect(text).toContain('En cours de préparation')
+    expect(text).toContain('Prêtes à servir au passe')
+    expect(text).toContain('Commandes du jour')
+    expect(text).toContain('Appel cuisine au passe')
+    expect(text).toContain('Confirmer le service')
   })
   it('abonne et désabonne les événements temps réel serveur au cycle de vie du composant', () => {
     const unsubscribeMock = vi.fn()

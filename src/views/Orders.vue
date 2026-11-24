@@ -1,58 +1,155 @@
 <template>
   <div class="orders-root">
-
-    <!-- ── Main ── -->
     <div class="main">
-
       <!-- Topbar -->
       <div class="topbar">
         <div>
-          <h1 class="page-title">Commandes</h1>
-          <p class="page-sub">{{ orders.length }} commande{{ orders.length !== 1 ? 's' : '' }} · actualisé à {{ lastRefresh }}</p>
+          <h1 class="page-title">Commandes de salle</h1>
+          <p class="page-sub">Suivi des tickets de salle, progression en cuisine et demandes d'encaissement</p>
         </div>
         <div class="topbar-actions">
-          <!-- View toggle -->
-          <div class="view-toggle">
-            <button :class="{ active: view === 'kanban' }" @click="view = 'kanban'">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="3" width="5" height="18" rx="1" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="10" y="3" width="5" height="18" rx="1" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="17" y="3" width="4" height="18" rx="1" stroke="currentColor" stroke-width="1.5"/>
-              </svg>
-              Kanban
-            </button>
-            <button :class="{ active: view === 'list' }" @click="view = 'list'">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              </svg>
-              Liste
-            </button>
-          </div>
-
-          <button class="btn-ghost" @click="loadOrders">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-              <path d="M1 4v6h6M23 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            Actualiser
-          </button>
-
           <button class="btn-primary" @click="openNewOrder">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+            <span>+</span>
             Nouvelle commande
           </button>
         </div>
       </div>
 
-      <!-- Filters -->
-      <div class="filters-bar">
-        <input
-          v-model="search"
-          class="search-input"
-          placeholder="Rechercher une commande, table..."
-        />
+      <!-- Bandeau vert : Appel cuisine au passe (commande prête) -->
+      <div v-if="readyOrders.length > 0" class="alert-banner success">
+        <div class="alert-banner-left">
+          <span class="alert-icon">🔔</span>
+          <span>
+            <strong>Appel cuisine au passe ({{ formatTime(readyOrders[0].updated_at || readyOrders[0].created_at) }}) :</strong>
+            la commande <strong>#{{ readyOrders[0].order_number }}</strong>
+            ({{ readyOrders[0].table?.number ? `Table ${readyOrders[0].table.number}` : 'À emporter' }}) est prête à être servie.
+          </span>
+        </div>
+        <button class="banner-btn success" @click="updateStatus(readyOrders[0], 'served')">
+          Confirmer le service
+        </button>
+      </div>
+
+      <!-- Bandeau rouge : Plat indisponible bloquant une commande en attente -->
+      <div v-if="blockingRuptureAlert" class="alert-banner danger">
+        <div class="alert-banner-left">
+          <span class="alert-icon">⚠</span>
+          <span>
+            <strong>Plat indisponible sur #{{ blockingRuptureAlert.order.order_number }} :</strong>
+            {{ blockingRuptureAlert.item.item_name || 'Article' }}
+            ({{ blockingRuptureAlert.order.table?.number ? `Table ${blockingRuptureAlert.order.table.number}` : 'À emporter' }}).
+            Retirez le plat indisponible ou annulez la commande pour débloquer la préparation.
+          </span>
+        </div>
+        <div class="alert-banner-actions">
+          <button
+            class="banner-btn outline-danger"
+            @click="removeOutOfStockItem(blockingRuptureAlert.order, blockingRuptureAlert.item)"
+          >
+            Retirer {{ blockingRuptureAlert.item.item_name || 'le plat' }}
+          </button>
+          <button
+            v-if="canWaiterCancelOrder(blockingRuptureAlert.order)"
+            class="banner-btn solid-danger"
+            @click="updateStatus(blockingRuptureAlert.order, 'cancelled')"
+          >
+            Annuler la commande
+          </button>
+        </div>
+      </div>
+
+      <!-- Bandeau ambre : Information rupture sur commande en préparation -->
+      <div v-if="infoRuptureAlert" class="alert-banner warning">
+        <div class="alert-banner-left">
+          <span class="alert-icon">⚠</span>
+          <span>
+            <strong>Information rupture (#{{ infoRuptureAlert.order.order_number }}) :</strong>
+            {{ infoRuptureAlert.item.item_name || 'Article' }} retiré(s) du total client (non facturé). Les autres plats continuent en cuisine.
+          </span>
+        </div>
+      </div>
+
+      <!-- 4 Cartes KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon orange">🕒</div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ padZero(getStatusCount('open')) }}</div>
+            <div class="kpi-label">Commandes en attente</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon amber">🔥</div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ padZero(getStatusCount('in_progress')) }}</div>
+            <div class="kpi-label">En cours de préparation</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon green">🍴</div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ padZero(getStatusCount('ready')) }}</div>
+            <div class="kpi-label">Prêtes à servir au passe</div>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-card-progress">
+          <div class="kpi-progress-top">
+            <span class="kpi-progress-title">Commandes du jour</span>
+            <span class="kpi-progress-total">{{ orders.length }}</span>
+          </div>
+          <div class="kpi-progress-bar">
+            <div class="kpi-progress-fill" :style="{ width: dayProgressPercent + '%' }"></div>
+          </div>
+          <div class="kpi-progress-foot">
+            <span>Service en cours</span>
+            <span class="kpi-progress-link">{{ orders.length }} enregistrée{{ orders.length !== 1 ? 's' : '' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloc Commandes Actives -->
+      <div class="active-orders-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Commandes Actives (Active Order)</h2>
+            <span class="panel-count-badge">{{ filteredOrders.length }}</span>
+          </div>
+
+          <div class="panel-controls">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <input
+                v-model="search"
+                class="search-input"
+                placeholder="Rechercher..."
+              />
+            </div>
+
+            <div class="view-toggle">
+              <button :class="{ active: view === 'grid' }" title="Vue cartes" @click="view = 'grid'">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                </svg>
+              </button>
+              <button :class="{ active: view === 'list' }" title="Vue liste" @click="view = 'list'">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter chips -->
         <div class="filter-chips">
           <button
             v-for="f in statusFilters"
@@ -61,127 +158,238 @@
             :class="{ active: activeFilter === f.value }"
             @click="activeFilter = f.value"
           >
-            <span class="chip-dot" :class="f.value !== 'all' ? f.value : ''"></span>
             {{ f.label }}
-            <span class="chip-count">{{ getStatusCount(f.value) }}</span>
+            <span v-if="f.showCount">({{ getStatusCount(f.value) }})</span>
           </button>
         </div>
-      </div>
 
-      <!-- ── LOADING SKELETON ── -->
-      <div v-if="loading" class="skeleton-board">
-        <div v-for="n in 4" :key="n" class="skeleton-col">
-          <div class="sk-header"></div>
-          <div v-for="m in 2" :key="m" class="sk-card"></div>
+        <!-- Loading -->
+        <div v-if="loading" class="cards-grid">
+          <div v-for="n in 3" :key="n" class="skeleton-card"></div>
         </div>
-      </div>
 
-      <!-- ── KANBAN VIEW ── -->
-      <div v-else-if="view === 'kanban'" class="kanban-board">
-        <div v-for="col in kanbanCols" :key="col.status" class="kanban-col">
-          <div class="col-header">
-            <div class="col-title-row">
-              <span class="col-dot" :class="col.status"></span>
-              <span class="col-title">{{ col.label }}</span>
+        <!-- ── VUE CARTES (GRID) ── -->
+        <div v-else-if="view === 'grid'" class="cards-grid">
+          <div
+            v-for="order in filteredOrders"
+            :key="order.id"
+            class="ticket-card"
+            :class="{ 'is-open': order.status === 'open' }"
+            @click="openDetail(order)"
+          >
+            <!-- En-tête carte -->
+            <div class="ticket-head">
+              <span class="ticket-num">#{{ order.order_number }}</span>
+              <span class="status-badge" :class="order.status">{{ getStatusLabel(order.status) }}</span>
             </div>
-            <span class="col-count">{{ getOrdersByStatus(col.status).length }}</span>
-          </div>
-          <div class="col-cards">
-            <div
-              v-for="order in getOrdersByStatus(col.status)"
-              :key="order.id"
-              class="order-card"
-              @click="openDetail(order)"
-            >
-              <div class="card-top">
-                <span class="card-num">#{{ order.order_number }}</span>
-                <span class="card-time">{{ formatTime(order.created_at) }}</span>
+
+            <!-- Encart Table + Anneau temps -->
+            <div class="ticket-meta-box">
+              <div class="ticket-meta-info">
+                <div v-if="order.type === 'takeaway' || !order.table" class="takeaway-pill">
+                  🛍️ À emporter
+                </div>
+                <div v-else class="table-line">
+                  <span class="table-icon">⊞</span>
+                  <strong>Table {{ order.table.number }}</strong>
+                </div>
+
+                <div class="meta-sub">
+                  <span>👥</span>
+                  <span v-if="order.type === 'takeaway' || !order.table">À emporter (Comptoir)</span>
+                  <span v-else>{{ order.guest_count || 2 }} personnes à table</span>
+                </div>
+
+                <div class="meta-sub">
+                  <span>🕒 {{ formatTime(order.created_at) }}</span>
+                  <span>· ⏱ 20m</span>
+                </div>
               </div>
-              <div class="card-table">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                  <path d="M3 6h18M3 18h18M6 6v12M18 6v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                Table {{ order.table?.number || '—' }}
-              </div>
-              <div class="card-items">
-                {{ order.items?.length || 0 }} article{{ (order.items?.length || 0) !== 1 ? 's' : '' }}
-              </div>
-              <div class="card-footer">
-                <span class="card-total">{{ formatMoney(order.total) }}</span>
-                <div class="card-actions">
-                  <button
-                    v-for="next in getNextStatuses(order.status)"
-                    :key="next.value"
-                    class="card-btn"
-                    :class="next.cls"
-                    @click.stop="updateStatus(order, next.value)"
-                  >{{ next.label }}</button>
+
+              <div class="timer-ring" :class="getRingClass(order)">
+                <div class="timer-ring-inner">
+                  <span class="timer-val">{{ getElapsedDisplay(order) }}</span>
+                  <span class="timer-sub">{{ getRingSubLabel(order) }}</span>
                 </div>
               </div>
             </div>
-            <div v-if="getOrdersByStatus(col.status).length === 0" class="col-empty">
-              Aucune commande
+
+            <!-- Liste des mets -->
+            <div class="ticket-items-head">
+              <span>METS COMMANDÉS</span>
+              <span>MONTANT</span>
+            </div>
+
+            <div class="ticket-items-list">
+              <div
+                v-for="item in (order.items || [])"
+                :key="item.id"
+                class="ticket-item"
+                :class="{ 'is-rupture': isItemRupture(item) }"
+              >
+                <div class="ticket-item-left">
+                  <div class="ticket-item-name" :class="{ strike: isItemRupture(item) && order.status !== 'open' }">
+                    {{ item.menu_item?.name || item.item_name || '—' }}
+                  </div>
+                  <div v-if="isItemRupture(item)" class="rupture-tag">
+                    {{ order.status === 'open' ? 'Indisponible' : 'Rupture' }}
+                  </div>
+                  <div class="ticket-item-qty">
+                    Qté {{ item.quantity }}
+                    <span v-if="item.special_instructions"> · {{ item.special_instructions }}</span>
+                  </div>
+                </div>
+
+                <div class="ticket-item-right">
+                  <span class="ticket-item-price" :class="{ strike: isItemRupture(item) && order.status !== 'open' }">
+                    {{ formatMoney((item.unit_price || 0) * (item.quantity || 1)) }}
+                  </span>
+                  <button
+                    v-if="canRemoveOutOfStockItem(order, item)"
+                    type="button"
+                    class="trash-btn"
+                    title="Retirer (rupture)"
+                    @click.stop="removeOutOfStockItem(order, item)"
+                  >
+                    🗑
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="!order.items || order.items.length === 0" class="ticket-empty">
+                Aucun article commandé
+              </div>
+            </div>
+
+            <!-- Total + Actions bas de carte -->
+            <div class="ticket-footer" @click.stop>
+              <div class="ticket-total-row">
+                <span class="ticket-total-label">TOTAL TTC</span>
+                <span class="ticket-total-val">{{ formatMoney(order.total) }}</span>
+              </div>
+
+              <!-- Statut ready : Confirmer le service -->
+              <button
+                v-if="order.status === 'ready'"
+                class="card-cta primary"
+                @click="updateStatus(order, 'served')"
+              >
+                Confirmer le service
+              </button>
+
+              <!-- Statut served : Demander l'encaissement -->
+              <button
+                v-else-if="order.status === 'served'"
+                class="card-cta primary"
+                @click="requestCollection(order)"
+              >
+                Demander l'encaissement
+              </button>
+
+              <!-- Statut in_progress : Info préparation -->
+              <div v-else-if="order.status === 'in_progress'" class="card-cta soft-purple">
+                🔥 En cours de préparation par le cuisinier
+              </div>
+
+              <!-- Statut open : Annuler la commande (si autorisé) + attente cuisson -->
+              <template v-else-if="order.status === 'open'">
+                <button
+                  v-if="canWaiterCancelOrder(order)"
+                  class="card-cta outline-danger"
+                  @click="updateStatus(order, 'cancelled')"
+                >
+                  ⊗ Annuler la commande
+                </button>
+                <div class="card-cta muted-box">
+                  ⏳ En attente que le cuisinier lance la cuisson
+                </div>
+              </template>
+
+              <!-- Statut paid : Commande réglée -->
+              <div v-else-if="order.status === 'paid'" class="card-cta soft-green">
+                ✓ Commande réglée ✓
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- ── LIST VIEW ── -->
-      <div v-else-if="view === 'list'" class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th @click="sortBy('order_number')" class="sortable">
-                N° commande
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M7 15l5 5 5-5M7 9l5-5 5 5" stroke="currentColor" stroke-width="2"/></svg>
-              </th>
-              <th>Table</th>
-              <th>Articles</th>
-              <th @click="sortBy('total')" class="sortable">
-                Total
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M7 15l5 5 5-5M7 9l5-5 5 5" stroke="currentColor" stroke-width="2"/></svg>
-              </th>
-              <th>Statut</th>
-              <th @click="sortBy('created_at')" class="sortable">
-                Date
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M7 15l5 5 5-5M7 9l5-5 5 5" stroke="currentColor" stroke-width="2"/></svg>
-              </th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="order in filteredOrders"
-              :key="order.id"
-              class="data-row"
-              @click="openDetail(order)"
-            >
-              <td class="order-num">#{{ order.order_number }}</td>
-              <td>Table {{ order.table?.number || '—' }}</td>
-              <td class="muted">{{ order.items?.length || 0 }} article{{ (order.items?.length || 0) !== 1 ? 's' : '' }}</td>
-              <td class="order-total">{{ formatMoney(order.total) }}</td>
-              <td>
-                <span class="status-pill" :class="order.status">{{ getStatusLabel(order.status) }}</span>
-              </td>
-              <td class="order-date">{{ formatDate(order.created_at) }}</td>
-              <td>
-                <button class="row-action" @click.stop="openDetail(order)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" stroke="currentColor" stroke-width="1.5"/>
-                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
-                  </svg>
-                </button>
-              </td>
-            </tr>
-            <tr v-if="filteredOrders.length === 0">
-              <td colspan="7" class="empty-row">Aucune commande trouvée</td>
-            </tr>
-          </tbody>
-        </table>
+          <div v-if="filteredOrders.length === 0" class="empty-state">
+            Aucune commande trouvée
+          </div>
+        </div>
+
+        <!-- ── VUE LISTE (TABLE) ── -->
+        <div v-else class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="sortable" @click="sortBy('order_number')">N° TICKET</th>
+                <th>TABLE / SERVICE</th>
+                <th class="sortable" @click="sortBy('created_at')">HEURE</th>
+                <th>SERVEUR</th>
+                <th>ARTICLES</th>
+                <th class="sortable" @click="sortBy('total')">TOTAL</th>
+                <th>STATUT</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="order in filteredOrders"
+                :key="order.id"
+                class="data-row"
+                @click="openDetail(order)"
+              >
+                <td class="order-num">#{{ order.order_number }}</td>
+                <td>
+                  <span v-if="order.type === 'takeaway' || !order.table" class="takeaway-link">🛍️ À emporter</span>
+                  <span v-else><strong>Table {{ order.table.number }}</strong> · {{ order.guest_count || 2 }} pers.</span>
+                </td>
+                <td class="order-date">{{ formatDate(order.created_at) }}</td>
+                <td>{{ order.user?.name || 'Serveur' }}</td>
+                <td class="muted">{{ summarizeItems(order.items) }}</td>
+                <td class="order-total">{{ formatMoney(order.total) }}</td>
+                <td>
+                  <span class="status-badge" :class="order.status">{{ getStatusLabel(order.status) }}</span>
+                </td>
+                <td @click.stop>
+                  <button
+                    v-if="order.status === 'ready'"
+                    class="row-cta primary"
+                    @click="updateStatus(order, 'served')"
+                  >
+                    Confirmer le service
+                  </button>
+                  <button
+                    v-else-if="order.status === 'served'"
+                    class="row-cta primary"
+                    @click="requestCollection(order)"
+                  >
+                    Demander encaissement
+                  </button>
+                  <div v-else-if="order.status === 'open'" class="row-open-actions">
+                    <button
+                      v-if="canWaiterCancelOrder(order)"
+                      class="row-cta outline-danger"
+                      @click="updateStatus(order, 'cancelled')"
+                    >
+                      ⊗ Annuler
+                    </button>
+                    <span class="row-hint">Attente cuisinier</span>
+                  </div>
+                  <span v-else-if="order.status === 'paid'" class="paid-check">Payée ✓</span>
+                  <span v-else class="row-hint">—</span>
+                </td>
+              </tr>
+              <tr v-if="filteredOrders.length === 0">
+                <td colspan="8" class="empty-row">Aucune commande trouvée</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- ── Order Detail Modal ── -->
+    <!-- ── Modale Détail Commande ── -->
     <Transition name="modal">
       <div v-if="selectedOrder" class="modal-overlay" @click="closeDetail">
         <div class="modal-card" @click.stop>
@@ -191,12 +399,8 @@
               <h2 class="modal-title">#{{ selectedOrder.order_number }}</h2>
             </div>
             <div class="modal-header-right">
-              <span class="status-pill" :class="selectedOrder.status">{{ getStatusLabel(selectedOrder.status) }}</span>
-              <button class="modal-close" @click="closeDetail">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </button>
+              <span class="status-badge" :class="selectedOrder.status">{{ getStatusLabel(selectedOrder.status) }}</span>
+              <button class="modal-close" @click="closeDetail">✕</button>
             </div>
           </div>
 
@@ -215,7 +419,6 @@
             </div>
           </div>
 
-          <!-- Items -->
           <div class="items-section">
             <p class="items-title">Articles commandés</p>
             <div class="items-list">
@@ -224,19 +427,21 @@
                 :key="item.id"
                 class="item-row"
               >
-              <button
-                v-if="canRemoveOutOfStockItem(selectedOrder, item)"
-                type="button"
-                class="action-btn danger"
-                @click="removeOutOfStockItem(selectedOrder, item)"
-              >
-                Retirer (rupture)
-              </button>
                 <div class="item-info">
                   <span class="item-qty">×{{ item.quantity }}</span>
                   <span class="item-name">{{ item.menu_item?.name || item.item_name || '—' }}</span>
                 </div>
-                <span class="item-price">{{ formatMoney((item.unit_price || 0) * (item.quantity || 1)) }}</span>
+                <div class="item-right">
+                  <button
+                    v-if="canRemoveOutOfStockItem(selectedOrder, item)"
+                    type="button"
+                    class="action-btn danger"
+                    @click="removeOutOfStockItem(selectedOrder, item)"
+                  >
+                    Retirer (rupture)
+                  </button>
+                  <span class="item-price">{{ formatMoney((item.unit_price || 0) * (item.quantity || 1)) }}</span>
+                </div>
               </div>
               <div v-if="!selectedOrder.items || selectedOrder.items.length === 0" class="items-empty">
                 Aucun article
@@ -248,25 +453,16 @@
             </div>
           </div>
 
-          <!-- Status transitions -->
-          <div class="modal-transitions">
-            <p class="items-title">Changer le statut</p>
-            <div class="transitions-row">
-              <button
-                v-for="next in getAllNextStatuses(selectedOrder.status)"
-                :key="next.value"
-                class="trans-btn"
-                :class="next.cls"
-                @click="updateStatus(selectedOrder, next.value)"
-              >
-                {{ next.label }}
-              </button>
-            </div>
-          </div>
-
           <div class="modal-footer">
             <button class="action-btn ghost" @click="closeDetail">Fermer</button>
-           <button
+            <button
+              v-if="selectedOrder.status === 'ready'"
+              class="action-btn primary"
+              @click="updateStatus(selectedOrder, 'served')"
+            >
+              Confirmer le service
+            </button>
+            <button
               v-if="canWaiterCancelOrder(selectedOrder)"
               class="action-btn danger"
               @click="updateStatus(selectedOrder, 'cancelled')"
@@ -278,7 +474,7 @@
       </div>
     </Transition>
 
-    <!-- ── New Order Modal ── -->
+    <!-- ── Modale Nouvelle Commande ── -->
     <Transition name="modal">
       <div v-if="showNewOrder" class="modal-overlay" @click="showNewOrder = false">
         <div class="modal-card" @click.stop>
@@ -287,11 +483,7 @@
               <p class="modal-eyebrow">Créer</p>
               <h2 class="modal-title">Nouvelle commande</h2>
             </div>
-            <button class="modal-close" @click="showNewOrder = false">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+            <button class="modal-close" @click="showNewOrder = false">✕</button>
           </div>
           <div class="new-order-body">
             <p class="new-order-hint">Sélectionnez une table pour démarrer une nouvelle commande.</p>
@@ -321,23 +513,24 @@
         </div>
       </div>
     </Transition>
-
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount ,onUnmounted,watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { canWaiterCancelOrder, canRemoveOutOfStockItem, waiterService } from '@/services/waiterService'
 import { useAuthStore } from '@/stores/auth'
+
 const router = useRouter()
+const authStore = useAuthStore()
 
 const orders = ref([])
 const availableTables = ref([])
 const loading = ref(true)
-const view = ref('kanban')
+const view = ref('grid')
 const search = ref('')
 const activeFilter = ref('all')
 const selectedOrder = ref(null)
@@ -345,35 +538,49 @@ const showNewOrder = ref(false)
 const newOrderTableId = ref(null)
 const sortKey = ref('created_at')
 const sortDir = ref(-1)
-const lastRefresh = ref('')
 let interval = null
+let unsubscribeRealtime = null
 
 const statusFilters = [
-  { value: 'all',         label: 'Toutes' },
-  { value: 'open',        label: 'Ouvertes' },
-  { value: 'in_progress', label: 'En préparation' },
-  { value: 'ready',       label: 'Prêtes' },
-  { value: 'served',      label: 'Servies' },
-  { value: 'paid',        label: 'Payées' },
-  { value: 'cancelled',   label: 'Annulées' },
+  { value: 'all',         label: 'Toutes',         showCount: true },
+  { value: 'open',        label: 'En attente',     showCount: true },
+  { value: 'in_progress', label: 'En préparation', showCount: true },
+  { value: 'ready',       label: 'Prêtes',         showCount: true },
+  { value: 'served',      label: 'Servies',        showCount: false },
+  { value: 'paid',        label: 'Payées',         showCount: false },
+  { value: 'cancelled',   label: 'Annulées',       showCount: true },
 ]
 
-const kanbanCols = [
-  { status: 'open',        label: 'Ouvertes' },
-  { status: 'in_progress', label: 'En préparation' },
-  { status: 'ready',       label: 'Prêtes' },
-  { status: 'served',      label: 'Servies' },
-  { status: 'paid',        label: 'Payées' },
-]
+const isItemRupture = (item) =>
+  Boolean(item?.out_of_stock_at || item?.out_of_stock || item?.status === 'out_of_stock' || item?.kitchen_status === 'out_of_stock')
 
-const nextStatusMap = {
-  open:        [{ value: 'in_progress', label: 'Préparer',  cls: 'blue'   }],
-  in_progress: [{ value: 'ready',       label: 'Prêt',      cls: 'green'  }],
-  ready:       [{ value: 'served',      label: 'Servir',    cls: 'purple' }],
-  served:      [{ value: 'paid',        label: 'Encaisser', cls: 'dark'   }],
-  paid:        [],
-  cancelled:   [],
-}
+const readyOrders = computed(() => orders.value.filter(o => o.status === 'ready'))
+
+const blockingRuptureAlert = computed(() => {
+  for (const order of orders.value) {
+    if (order.status === 'open') {
+      const item = (order.items || []).find(isItemRupture)
+      if (item) return { order, item }
+    }
+  }
+  return null
+})
+
+const infoRuptureAlert = computed(() => {
+  for (const order of orders.value) {
+    if (order.status === 'in_progress') {
+      const item = (order.items || []).find(isItemRupture)
+      if (item) return { order, item }
+    }
+  }
+  return null
+})
+
+const dayProgressPercent = computed(() => {
+  if (!orders.value.length) return 0
+  const done = orders.value.filter(o => ['served', 'paid'].includes(o.status)).length
+  return Math.min(100, Math.max(15, Math.round((done / orders.value.length) * 100)))
+})
 
 const filteredOrders = computed(() => {
   let list = orders.value
@@ -381,8 +588,8 @@ const filteredOrders = computed(() => {
   if (search.value) {
     const q = search.value.toLowerCase()
     list = list.filter(o =>
-      o.order_number?.toString().includes(q) ||
-      o.table?.number?.toString().includes(q)
+      o.order_number?.toString().toLowerCase().includes(q) ||
+      o.table?.number?.toString().toLowerCase().includes(q)
     )
   }
   return [...list].sort((a, b) => {
@@ -391,21 +598,16 @@ const filteredOrders = computed(() => {
   })
 })
 
-const getOrdersByStatus = (status) =>
-  filteredOrders.value.filter(o => o.status === status)
-
 const getStatusCount = (status) =>
   status === 'all' ? orders.value.length : orders.value.filter(o => o.status === status).length
 
-const getNextStatuses = (status) => nextStatusMap[status] || []
-const getAllNextStatuses = (status) => nextStatusMap[status] || []
+const padZero = (n) => String(n).padStart(2, '0')
 
 const loadOrders = async () => {
   loading.value = true
   try {
     const res = await api.get('/orders')
-    orders.value = res.data.data || res.data
-    lastRefresh.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    orders.value = res.data.data || res.data || []
   } catch (e) {
     console.error('Erreur commandes', e)
   } finally {
@@ -416,16 +618,23 @@ const loadOrders = async () => {
 const loadTables = async () => {
   try {
     const res = await api.get('/tables')
-    availableTables.value = res.data.filter(t => t.status === 'free')
+    const list = res.data.data || res.data || []
+    availableTables.value = list.filter(t => t.status === 'free')
   } catch {
     toast.error('Impossible de charger les tables')
   }
 }
 
 const statusLabels = {
-  open: 'Ouverte', in_progress: 'En préparation', ready: 'Prête',
-  served: 'Servie', paid: 'Payée', cancelled: 'Annulée',
+  open: 'En attente',
+  in_progress: 'En préparation',
+  ready: 'Prêt',
+  served: 'Servie',
+  paid: 'Payée ✓',
+  cancelled: 'Annulée',
 }
+
+const getStatusLabel = (s) => statusLabels[s] || s
 
 const updateStatus = async (order, newStatus) => {
   const oldStatus = order.status
@@ -433,19 +642,41 @@ const updateStatus = async (order, newStatus) => {
   if (selectedOrder.value?.id === order.id) selectedOrder.value.status = newStatus
   try {
     await api.patch(`/orders/${order.id}/status`, { status: newStatus })
-    const label = statusLabels[newStatus] || newStatus
     if (newStatus === 'cancelled') {
       toast.success(`Commande #${order.order_number} annulée`)
-    } else if (newStatus === 'paid') {
-      toast.success(`Commande #${order.order_number} encaissée`, { description: `Table ${order.table?.number}` })
+    } else if (newStatus === 'served') {
+      toast.success(`Service confirmé pour #${order.order_number}`)
     } else {
-      toast.success(`Commande #${order.order_number} → ${label}`)
+      toast.success(`Commande #${order.order_number} → ${getStatusLabel(newStatus)}`)
     }
     await loadOrders()
   } catch (e) {
     order.status = oldStatus
     if (selectedOrder.value?.id === order.id) selectedOrder.value.status = oldStatus
     toast.error('Impossible de changer le statut', { description: e.response?.data?.message })
+  }
+}
+
+const requestCollection = async (order) => {
+  try {
+    await api.post('/collection-requests', { order_id: order.id })
+    toast.success(`Demande d'encaissement envoyée pour #${order.order_number}`)
+    await loadOrders()
+  } catch (e) {
+    toast.error("Impossible d'envoyer la demande d'encaissement", { description: e.response?.data?.message })
+  }
+}
+
+async function removeOutOfStockItem(order, item) {
+  if (!order || !item || !canRemoveOutOfStockItem(order, item)) return
+  try {
+    await waiterService.removeOrderItem(order.id, item.id)
+    toast.success(`"${item.item_name || 'Article'}" retiré de la commande`)
+    await loadOrders()
+    const updated = orders.value.find((o) => o.id === order.id)
+    if (updated) selectedOrder.value = updated
+  } catch (e) {
+    toast.error(e.response?.data?.message || 'Impossible de retirer cet article')
   }
 }
 
@@ -482,24 +713,31 @@ const formatTime = (date) => {
   return new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 }
 
-const getStatusLabel = (s) => ({
-  open: 'Ouverte', in_progress: 'En préparation', ready: 'Prête',
-  served: 'Servie', paid: 'Payée', cancelled: 'Annulée',
-}[s] || s)
-async function removeOutOfStockItem(order, item) {
-  if (!order || !item || !canRemoveOutOfStockItem(order, item)) return
-  try {
-    await waiterService.removeOrderItem(order.id, item.id)
-    toast.success(`"${item.item_name || 'Article'}" retiré de la commande`)
-    await loadOrders()
-    const updated = orders.value.find((o) => o.id === order.id)
-    if (updated) selectedOrder.value = updated
-  } catch (e) {
-    toast.error(e.response?.data?.message || 'Impossible de retirer cet article')
-  }
+const summarizeItems = (items = []) => {
+  if (!items.length) return '0 article'
+  return items.map(i => `${i.quantity}x ${i.menu_item?.name || i.item_name || 'Article'}`).join(', ')
 }
-const authStore = useAuthStore()
-let unsubscribeRealtime = null
+
+const getRingClass = (order) => {
+  if (order.status === 'paid' || order.status === 'served' || order.status === 'ready') return 'green'
+  return 'danger'
+}
+
+const getRingSubLabel = (order) => {
+  if (order.status === 'paid') return 'Payé'
+  if (order.status === 'served') return 'Servi'
+  if (order.status === 'ready') return 'Prêt'
+  return 'Retard'
+}
+
+const getElapsedDisplay = (order) => {
+  if (order.status === 'paid') return '00:00'
+  if (!order.created_at) return '15:00'
+  const diffMin = Math.max(1, Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000))
+  const h = Math.floor(diffMin / 60)
+  const m = diffMin % 60
+  return `${padZero(h)}:${padZero(m)}`
+}
 
 function stopRealtime() {
   if (typeof unsubscribeRealtime === 'function') {
@@ -533,593 +771,778 @@ onBeforeUnmount(() => clearInterval(interval))
 </script>
 
 <style scoped>
-
-/* ── Root ── */
 .orders-root {
   min-height: 100vh;
-  font-family: 'DM Sans', sans-serif;
-  background: #f4f4f6;
-  color: #0f0f12;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
 }
 
-/* ── Main ── */
 .main {
-  flex: 1;
-  min-width: 0;
-  padding: 32px 36px;
+  padding: 28px 32px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  overflow-x: hidden;
+  gap: 18px;
 }
 
-/* ── Topbar ── */
 .topbar {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 16px;
 }
+
 .page-title {
-  font-size: 22px;
-  font-weight: 600;
-  color: #0f0f12;
-  letter-spacing: -0.03em;
-  margin: 0 0 3px;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px;
 }
-.page-sub { font-size: 13px; color: #9b9bab; margin: 0; }
-.topbar-actions { display: flex; align-items: center; gap: 10px; }
 
-.view-toggle {
-  display: flex;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  overflow: hidden;
+.page-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
 }
-.view-toggle button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #9b9bab;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
-}
-.view-toggle button.active { background: #0f0f12; color: white; }
-.view-toggle button:not(.active):hover { background: #f4f4f6; color: #3f3f4e; }
-
-.btn-ghost {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #6b6b7b;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
-}
-.btn-ghost:hover { border-color: #c4b5fd; color: #7c3aed; background: #f5f3ff; }
 
 .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  background: var(--brand-button);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary:hover { background: var(--brand-hover); }
+
+/* Bandeaux d'alerte */
+.alert-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+}
+.alert-banner.success {
+  background: rgba(5, 150, 105, 0.08);
+  border-color: rgba(5, 150, 105, 0.35);
+  color: var(--success);
+}
+.alert-banner.danger {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.3);
+  color: var(--danger);
+}
+.alert-banner.warning {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(217, 119, 6, 0.3);
+  color: #b45309;
+}
+.alert-banner-left {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: #0f0f12;
-  border: none;
+  gap: 10px;
+}
+.alert-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.banner-btn {
+  padding: 8px 14px;
   border-radius: 8px;
   font-size: 12.5px;
-  font-weight: 500;
-  color: white;
+  font-weight: 600;
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
+  white-space: nowrap;
 }
-.btn-primary:hover { background: #2a2a35; }
+.banner-btn.success {
+  background: var(--success);
+  color: #fff;
+  border: none;
+}
+.banner-btn.outline-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+}
+.banner-btn.solid-danger {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+}
 
-/* ── Filters ── */
-.filters-bar {
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+.kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+}
+.kpi-label {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.kpi-card-progress {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+}
+.kpi-progress-top,
+.kpi-progress-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.kpi-progress-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.kpi-progress-total {
+  font-size: 22px;
+  font-weight: 700;
+}
+.kpi-progress-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--gauge-track);
+  overflow: hidden;
+}
+.kpi-progress-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 99px;
+}
+.kpi-progress-foot {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.kpi-progress-link {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+
+/* Panel Commandes Actives */
+.active-orders-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   flex-wrap: wrap;
 }
-.search-input {
-  padding: 9px 14px;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-family: 'DM Sans', sans-serif;
-  color: #0f0f12;
-  background: white;
-  outline: none;
-  width: 220px;
-  transition: border-color 0.15s;
+.panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-.search-input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.1); }
-.search-input::placeholder { color: #c5c5d0; }
-.filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.panel-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+.panel-count-badge {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+.panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--text-muted);
+}
+.search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+  width: 190px;
+}
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.view-toggle button {
+  padding: 8px 11px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.view-toggle button.active {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
 .filter-chip {
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.filter-chip.active {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+
+/* Cards Grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.ticket-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
+}
+.ticket-card.is-open {
+  border-color: var(--brand);
+}
+.ticket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ticket-num {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.status-badge.open {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.status-badge.in_progress {
+  background: rgba(234, 88, 12, 0.1);
+  color: var(--kitchen-preparing);
+  border-color: rgba(234, 88, 12, 0.35);
+}
+.status-badge.ready,
+.status-badge.paid {
+  background: rgba(5, 150, 105, 0.12);
+  color: var(--success);
+  border-color: rgba(5, 150, 105, 0.35);
+}
+.status-badge.served {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  border-color: rgba(75, 0, 130, 0.25);
+}
+.status-badge.cancelled {
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.ticket-meta-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ticket-meta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.table-line {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #6b6b7b;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
+  color: var(--text);
+  font-size: 13px;
 }
-.filter-chip:hover { border-color: #c4b5fd; color: #7c3aed; }
-.filter-chip.active { background: #0f0f12; border-color: #0f0f12; color: white; }
-.filter-chip.active .chip-dot { border-color: rgba(255,255,255,0.3); }
-.chip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: transparent;
-  border: 1.5px solid #e4e4ec;
-}
-.chip-dot.open        { background: #fbbf24; border-color: #fbbf24; }
-.chip-dot.in_progress { background: #60a5fa; border-color: #60a5fa; }
-.chip-dot.ready       { background: #34d399; border-color: #34d399; }
-.chip-dot.served      { background: #a78bfa; border-color: #a78bfa; }
-.chip-dot.paid        { background: #34d399; border-color: #34d399; }
-.chip-dot.cancelled   { background: #f87171; border-color: #f87171; }
-.chip-count {
-  font-size: 10px;
-  font-weight: 600;
-  background: rgba(0,0,0,0.07);
-  color: inherit;
-  padding: 1px 6px;
-  border-radius: 99px;
-}
-.filter-chip.active .chip-count { background: rgba(255,255,255,0.15); }
-
-/* ── Kanban ── */
-.kanban-board {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  padding-bottom: 16px;
-  align-items: flex-start;
-}
-.kanban-col {
-  width: 240px;
-  flex-shrink: 0;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.col-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f5;
-}
-.col-title-row { display: flex; align-items: center; gap: 8px; }
-.col-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.col-dot.open        { background: #fbbf24; }
-.col-dot.in_progress { background: #60a5fa; }
-.col-dot.ready       { background: #34d399; }
-.col-dot.served      { background: #a78bfa; }
-.col-dot.paid        { background: #34d399; }
-.col-dot.cancelled   { background: #f87171; }
-.col-title { font-size: 13px; font-weight: 600; color: #0f0f12; }
-.col-count {
-  font-size: 11px;
-  font-weight: 600;
-  background: #f0f0f5;
-  color: #6b6b7b;
-  padding: 2px 7px;
-  border-radius: 99px;
-}
-.col-cards {
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 80px;
-}
-.col-empty {
-  text-align: center;
-  font-size: 12px;
-  color: #c5c5d0;
-  padding: 20px 0;
-}
-
-/* ── Order card ── */
-.order-card {
-  background: #fafafc;
-  border: 1px solid #f0f0f5;
-  border-radius: 10px;
-  padding: 12px 14px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: all 0.15s;
-}
-.order-card:hover { border-color: #c4b5fd; background: white; transform: translateY(-1px); }
-.card-top { display: flex; justify-content: space-between; align-items: center; }
-.card-num { font-size: 13px; font-weight: 600; color: #0f0f12; }
-.card-time { font-size: 11px; color: #9b9bab; }
-.card-table {
-  display: flex;
+.takeaway-pill {
+  display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 600;
   font-size: 12px;
-  color: #6b6b7b;
+  width: fit-content;
 }
-.card-items { font-size: 11.5px; color: #9b9bab; }
-.card-footer {
+.meta-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timer-ring {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 5px solid var(--success);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.timer-ring.danger {
+  border-color: var(--danger);
+}
+.timer-ring-inner {
+  text-align: center;
+  line-height: 1.15;
+}
+.timer-val {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+.timer-ring.danger .timer-val {
+  color: var(--danger);
+}
+.timer-sub {
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.ticket-items-head {
   display: flex;
   justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.ticket-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 90px;
+}
+.ticket-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.ticket-item.is-rupture {
+  background: rgba(220, 38, 38, 0.07);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ticket-item-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.ticket-item.is-rupture .ticket-item-name {
+  color: var(--danger);
+}
+.strike {
+  text-decoration: line-through;
+}
+.rupture-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.ticket-item-qty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.ticket-item-right {
+  display: flex;
   align-items: center;
-  padding-top: 8px;
-  border-top: 1px solid #f0f0f5;
+  gap: 8px;
+  flex-shrink: 0;
 }
-.card-total { font-size: 13px; font-weight: 600; color: #0f0f12; }
-.card-actions { display: flex; gap: 5px; }
-.card-btn {
-  padding: 4px 10px;
+.ticket-item-price {
+  font-weight: 700;
+  color: var(--text);
+}
+.trash-btn {
+  background: none;
   border: none;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--danger);
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
+  font-size: 14px;
 }
-.card-btn.blue   { background: #dbeafe; color: #1e40af; }
-.card-btn.green  { background: #dcfce7; color: #166534; }
-.card-btn.purple { background: #ede9fe; color: #6d28d9; }
-.card-btn.dark   { background: #0f0f12; color: white; }
-.card-btn:hover  { filter: brightness(0.95); }
 
-/* ── List table ── */
+.ticket-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ticket-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ticket-total-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.ticket-total-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.card-cta {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  border: none;
+}
+.card-cta.primary {
+  background: var(--brand-button);
+  color: #fff;
+  cursor: pointer;
+}
+.card-cta.primary:hover {
+  background: var(--brand-hover);
+}
+.card-cta.soft-purple {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.card-cta.outline-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  cursor: pointer;
+}
+.card-cta.muted-box {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+.card-cta.soft-green {
+  background: rgba(5, 150, 105, 0.1);
+  color: var(--success);
+  border: 1px solid rgba(5, 150, 105, 0.3);
+}
+
+/* Table vue liste */
 .table-wrap {
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
 }
-.data-table thead th {
-  padding: 12px 16px;
+.data-table th {
   text-align: left;
+  padding: 12px 14px;
   font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9b9bab;
-  background: #fafafc;
-  border-bottom: 1px solid #e4e4ec;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
 }
-.sortable { cursor: pointer; user-select: none; }
-.sortable:hover { color: #3f3f4e; }
-.sortable svg { opacity: 0.5; }
-.data-row td {
-  padding: 13px 16px;
-  border-bottom: 1px solid #f0f0f5;
-  color: #3f3f4e;
+.data-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
 }
-.data-row:last-child td { border-bottom: none; }
-.data-row:hover td { background: #fafafc; cursor: pointer; }
-.order-num { font-weight: 600; color: #0f0f12 !important; }
-.order-total { font-weight: 500; color: #0f0f12 !important; }
-.order-date { color: #9b9bab !important; font-size: 12.5px; }
-.muted { color: #9b9bab !important; }
-.empty-row {
-  text-align: center;
-  padding: 40px !important;
-  color: #c5c5d0 !important;
-}
-.row-action {
-  background: none;
-  border: 1px solid #e4e4ec;
-  border-radius: 6px;
-  padding: 5px 8px;
+.data-row:hover td {
+  background: var(--surface-2);
   cursor: pointer;
-  color: #9b9bab;
+}
+.row-cta {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.row-cta.primary {
+  background: var(--brand-button);
+  color: #fff;
+  border: none;
+}
+.row-cta.outline-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+}
+.row-open-actions {
   display: flex;
   align-items: center;
-  transition: all 0.15s;
+  gap: 8px;
 }
-.row-action:hover { border-color: #c4b5fd; color: #7c3aed; background: #f5f3ff; }
-
-/* ── Status pills ── */
-.status-pill {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 99px;
+.row-hint {
   font-size: 11.5px;
-  font-weight: 500;
+  color: var(--text-muted);
 }
-.status-pill.open        { background: #fef9c3; color: #854d0e; }
-.status-pill.in_progress { background: #dbeafe; color: #1e40af; }
-.status-pill.ready       { background: #dcfce7; color: #166534; }
-.status-pill.served      { background: #ede9fe; color: #6d28d9; }
-.status-pill.paid        { background: #dcfce7; color: #166534; }
-.status-pill.cancelled   { background: #fee2e2; color: #991b1b; }
+.paid-check {
+  color: var(--success);
+  font-weight: 600;
+}
 
-/* ── Modal shared ── */
+/* Modales */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+  background: rgba(15, 8, 24, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 16px;
 }
 .modal-card {
-  background: white;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 28px;
-  width: 90%;
-  max-width: 460px;
-  box-shadow: 0 24px 48px rgba(0,0,0,0.2);
-  max-height: 90vh;
-  overflow-y: auto;
+  width: 100%;
+  max-width: 520px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .modal-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
+  align-items: center;
 }
-.modal-header-right { display: flex; align-items: center; gap: 10px; }
 .modal-eyebrow {
   font-size: 11px;
-  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9b9bab;
-  margin: 0 0 4px;
+  color: var(--text-muted);
+  margin: 0;
 }
 .modal-title {
-  font-size: 22px;
-  font-weight: 600;
-  color: #0f0f12;
-  letter-spacing: -0.03em;
-  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 2px 0 0;
+}
+.modal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .modal-close {
   background: none;
-  border: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
   cursor: pointer;
-  color: #9b9bab;
-  padding: 4px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  transition: all 0.15s;
 }
-.modal-close:hover { background: #f0f0f5; color: #3f3f4e; }
-
-/* ── Modal meta ── */
 .modal-meta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 20px;
-}
-.meta-cell {
-  background: #fafafc;
-  border: 1px solid #f0f0f5;
+  background: var(--surface-2);
+  padding: 12px;
   border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 .meta-label {
-  font-size: 10px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9b9bab;
-}
-.meta-val { font-size: 14px; font-weight: 500; color: #0f0f12; }
-.meta-val.strong { font-size: 15px; font-weight: 600; }
-
-/* ── Items ── */
-.items-section { margin-bottom: 20px; }
-.items-title {
+  display: block;
   font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9b9bab;
-  margin: 0 0 10px;
+  color: var(--text-muted);
+}
+.meta-val {
+  font-size: 13px;
+  font-weight: 600;
+}
+.items-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 8px;
 }
 .items-list {
-  border: 1px solid #f0f0f5;
-  border-radius: 10px;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .item-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid #f0f0f5;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
-.item-row:last-child { border-bottom: none; }
-.item-info { display: flex; align-items: center; gap: 10px; }
-.item-qty {
-  font-size: 12px;
-  font-weight: 600;
-  color: #7c3aed;
-  background: #f5f3ff;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-.item-name { font-size: 13.5px; color: #0f0f12; }
-.item-price { font-size: 13px; font-weight: 500; color: #0f0f12; }
-.items-empty {
-  padding: 20px;
-  text-align: center;
-  font-size: 13px;
-  color: #c5c5d0;
+.item-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .items-total {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 12px 14px;
-  background: #0f0f12;
-  border-radius: 0 0 10px 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(255,255,255,0.5);
-  margin-top: -1px;
+  font-weight: 700;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
 }
-.items-total-val { font-size: 15px; font-weight: 600; color: white; }
-
-/* ── Transitions row ── */
-.modal-transitions { margin-bottom: 20px; }
-.transitions-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.trans-btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
-}
-.trans-btn.blue   { background: #dbeafe; color: #1e40af; }
-.trans-btn.green  { background: #dcfce7; color: #166534; }
-.trans-btn.purple { background: #ede9fe; color: #6d28d9; }
-.trans-btn.dark   { background: #0f0f12; color: white; }
-.trans-btn:hover  { filter: brightness(0.94); }
-
-/* ── Modal footer ── */
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f5;
+  gap: 10px;
 }
 .action-btn {
-  padding: 10px 18px;
-  border: none;
-  border-radius: 9px;
-  font-size: 13.5px;
-  font-weight: 500;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
 }
-.action-btn.primary { background: #0f0f12; color: white; }
-.action-btn.primary:hover:not(:disabled) { background: #2a2a35; }
-.action-btn.primary:disabled { opacity: 0.4; cursor: not-allowed; }
-.action-btn.ghost { background: none; border: 1px solid #e4e4ec; color: #6b6b7b; }
-.action-btn.ghost:hover { background: #f4f4f6; }
-.action-btn.danger { background: #fee2e2; color: #991b1b; }
-.action-btn.danger:hover { background: #fecaca; }
-
-/* ── New order modal ── */
-.new-order-body { margin-bottom: 20px; }
-.new-order-hint { font-size: 13.5px; color: #6b6b7b; margin: 0 0 16px; line-height: 1.6; }
+.action-btn.ghost {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.action-btn.primary {
+  background: var(--brand-button);
+  color: #fff;
+  border: none;
+}
+.action-btn.danger {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+}
 .table-select-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
 .table-select-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 12px 8px;
-  background: #fafafc;
-  border: 1px solid #e4e4ec;
+  padding: 10px;
+  border: 1px solid var(--border);
   border-radius: 10px;
+  background: var(--surface);
   cursor: pointer;
-  transition: all 0.15s;
-  font-family: 'DM Sans', sans-serif;
 }
-.table-select-btn:hover { border-color: #c4b5fd; background: #f5f3ff; }
-.table-select-btn.selected { background: #0f0f12; border-color: #0f0f12; }
-.ts-num { font-size: 16px; font-weight: 600; color: #0f0f12; }
-.ts-cap { font-size: 10px; color: #9b9bab; }
-.table-select-btn.selected .ts-num { color: white; }
-.table-select-btn.selected .ts-cap { color: rgba(255,255,255,0.4); }
-
-/* ── Modal transition ── */
-.modal-enter-active, .modal-leave-active { transition: all 0.2s ease; }
-.modal-enter-from, .modal-leave-to { opacity: 0; transform: scale(0.97); }
-
-/* ── Responsive ── */
-@media (max-width: 820px) {
-  .main { padding: 20px 16px; }
-  .modal-meta { grid-template-columns: 1fr 1fr; }
+.table-select-btn.selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
 }
-/* ── Loading skeleton ── */
-.skeleton-board {
-  display: flex;
-  gap: 16px;
-  padding: 0 0 24px;
+.skeleton-card {
+  height: 260px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.empty-state,
+.empty-row {
+  text-align: center;
+  padding: 28px;
+  color: var(--text-muted);
 }
 
-.skeleton-col {
-  flex: 1;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+@media (max-width: 1100px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .cards-grid { grid-template-columns: repeat(2, 1fr); }
 }
-
-.sk-header {
-  height: 36px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #e4e4ec 25%, #f0f0f7 50%, #e4e4ec 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-}
-
-.sk-card {
-  height: 100px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, #e4e4ec 25%, #f0f0f7 50%, #e4e4ec 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-}
-
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@media (max-width: 720px) {
+  .kpi-grid, .cards-grid { grid-template-columns: 1fr; }
 }
 </style>
