@@ -9,8 +9,8 @@
         </div>
         <div class="topbar-actions">
           <button class="btn-primary" @click="openNewOrder">
-            <span>+</span>
-            Nouvelle commande
+            <Plus :size="16" :stroke-width="2.2" />
+            <span>Nouvelle commande</span>
           </button>
         </div>
       </div>
@@ -18,7 +18,7 @@
       <!-- Bandeau vert : Appel cuisine au passe (commande prête) -->
       <div v-if="readyOrders.length > 0" class="alert-banner success">
         <div class="alert-banner-left">
-          <span class="alert-icon">🔔</span>
+          <Bell :size="16" :stroke-width="2" class="alert-icon" />
           <span>
             <strong>Appel cuisine au passe ({{ formatTime(readyOrders[0].updated_at || readyOrders[0].created_at) }}) :</strong>
             la commande <strong>#{{ readyOrders[0].order_number }}</strong>
@@ -33,7 +33,7 @@
       <!-- Bandeau rouge : Plat indisponible bloquant une commande en attente -->
       <div v-if="blockingRuptureAlert" class="alert-banner danger">
         <div class="alert-banner-left">
-          <span class="alert-icon">⚠</span>
+          <AlertTriangle :size="16" :stroke-width="2" class="alert-icon" />
           <span>
             <strong>Plat indisponible sur #{{ blockingRuptureAlert.order.order_number }} :</strong>
             {{ blockingRuptureAlert.item.item_name || 'Article' }}
@@ -61,7 +61,7 @@
       <!-- Bandeau ambre : Information rupture sur commande en préparation -->
       <div v-if="infoRuptureAlert" class="alert-banner warning">
         <div class="alert-banner-left">
-          <span class="alert-icon">⚠</span>
+          <AlertTriangle :size="16" :stroke-width="2" class="alert-icon" />
           <span>
             <strong>Information rupture (#{{ infoRuptureAlert.order.order_number }}) :</strong>
             {{ infoRuptureAlert.item.item_name || 'Article' }} retiré(s) du total client (non facturé). Les autres plats continuent en cuisine.
@@ -72,27 +72,33 @@
       <!-- 4 Cartes KPI -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-icon orange">🕒</div>
           <div class="kpi-body">
-            <div class="kpi-value">{{ padZero(getStatusCount('open')) }}</div>
             <div class="kpi-label">Commandes en attente</div>
+            <div class="kpi-value">{{ padZero(getStatusCount('open')) }}</div>
           </div>
+          <span class="kpi-icon kpi-icon--open">
+            <Clock :size="18" :stroke-width="2" />
+          </span>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-icon amber">🔥</div>
           <div class="kpi-body">
-            <div class="kpi-value">{{ padZero(getStatusCount('in_progress')) }}</div>
             <div class="kpi-label">En cours de préparation</div>
+            <div class="kpi-value">{{ padZero(getStatusCount('in_progress')) }}</div>
           </div>
+          <span class="kpi-icon kpi-icon--preparing">
+            <Flame :size="18" :stroke-width="2" />
+          </span>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-icon green">🍴</div>
           <div class="kpi-body">
-            <div class="kpi-value">{{ padZero(getStatusCount('ready')) }}</div>
             <div class="kpi-label">Prêtes à servir au passe</div>
+            <div class="kpi-value">{{ padZero(getStatusCount('ready')) }}</div>
           </div>
+          <span class="kpi-icon kpi-icon--ready">
+            <Utensils :size="18" :stroke-width="2" />
+          </span>
         </div>
 
         <div class="kpi-card kpi-card-progress">
@@ -120,10 +126,7 @@
 
           <div class="panel-controls">
             <div class="search-box">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
-                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              </svg>
+              <Search :size="15" :stroke-width="2" />
               <input
                 v-model="search"
                 class="search-input"
@@ -133,17 +136,10 @@
 
             <div class="view-toggle">
               <button :class="{ active: view === 'grid' }" title="Vue cartes" @click="view = 'grid'">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
-                </svg>
+                <LayoutGrid :size="15" :stroke-width="1.8" />
               </button>
               <button :class="{ active: view === 'list' }" title="Vue liste" @click="view = 'list'">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                </svg>
+                <List :size="15" :stroke-width="1.8" />
               </button>
             </div>
           </div>
@@ -154,12 +150,13 @@
           <button
             v-for="f in statusFilters"
             :key="f.value"
+            type="button"
             class="filter-chip"
-            :class="[f.value, { active: activeFilter === f.value }]"
+            :class="[`filter-chip--${f.value}`, { active: activeFilter === f.value }]"
             @click="activeFilter = f.value"
           >
-            {{ f.label }}
-            <span v-if="f.showCount">({{ getStatusCount(f.value) }})</span>
+            <component :is="f.icon" :size="14" :stroke-width="2" />
+            <span>{{ f.label }}<template v-if="f.showCount"> ({{ getStatusCount(f.value) }})</template></span>
           </button>
         </div>
 
@@ -187,26 +184,30 @@
             <div class="ticket-meta-box">
               <div class="ticket-meta-info">
                 <div v-if="order.type === 'takeaway' || !order.table" class="takeaway-pill">
-                  🛍️ À emporter
+                  <ShoppingBag :size="13" :stroke-width="2" />
+                  <span>À emporter</span>
                 </div>
                 <div v-else class="table-line">
-                  <span class="table-icon">⊞</span>
+                  <Grid2X2 :size="14" :stroke-width="2" class="table-icon" />
                   <strong>Table {{ order.table.number }}</strong>
                 </div>
 
                 <div class="meta-sub">
-                  <span>👥</span>
+                  <Users :size="13" :stroke-width="2" />
                   <span v-if="order.type === 'takeaway' || !order.table">À emporter (Comptoir)</span>
                   <span v-else>{{ order.guest_count || 2 }} personnes à table</span>
                 </div>
 
                 <div class="meta-sub">
-                  <span>🕒 {{ formatTime(order.created_at) }}</span>
-                  <span>· ⏱ 20m</span>
+                  <Clock :size="13" :stroke-width="2" />
+                  <span>{{ formatTime(order.created_at) }}</span>
+                  <span>·</span>
+                  <Clock :size="13" :stroke-width="2" />
+                 <span>{{ getEstimatedPrepMinutes(order) }}m</span>
                 </div>
               </div>
 
-              <div class="timer-ring" :class="getRingClass(order)">
+              <div class="timer-ring" :class="getRingClass(order)" :style="getRingStyle(order)">
                 <div class="timer-ring-inner">
                   <span class="timer-val">{{ getElapsedDisplay(order) }}</span>
                   <span class="timer-sub">{{ getRingSubLabel(order) }}</span>
@@ -251,7 +252,7 @@
                     title="Retirer (rupture)"
                     @click.stop="removeOutOfStockItem(order, item)"
                   >
-                    🗑
+                    <Trash2 :size="14" :stroke-width="2" />
                   </button>
                 </div>
               </div>
@@ -271,52 +272,67 @@
               <!-- Statut ready : Appel cuisine + Plat prêt : Confirmer le service -->
               <template v-if="order.status === 'ready'">
                 <div class="card-cta soft-green">
-                  🔔 Appel cuisine à {{ formatTime(order.updated_at || order.created_at) }}
+                  <Bell :size="14" :stroke-width="2" />
+                  <span>Appel cuisine à {{ formatTime(order.updated_at || order.created_at) }}</span>
                 </div>
                 <button
+                  type="button"
                   class="card-cta solid-green"
                   @click="updateStatus(order, 'served')"
                 >
-                  🍴 Plat prêt : Confirmer le service
+                  <Utensils :size="14" :stroke-width="2" />
+                  <span>Plat prêt : Confirmer le service</span>
                 </button>
               </template>
 
-              <!-- Statut served : Demander l'encaissement -->
-              <button
-                v-else-if="order.status === 'served'"
-                class="card-cta primary"
-                @click="requestCollection(order)"
-              >
-                Demander l'encaissement
-              </button>
+              <template v-else-if="order.status === 'served'">
+  <div v-if="hasPendingCollectionRequest(order)" class="card-cta soft-amber">
+    <span>Demande d'encaissement transmise ⏳</span>
+  </div>
+  <button
+    v-else
+    type="button"
+    class="card-cta primary"
+    @click="requestCollection(order)"
+  >
+    Demander l'encaissement
+  </button>
+</template>
 
               <!-- Statut in_progress : Info préparation -->
               <div v-else-if="order.status === 'in_progress'" class="card-cta soft-purple">
-                🔥 En cours de préparation par le cuisinier
+                <Flame :size="14" :stroke-width="2" />
+                <span>En cours de préparation par le cuisinier</span>
               </div>
 
               <!-- Statut open : Annuler la commande (si autorisé) + attente cuisson -->
               <template v-else-if="order.status === 'open'">
                 <button
                   v-if="canWaiterCancelOrder(order)"
+                  type="button"
                   class="card-cta outline-danger"
                   @click="updateStatus(order, 'cancelled')"
                 >
-                  ⊗ Annuler la commande
+                  <XCircle :size="14" :stroke-width="2" />
+                  <span>Annuler la commande</span>
                 </button>
                 <div class="card-cta muted-box">
-                  ⏳ En attente que le cuisinier lance la cuisson
+                  <Hourglass :size="14" :stroke-width="2" />
+                  <span>En attente que le cuisinier lance la cuisson</span>
                 </div>
               </template>
 
               <!-- Statut paid : Commande réglée -->
               <div v-else-if="order.status === 'paid'" class="card-cta soft-green">
-                ✓ Commande réglée ✓
+                <CheckCircle2 :size="14" :stroke-width="2" />
+                <span>Commande réglée</span>
+                <Check :size="14" :stroke-width="2" />
               </div>
 
               <!-- Statut cancelled : Commande annulée -->
               <div v-else-if="order.status === 'cancelled'" class="card-cta soft-danger">
-                ⊗ Commande annulée
+                <XCircle :size="14" :stroke-width="2" />
+                <span>Commande annulée</span>
               </div>
             </div>
           </div>
@@ -350,7 +366,10 @@
               >
                 <td class="order-num">#{{ order.order_number }}</td>
                 <td>
-                  <span v-if="order.type === 'takeaway' || !order.table" class="takeaway-link">🛍️ À emporter</span>
+                  <span v-if="order.type === 'takeaway' || !order.table" class="takeaway-link">
+                    <ShoppingBag :size="13" :stroke-width="2" />
+                    <span>À emporter</span>
+                  </span>
                   <span v-else><strong>Table {{ order.table.number }}</strong> · {{ order.guest_count || 2 }} pers.</span>
                 </td>
                 <td class="order-date">{{ formatDate(order.created_at) }}</td>
@@ -363,29 +382,41 @@
                 <td @click.stop>
                   <button
                     v-if="order.status === 'ready'"
+                    type="button"
                     class="row-cta primary"
                     @click="updateStatus(order, 'served')"
                   >
                     Confirmer le service
                   </button>
-                  <button
-                    v-else-if="order.status === 'served'"
-                    class="row-cta primary"
-                    @click="requestCollection(order)"
-                  >
-                    Demander encaissement
-                  </button>
+                  <template v-else-if="order.status === 'served'">
+                    <span v-if="hasPendingCollectionRequest(order)" class="row-hint">
+                      Demande transmise ⏳
+                    </span>
+                    <button
+                      v-else
+                      type="button"
+                      class="row-cta primary"
+                      @click="requestCollection(order)"
+                    >
+                      Demander encaissement
+                    </button>
+                  </template>
                   <div v-else-if="order.status === 'open'" class="row-open-actions">
                     <button
                       v-if="canWaiterCancelOrder(order)"
+                      type="button"
                       class="row-cta outline-danger"
                       @click="updateStatus(order, 'cancelled')"
                     >
-                      ⊗ Annuler
+                      <XCircle :size="13" :stroke-width="2" />
+                      <span>Annuler</span>
                     </button>
                     <span class="row-hint">Attente cuisinier</span>
                   </div>
-                  <span v-else-if="order.status === 'paid'" class="paid-check">Payée ✓</span>
+                  <span v-else-if="order.status === 'paid'" class="paid-check">
+                    <span>Payée</span>
+                    <Check :size="13" :stroke-width="2.2" />
+                  </span>
                   <span v-else class="row-hint">—</span>
                 </td>
               </tr>
@@ -409,7 +440,7 @@
             </div>
             <div class="modal-header-right">
               <span class="status-badge" :class="selectedOrder.status">{{ getStatusLabel(selectedOrder.status) }}</span>
-              <button class="modal-close" @click="closeDetail">✕</button>
+              <button type="button" class="modal-close" @click="closeDetail">✕</button>
             </div>
           </div>
 
@@ -463,9 +494,10 @@
           </div>
 
           <div class="modal-footer">
-            <button class="action-btn ghost" @click="closeDetail">Fermer</button>
+            <button type="button" class="action-btn ghost" @click="closeDetail">Fermer</button>
             <button
               v-if="selectedOrder.status === 'ready'"
+              type="button"
               class="action-btn primary"
               @click="updateStatus(selectedOrder, 'served')"
             >
@@ -473,6 +505,7 @@
             </button>
             <button
               v-if="canWaiterCancelOrder(selectedOrder)"
+              type="button"
               class="action-btn danger"
               @click="updateStatus(selectedOrder, 'cancelled')"
             >
@@ -492,7 +525,7 @@
               <p class="modal-eyebrow">Créer</p>
               <h2 class="modal-title">Nouvelle commande</h2>
             </div>
-            <button class="modal-close" @click="showNewOrder = false">✕</button>
+            <button type="button" class="modal-close" @click="showNewOrder = false">✕</button>
           </div>
           <div class="new-order-body">
             <p class="new-order-hint">Sélectionnez une table pour démarrer une nouvelle commande.</p>
@@ -500,6 +533,7 @@
               <button
                 v-for="table in availableTables"
                 :key="table.id"
+                type="button"
                 class="table-select-btn"
                 :class="{ selected: newOrderTableId === table.id }"
                 @click="newOrderTableId = table.id"
@@ -510,8 +544,9 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button class="action-btn ghost" @click="showNewOrder = false">Annuler</button>
+            <button type="button" class="action-btn ghost" @click="showNewOrder = false">Annuler</button>
             <button
+              type="button"
               class="action-btn primary"
               :disabled="!newOrderTableId"
               @click="createOrder"
@@ -522,16 +557,61 @@
         </div>
       </div>
     </Transition>
+    <!-- ── Modale Demande d'encaissement ── -->
+    <CollectionRequestModal
+      :order="collectionOrder"
+      :current-user-name="authStore.user?.name || ''"
+      :submitting="submittingCollection"
+      :payment-numbers="paymentNumbers"
+      @close="closeCollectionModal"
+      @submit="submitCollectionRequest"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import {
+  Plus,
+  Bell,
+  AlertTriangle,
+  Clock,
+  Flame,
+  Utensils,
+  Search,
+  LayoutGrid,
+  List,
+  SlidersHorizontal,
+  CheckCircle2,
+  XCircle,
+  ShoppingBag,
+  Grid2X2,
+  Users,
+  Trash2,
+  Hourglass,
+  Check,
+} from '@lucide/vue'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { canWaiterCancelOrder, canRemoveOutOfStockItem, waiterService } from '@/services/waiterService'
 import { useAuthStore } from '@/stores/auth'
+import CollectionRequestModal from '@/components/orders/CollectionRequestModal.vue'
+
+const collectionOrder = ref(null)
+const submittingCollection = ref(false)
+const paymentNumbers = ref([])
+const pendingCollectionOrderIds = ref(new Set())
+
+const hasPendingCollectionRequest = (order) => {
+  if (!order) return false
+  return Boolean(
+    order.pending_collection_request_id ||
+    order.pending_collection_request ||
+    order.has_pending_collection_request ||
+    pendingCollectionOrderIds.value.has(order.id),
+  )
+}
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -551,13 +631,13 @@ let interval = null
 let unsubscribeRealtime = null
 
 const statusFilters = [
-  { value: 'all',         label: 'Toutes',         showCount: true },
-  { value: 'open',        label: 'En attente',     showCount: true },
-  { value: 'in_progress', label: 'En préparation', showCount: true },
-  { value: 'ready',       label: 'Prêtes',         showCount: true },
-  { value: 'served',      label: 'Servies',        showCount: false },
-  { value: 'paid',        label: 'Payées',         showCount: false },
-  { value: 'cancelled',   label: 'Annulées',       showCount: true },
+  { value: 'all',         label: 'Toutes',         icon: SlidersHorizontal, showCount: true },
+  { value: 'open',        label: 'En attente',     icon: Clock,             showCount: true },
+  { value: 'in_progress', label: 'En préparation', icon: Flame,             showCount: true },
+  { value: 'ready',       label: 'Prêtes',         icon: Utensils,          showCount: true },
+  { value: 'served',      label: 'Servies',        icon: CheckCircle2,      showCount: false },
+  { value: 'paid',        label: 'Payées',         icon: CheckCircle2,      showCount: false },
+  { value: 'cancelled',   label: 'Annulées',       icon: XCircle,           showCount: true },
 ]
 
 const isItemRupture = (item) =>
@@ -666,16 +746,6 @@ const updateStatus = async (order, newStatus) => {
   }
 }
 
-const requestCollection = async (order) => {
-  try {
-    await api.post('/collection-requests', { order_id: order.id })
-    toast.success(`Demande d'encaissement envoyée pour #${order.order_number}`)
-    await loadOrders()
-  } catch (e) {
-    toast.error("Impossible d'envoyer la demande d'encaissement", { description: e.response?.data?.message })
-  }
-}
-
 async function removeOutOfStockItem(order, item) {
   if (!order || !item || !canRemoveOutOfStockItem(order, item)) return
   try {
@@ -688,6 +758,7 @@ async function removeOutOfStockItem(order, item) {
     toast.error(e.response?.data?.message || 'Impossible de retirer cet article')
   }
 }
+
 
 const openDetail = (order) => { selectedOrder.value = order }
 const closeDetail = () => { selectedOrder.value = null }
@@ -727,27 +798,201 @@ const summarizeItems = (items = []) => {
   return items.map(i => `${i.quantity}x ${i.menu_item?.name || i.item_name || 'Article'}`).join(', ')
 }
 
-const getRingClass = (order) => {
-  if (order.status === 'paid' || order.status === 'served' || order.status === 'ready') return 'green'
-  if (order.status === 'in_progress') return 'cooking'
-  return 'danger'
+const nowTick = ref(Date.now())
+let clockTickInterval = null
+
+const toMsSafe = (value) => {
+  if (!value) return null
+  const ms = typeof value === 'number' ? value : Date.parse(value)
+  return Number.isFinite(ms) ? ms : null
 }
 
-const getRingSubLabel = (order) => {
-  if (order.status === 'paid') return 'Payé'
-  if (order.status === 'served') return 'Servi'
-  if (order.status === 'ready') return 'Prêt'
-  if (order.status === 'in_progress') return 'Cuisson'
-  return 'Retard'
+const getEstimatedPrepMinutes = (order) => {
+  const fromBackend = Number(order?.estimated_prep_time)
+  if (Number.isFinite(fromBackend) && fromBackend > 0) {
+    return Math.round(fromBackend)
+  }
+  const items = order?.items || []
+  if (!items.length) return 15
+  const times = items
+    .map((item) =>
+      Number(
+        item.prep_time ??
+          item.preparation_time ??
+          item.menu_item?.prep_time ??
+          item.menu_item?.preparation_time ??
+          0,
+      ),
+    )
+    .filter((n) => Number.isFinite(n) && n > 0)
+  return times.length ? Math.max(...times) : 15
+}
+
+const getEarliestItemStartMs = (order) => {
+  const times = (order?.items || [])
+    .map((item) => toMsSafe(item.started_at))
+    .filter((t) => t !== null)
+  return times.length ? Math.min(...times) : null
+}
+
+const getLatestItemReadyMs = (order) => {
+  const times = (order?.items || [])
+    .map((item) => toMsSafe(item.ready_at))
+    .filter((t) => t !== null)
+  return times.length ? Math.max(...times) : null
+}
+
+const getTimerStartMs = (order) => {
+  if (order?.status === 'in_progress') {
+    return (
+      getEarliestItemStartMs(order) ??
+      toMsSafe(order?.started_at) ??
+      toMsSafe(order?.preparing_at) ??
+      toMsSafe(order?.updated_at) ??
+      toMsSafe(order?.created_at)
+    )
+  }
+  return toMsSafe(order?.created_at) ?? toMsSafe(order?.confirmed_at)
+}
+
+const getTimerEndMs = (order) => {
+  const status = order?.status
+  if (status === 'open' || status === 'in_progress') {
+    return nowTick.value
+  }
+  if (status === 'ready') {
+    return (
+      getLatestItemReadyMs(order) ??
+      toMsSafe(order?.ready_at) ??
+      toMsSafe(order?.updated_at) ??
+      nowTick.value
+    )
+  }
+  if (status === 'served') {
+    return (
+      toMsSafe(order?.served_at) ??
+      getLatestItemReadyMs(order) ??
+      toMsSafe(order?.updated_at) ??
+      nowTick.value
+    )
+  }
+  if (status === 'paid') {
+    return (
+      toMsSafe(order?.paid_at) ??
+      toMsSafe(order?.updated_at) ??
+      nowTick.value
+    )
+  }
+  if (status === 'cancelled') {
+    return (
+      toMsSafe(order?.cancelled_at) ??
+      toMsSafe(order?.updated_at) ??
+      nowTick.value
+    )
+  }
+  return toMsSafe(order?.updated_at) ?? nowTick.value
+}
+
+const getElapsedSeconds = (order) => {
+  const startMs = getTimerStartMs(order)
+  const endMs = getTimerEndMs(order)
+  if (startMs === null || endMs === null) return 0
+  return Math.max(0, Math.floor((endMs - startMs) / 1000))
+}
+
+const formatMmSs = (totalSeconds) => {
+  const safe = Math.max(0, Math.floor(totalSeconds || 0))
+  const mins = Math.floor(safe / 60)
+  const secs = safe % 60
+  return `${padZero(mins)}:${padZero(secs)}`
+}
+
+const isOrderLate = (order) => {
+  if (!['open', 'in_progress'].includes(order?.status)) return false
+  const limitSeconds = getEstimatedPrepMinutes(order) * 60
+  return limitSeconds > 0 && getElapsedSeconds(order) > limitSeconds
 }
 
 const getElapsedDisplay = (order) => {
-  if (order.status === 'paid') return '00:00'
-  if (!order.created_at) return '15:00'
-  const diffMin = Math.max(1, Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000))
-  const h = Math.floor(diffMin / 60)
-  const m = diffMin % 60
-  return `${padZero(h)}:${padZero(m)}`
+  if (order?.status === 'cancelled') return '--:--'
+  return formatMmSs(getElapsedSeconds(order))
+}
+
+const getRingSubLabel = (order) => {
+  switch (order?.status) {
+    case 'open':
+      return isOrderLate(order) ? 'Retard' : 'Attente'
+    case 'in_progress':
+      return isOrderLate(order) ? 'Retard' : 'Cuisson'
+    case 'ready':
+      return 'Prêt'
+    case 'served':
+      return 'Servi'
+    case 'paid':
+      return 'Payé ✓'
+    case 'cancelled':
+      return 'Annulé'
+    default:
+      return ''
+  }
+}
+
+const getRingClass = (order) => {
+  const status = order?.status
+  if (status === 'cancelled') return 'cancelled'
+  if (status === 'ready' || status === 'paid') return 'green'
+  if (status === 'served') return 'served'
+  if (isOrderLate(order)) return 'danger late'
+  if (status === 'open') return 'waiting'
+  if (status === 'in_progress') return 'cooking'
+  return 'waiting'
+}
+
+const getRingStyle = (order) => {
+  const status = order?.status
+  if (['ready', 'served', 'paid'].includes(status) || isOrderLate(order)) {
+    return { '--progress': '100%' }
+  }
+  if (status === 'cancelled') {
+    return { '--progress': '0%' }
+  }
+  const limitSeconds = Math.max(1, getEstimatedPrepMinutes(order) * 60)
+  const ratio = Math.min(1, getElapsedSeconds(order) / limitSeconds)
+  const minPct = status === 'open' ? 10 : 15
+  const pct = Math.max(minPct, Math.min(100, Math.round(ratio * 100)))
+  return { '--progress': `${pct}%` }
+}
+const requestCollection = (order) => {
+  collectionOrder.value = order
+}
+
+const closeCollectionModal = () => {
+  if (!submittingCollection.value) {
+    collectionOrder.value = null
+  }
+}
+
+const submitCollectionRequest = async (payload) => {
+  if (!collectionOrder.value || submittingCollection.value) return
+  submittingCollection.value = true
+  const targetOrder = collectionOrder.value
+  try {
+    await waiterService.createCollectionRequest(payload)
+    const nextSet = new Set(pendingCollectionOrderIds.value)
+    for (const id of payload.order_ids || [targetOrder.id]) {
+      nextSet.add(id)
+    }
+    pendingCollectionOrderIds.value = nextSet
+    toast.success(`Demande d'encaissement transmise pour #${targetOrder.order_number}`)
+    collectionOrder.value = null
+    await loadOrders()
+  } catch (e) {
+    toast.error("Impossible d'envoyer la demande d'encaissement", {
+      description: e.response?.data?.message,
+    })
+  } finally {
+    submittingCollection.value = false
+  }
 }
 
 function stopRealtime() {
@@ -776,9 +1021,16 @@ onUnmounted(() => {
 
 onMounted(() => {
   loadOrders()
+  clockTickInterval = setInterval(() => {
+    nowTick.value = Date.now()
+  }, 1000)
   interval = setInterval(loadOrders, 30000)
 })
-onBeforeUnmount(() => clearInterval(interval))
+
+onBeforeUnmount(() => {
+  clearInterval(interval)
+  clearInterval(clockTickInterval)
+})
 </script>
 
 <style scoped>
@@ -863,6 +1115,9 @@ onBeforeUnmount(() => clearInterval(interval))
   align-items: center;
   gap: 10px;
 }
+.alert-icon {
+  flex-shrink: 0;
+}
 .alert-banner-actions {
   display: flex;
   align-items: center;
@@ -906,28 +1161,40 @@ onBeforeUnmount(() => clearInterval(interval))
   padding: 18px 20px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
 }
 .kpi-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.kpi-icon--open {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+.kpi-icon--preparing {
+  background: rgba(234, 88, 12, 0.12);
+  color: var(--kitchen-preparing);
+}
+.kpi-icon--ready {
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--kitchen-ready);
 }
 .kpi-value {
   font-size: 28px;
   font-weight: 700;
   line-height: 1.1;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .kpi-label {
   font-size: 12.5px;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-bottom: 4px;
 }
 .kpi-card-progress {
   flex-direction: column;
@@ -949,6 +1216,7 @@ onBeforeUnmount(() => clearInterval(interval))
 .kpi-progress-total {
   font-size: 22px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .kpi-progress-bar {
   height: 6px;
@@ -1042,6 +1310,9 @@ onBeforeUnmount(() => clearInterval(interval))
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .view-toggle button.active {
   background: var(--text);
@@ -1056,6 +1327,9 @@ onBeforeUnmount(() => clearInterval(interval))
   border-top: 1px solid var(--border);
 }
 .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 14px;
   border-radius: 99px;
   border: 1px solid var(--border);
@@ -1066,29 +1340,29 @@ onBeforeUnmount(() => clearInterval(interval))
   cursor: pointer;
 }
 .filter-chip.active,
-.filter-chip.active.all {
+.filter-chip.active.filter-chip--all {
   background: var(--text);
   color: var(--surface);
   border-color: var(--text);
 }
-.filter-chip.active.open,
-.filter-chip.active.in_progress {
+.filter-chip.active.filter-chip--open,
+.filter-chip.active.filter-chip--in_progress {
   background: var(--kitchen-preparing);
   color: #fff;
   border-color: var(--kitchen-preparing);
 }
-.filter-chip.active.ready,
-.filter-chip.active.paid {
+.filter-chip.active.filter-chip--ready,
+.filter-chip.active.filter-chip--paid {
   background: var(--kitchen-ready);
   color: #fff;
   border-color: var(--kitchen-ready);
 }
-.filter-chip.active.served {
+.filter-chip.active.filter-chip--served {
   background: var(--brand);
   color: #fff;
   border-color: var(--brand);
 }
-.filter-chip.active.cancelled {
+.filter-chip.active.filter-chip--cancelled {
   background: var(--danger);
   color: #fff;
   border-color: var(--danger);
@@ -1109,6 +1383,14 @@ onBeforeUnmount(() => clearInterval(interval))
   flex-direction: column;
   gap: 14px;
   cursor: pointer;
+}
+.card-cta.soft-amber {
+  background: #fffbeb;
+  color: #d97706;
+  border: 1px solid #fde68a;
+  cursor: default;
+  justify-content: center;
+  font-weight: 600;
 }
 .ticket-card.has-blocking-rupture {
   border-color: var(--brand);
@@ -1201,25 +1483,100 @@ onBeforeUnmount(() => clearInterval(interval))
 }
 
 .timer-ring {
-  width: 62px;
-  height: 62px;
+  --progress: 100%;
+  --ring-color: #f97316;
+  --ring-track: #ffedd5;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  border: 5px solid var(--success);
-  display: grid;
-  place-items: center;
+  padding: 5px;
+  background: conic-gradient(var(--ring-color) var(--progress), var(--ring-track) 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
-.timer-ring.cooking {
-  border-color: var(--gauge-track);
-  border-top-color: var(--kitchen-preparing);
-  border-left-color: var(--kitchen-preparing);
-}
-.timer-ring.danger {
-  border-color: var(--danger);
-}
+
 .timer-ring-inner {
-  text-align: center;
-  line-height: 1.15;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+/* En attente : orange vif */
+.timer-ring.waiting {
+  --ring-color: #f97316;
+  --ring-track: #ffedd5;
+}
+.timer-ring.waiting .timer-sub {
+  color: #ea580c;
+  font-weight: 700;
+}
+
+/* En préparation : ambre / jaune-orangé */
+.timer-ring.cooking {
+  --ring-color: #eab308;
+  --ring-track: #fef9c3;
+}
+.timer-ring.cooking .timer-sub {
+  color: #ca8a04;
+  font-weight: 700;
+}
+
+/* Retard (open ou in_progress après délai) : rouge + texte clignotant */
+.timer-ring.danger,
+.timer-ring.late {
+  --ring-color: #dc2626;
+  --ring-track: #fee2e2;
+}
+.timer-ring.late .timer-val,
+.timer-ring.late .timer-sub {
+  color: #dc2626;
+  font-weight: 700;
+  animation: timer-blink 1s step-start infinite;
+}
+
+/* Prête ou Payée : cercle plein vert émeraude */
+.timer-ring.green {
+  --ring-color: #10b981;
+  --ring-track: #10b981;
+}
+.timer-ring.green .timer-sub {
+  color: #059669;
+  font-weight: 700;
+}
+
+/* Servie : cercle plein violet */
+.timer-ring.served {
+  --ring-color: #8b5cf6;
+  --ring-track: #8b5cf6;
+}
+.timer-ring.served .timer-sub {
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+/* Annulée : cercle gris ardoise */
+.timer-ring.cancelled {
+  --ring-color: #94a3b8;
+  --ring-track: #e2e8f0;
+}
+.timer-ring.cancelled .timer-val,
+.timer-ring.cancelled .timer-sub {
+  color: #64748b;
+  font-weight: 600;
+}
+
+@keyframes timer-blink {
+  50% {
+    opacity: 0.25;
+  }
 }
 .timer-val {
   display: block;
@@ -1305,7 +1662,9 @@ onBeforeUnmount(() => clearInterval(interval))
   border: none;
   color: var(--danger);
   cursor: pointer;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
 }
 
 .ticket-footer {
@@ -1339,6 +1698,17 @@ onBeforeUnmount(() => clearInterval(interval))
   font-weight: 600;
   text-align: center;
   border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.takeaway-pill,
+.takeaway-link,
+.paid-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .card-cta.primary {
   background: var(--brand-button);
@@ -1414,6 +1784,9 @@ onBeforeUnmount(() => clearInterval(interval))
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .row-cta.primary {
   background: var(--brand-button);
