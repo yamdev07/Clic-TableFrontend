@@ -1,3 +1,4 @@
+// Seul endroit du front qui connaît les URLs du menu côté backend.
 import api from '@/services/api'
 
 // Champs envoyés à la création d'un plat
@@ -33,4 +34,15 @@ export const menuService = {
 
   // Remet un plat en vente (gérant et admin seulement)
   restock: (itemId) => api.patch(`/menu/${itemId}/in-stock`),
+
+  // Suppléments partagés du restaurant (lecture : admin, gérant, serveur, caissier ;
+  // création et suppression : admin et gérant). Le backend renvoie { data: [...] }.
+  async fetchSupplements() {
+    const response = await api.get('/supplements')
+    return response.data.data
+  },
+
+  createSupplement: (fields) => api.post('/supplements', fields),
+
+  deleteSupplement: (supplementId) => api.delete(`/supplements/${supplementId}`),
 }

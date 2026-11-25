@@ -9,6 +9,11 @@ export const useMenuStore = defineStore('menu', {
     loaded: false,
     saving: false, // création d'un plat en cours
     busyItemIds: [], // plats dont une action est en cours (évite les doubles clics)
+    supplements: [], // suppléments partagés du restaurant
+    supplementsLoading: false, // true seulement pendant le tout premier chargement
+    supplementsLoaded: false,
+    savingSupplement: false, // création d'un supplément en cours
+    busySupplementIds: [], // suppléments dont une suppression est en cours
   }),
 
   getters: {
@@ -88,6 +93,54 @@ export const useMenuStore = defineStore('menu', {
       }
       await this.loadMenu()
       return true
+    },
+
+    // ── Suppléments & extras ──
+
+    // Recharge la liste des suppléments. Renvoie true si ça a marché.
+    async loadSupplements() {
+      if (!this.supplementsLoaded) this.supplementsLoading = true
+      try {
+        this.supplements = await menuService.fetchSupplements()
+        this.supplementsLoaded = true
+        return true
+      } catch {
+        return false // on garde la liste déjà affichée
+      } finally {
+        this.supplementsLoading = false
+      }
+    },
+
+    // Si le backend refuse, rien n'a changé : on ne recharge pas.
+    async createSupplement(fields) {
+      if (this.savingSupplement) return false
+      this.savingSupplement = true
+      try {
+        await menuService.createSupplement(fields)
+      } catch {
+        return false
+      } finally {
+        this.savingSupplement = false
+      }
+      await this.loadSupplements()
+      return true
+    },
+
+    // Après un refus on recharge quand même : la liste affichée est peut-être périmée.
+    async deleteSupplement(supplementId) {
+      if (this.busySupplementIds.includes(supplementId)) return false
+      this.busySupplementIds.push(supplementId)
+      let ok = false
+      try {
+        await menuService.deleteSupplement(supplementId)
+        ok = true
+      } catch {
+        ok = false
+      } finally {
+        this.busySupplementIds = this.busySupplementIds.filter((id) => id !== supplementId)
+      }
+      await this.loadSupplements()
+      return ok
     },
   },
 })

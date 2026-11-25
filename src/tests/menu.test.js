@@ -246,4 +246,142 @@ describe('menu store : création', () => {
     await first
     expect(store.saving).toBe(false)
   })
+  const makeSupplements = () => [
+  { id: 's1', name: 'Portion Alloco', price_delta: 1000, is_available: true },
+  { id: 's2', name: 'Sauce verte', price_delta: 500, is_available: true },
+]
+
+const loadedSupplementStore = async () => {
+  api.get.mockResolvedValue({ data: { data: makeSupplements() } })
+  const store = useMenuStore()
+  await store.loadSupplements()
+  api.get.mockClear()
+  return store
+}
+
+describe('menu store : suppléments', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('loadSupplements lit GET /supplements et garde la liste', async () => {
+    api.get.mockResolvedValueOnce({ data: { data: makeSupplements() } })
+    const store = useMenuStore()
+
+    expect(await store.loadSupplements()).toBe(true)
+    expect(api.get).toHaveBeenCalledWith('/supplements')
+    expect(store.supplements.map((s) => s.id)).toEqual(['s1', 's2'])
+    expect(store.supplementsLoading).toBe(false)
+  })
+
+  it('supplementsLoading est vrai seulement pendant le premier chargement', async () => {
+    const first = deferred()
+    api.get.mockReturnValueOnce(first.promise)
+    const store = useMenuStore()
+
+    const pending = store.loadSupplements()
+    expect(store.supplementsLoading).toBe(true)
+    first.resolve({ data: { data: makeSupplements() } })
+    await pending
+    expect(store.supplementsLoading).toBe(false)
+
+    const second = deferred()
+    api.get.mockReturnValueOnce(second.promise)
+    const reload = store.loadSupplements()
+    expect(store.supplementsLoading).toBe(false)
+    second.resolve({ data: { data: makeSupplements() } })
+    await reload
+  })
+
+  it("en cas d'erreur, loadSupplements renvoie false et garde la liste", async () => {
+    const store = await loadedSupplementStore()
+    api.get.mockRejectedValueOnce(new Error('réseau'))
+
+    expect(await store.loadSupplements()).toBe(false)
+    expect(store.supplements).toHaveLength(2)
+    expect(store.supplementsLoading).toBe(false)
+  })
+
+  it('createSupplement envoie le supplément puis recharge la liste', async () => {
+    const store = await loadedSupplementStore()
+    api.post.mockResolvedValueOnce({ data: { id: 's3' } })
+    api.get.mockResolvedValueOnce({
+      data: {
+        data: [...makeSupplements(), { id: 's3', name: 'Œuf au plat', price_delta: 500, is_available: true }],
+      },
+    })
+
+    const ok = await store.createSupplement({ name: 'Œuf au plat', price_delta: 500 })
+
+    expect(ok).toBe(true)
+    expect(api.post).toHaveBeenCalledWith('/supplements', { name: 'Œuf au plat', price_delta: 500 })
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(store.supplements).toHaveLength(3)
+    expect(store.savingSupplement).toBe(false)
+  })
+
+  it('un supplément refusé renvoie false sans recharger la liste', async () => {
+    const store = await loadedSupplementStore()
+    api.post.mockRejectedValueOnce(new Error('422'))
+
+    expect(await store.createSupplement({ name: 'Œuf', price_delta: 500 })).toBe(false)
+    expect(api.get).not.toHaveBeenCalled()
+    expect(store.savingSupplement).toBe(false)
+  })
+
+  it("pas de double envoi pendant l'enregistrement", async () => {
+    const store = await loadedSupplementStore()
+    const pending = deferred()
+    api.post.mockReturnValueOnce(pending.promise)
+
+    const first = store.createSupplement({ name: 'Œuf', price_delta: 500 })
+    expect(store.savingSupplement).toBe(true)
+
+    expect(await store.createSupplement({ name: 'Œuf', price_delta: 500 })).toBe(false)
+    expect(api.post).toHaveBeenCalledTimes(1)
+
+    pending.resolve({ data: {} })
+    await first
+    expect(store.savingSupplement).toBe(false)
+  })
+
+  it('deleteSupplement supprime puis recharge la liste', async () => {
+    const store = await loadedSupplementStore()
+    api.delete.mockResolvedValueOnce({})
+    api.get.mockResolvedValueOnce({ data: { data: [makeSupplements()[1]] } })
+
+    const ok = await store.deleteSupplement('s1')
+
+    expect(ok).toBe(true)
+    expect(api.delete).toHaveBeenCalledWith('/supplements/s1')
+    expect(store.supplements.map((s) => s.id)).toEqual(['s2'])
+    expect(store.busySupplementIds).toEqual([])
+  })
+
+  it('un refus de suppression renvoie false et recharge quand même la liste', async () => {
+    const store = await loadedSupplementStore()
+    api.delete.mockRejectedValueOnce(new Error('404'))
+
+    expect(await store.deleteSupplement('s1')).toBe(false)
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(store.busySupplementIds).toEqual([])
+  })
+
+  it('un supplément dont une suppression est en cours refuse une deuxième action', async () => {
+    const store = await loadedSupplementStore()
+    const pending = deferred()
+    api.delete.mockReturnValueOnce(pending.promise)
+
+    const first = store.deleteSupplement('s1')
+    expect(store.busySupplementIds).toEqual(['s1'])
+
+    expect(await store.deleteSupplement('s1')).toBe(false)
+    expect(api.delete).toHaveBeenCalledTimes(1)
+
+    pending.resolve({})
+    await first
+    expect(store.busySupplementIds).toEqual([])
+  })
+})
 })

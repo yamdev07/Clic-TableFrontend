@@ -97,4 +97,28 @@ describe('menuService', () => {
     await menuService.restock('p1')
     expect(api.patch).toHaveBeenCalledWith('/menu/p1/in-stock')
   })
+  describe('menuService : suppléments', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('fetchSupplements lit GET /supplements et renvoie la liste', async () => {
+    api.get.mockResolvedValueOnce({ data: { data: [{ id: 's1' }] } })
+    const list = await menuService.fetchSupplements()
+    expect(api.get).toHaveBeenCalledWith('/supplements')
+    expect(list).toEqual([{ id: 's1' }])
+  })
+
+  it('createSupplement envoie le nom et le prix en JSON', async () => {
+    api.post.mockResolvedValueOnce({ data: { id: 's2' } })
+    await menuService.createSupplement({ name: 'Sauce verte', price_delta: 500 })
+    expect(api.post).toHaveBeenCalledWith('/supplements', { name: 'Sauce verte', price_delta: 500 })
+  })
+
+  it('deleteSupplement envoie DELETE /supplements/{id}', async () => {
+    api.delete.mockResolvedValueOnce({})
+    await menuService.deleteSupplement('s1')
+    expect(api.delete).toHaveBeenCalledWith('/supplements/s1')
+  })
+})
 })

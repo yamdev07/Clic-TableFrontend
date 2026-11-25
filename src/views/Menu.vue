@@ -13,6 +13,10 @@
           <Search :size="16" />
           <input v-model="search" type="search" placeholder="Rechercher un plat…" />
         </label>
+        <button v-if="canCreate" type="button" class="mv-extras" @click="openSupplements">
+          <Sparkles :size="16" />
+          <span>Suppléments &amp; Extras</span>
+        </button>
         <button v-if="canCreate" type="button" class="mv-new" @click="showForm = true">
           <Plus :size="16" />
           <span>Nouveau plat</span>
@@ -101,23 +105,46 @@
       @confirm="onCreate"
       @cancel="showForm = false"
     />
+
+    <SupplementsModal
+      v-if="showSupplements"
+      :supplements="supplements"
+      :loading="supplementsLoading"
+      :saving="savingSupplement"
+      :busy-ids="busySupplementIds"
+      @add="onAddSupplement"
+      @delete="onDeleteSupplement"
+      @close="showSupplements = false"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { Plus, Search, UtensilsCrossed } from '@lucide/vue'
+import { Plus, Search, Sparkles, UtensilsCrossed } from '@lucide/vue'
 import MenuItemCard from '@/components/menu/MenuItemCard.vue'
 import OutOfStockModal from '@/components/menu/OutOfStockModal.vue'
 import ItemFormModal from '@/components/menu/ItemFormModal.vue'
+import SupplementsModal from '@/components/menu/SupplementsModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menu'
 import { getStockState } from '@/utils/menuDisplay'
 
 const authStore = useAuthStore()
 const menuStore = useMenuStore()
-const { categories, items, loading, loaded, saving, busyItemIds } = storeToRefs(menuStore)
+const {
+  categories,
+  items,
+  loading,
+  loaded,
+  saving,
+  busyItemIds,
+  supplements,
+  supplementsLoading,
+  savingSupplement,
+  busySupplementIds,
+} = storeToRefs(menuStore)
 
 const menuMode = computed(() => authStore.menuMode)
 const canCreate = computed(() => menuMode.value === 'manage')
@@ -161,6 +188,7 @@ const availability = ref('all')
 const now = ref(Date.now())
 const reportingItem = ref(null)
 const showForm = ref(false)
+const showSupplements = ref(false)
 
 const normalize = (text) =>
   String(text ?? '')
@@ -207,6 +235,22 @@ async function onCreate(fields) {
   if (ok) showForm.value = false
 }
 
+// ── Suppléments & extras (gérant et administrateur) ──
+function openSupplements() {
+  showSupplements.value = true
+  menuStore.loadSupplements()
+}
+
+const onAddSupplement = (fields) => menuStore.createSupplement(fields)
+
+async function onDeleteSupplement(supplement) {
+  const confirmed = window.confirm(
+    `Supprimer le supplément « ${supplement.name} » ?\n\nCette action est définitive.`,
+  )
+  if (!confirmed) return
+  await menuStore.deleteSupplement(supplement.id)
+}
+
 let reloadTimer = null
 
 onMounted(() => {
@@ -245,6 +289,13 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted);
 }
 .mv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.mv-extras {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; cursor: pointer;
+  border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; background: var(--surface);
+  color: var(--text); font: inherit; font-size: 12px; font-weight: 600;
+}
+.mv-extras:hover { background: var(--surface-2); }
+.mv-extras svg { color: #d97706; }
 .mv-new {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer;
   border: 0; border-radius: 12px; background: var(--brand-button); color: #fff; font: inherit; font-size: 12px; font-weight: 600;
