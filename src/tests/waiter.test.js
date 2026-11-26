@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useWaiterStore } from '@/stores/waiter'
-import { waiterService, canWaiterCancelOrder, canRemoveOutOfStockItem } from '@/services/waiterService'
+import { waiterService } from '@/services/waiterService'
 
 vi.mock('@/services/api', () => ({
   default: {
@@ -18,138 +18,276 @@ vi.mock('@/services/api', () => ({
 
 import api from '@/services/api'
 
-const makeOrder = (id, overrides = {}) => ({
-  id,
-  order_number: `ORD-${id}`,
-  status: 'open',
-  table: { id: 't1', number: '1' },
-  items: [
-    { id: 'item-1', name: 'Yassa Poulet', status: 'pending', out_of_stock: false },
-  ],
-  ...overrides,
-})
-
-describe('Règles métier serveur', () => {
-  it('autorise l’annulation quand aucun plat n’a démarré', () => {
-    const order = makeOrder('1', {
-      status: 'open',
-      items: [{ id: 'i1', status: 'pending', out_of_stock: false }],
-    })
-    expect(canWaiterCancelOrder(order)).toBe(true)
+const deferred = () => {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
   })
+  return { promise, resolve, reject }
+}
 
-  it('interdit l’annulation dès qu’un plat est en préparation ou prêt', () => {
-    const order = makeOrder('2', {
-      status: 'in_progress',
-      items: [
-        { id: 'i1', status: 'preparing', out_of_stock: false },
-        { id: 'i2', status: 'pending', out_of_stock: false },
-      ],
-    })
-    expect(canWaiterCancelOrder(order)).toBe(false)
+const makeOrder = (id) => ({ id, order_number: `ORD-${id}`, status: 'open', items: [] })
+
+// GET /orders et GET /menu : ce que l'écran recharge à chaque action
+const mockGet = ({ orders = [], menu = [] } = {}) => {
+  api.get.mockImplementation((url) => {
+    if (url === '/orders') return Promise.resolve({ data: { data: orders, last_page: 1 } })
+    if (url === '/menu') return Promise.resolve({ data: menu })
+    return Promise.resolve({ data: [] })
   })
+}
 
-  it('autorise le retrait d’un plat en rupture uniquement avant lancement de la préparation', () => {
-    const beforeStart = makeOrder('3', { status: 'open' })
-    const itemOut = { id: 'i1', status: 'pending', out_of_stock: true }
-    expect(canRemoveOutOfStockItem(beforeStart, itemOut)).toBe(true)
-
-    const afterStart = makeOrder('4', { status: 'in_progress' })
-    expect(canRemoveOutOfStockItem(afterStart, itemOut)).toBe(false)
-
-    const availableItem = { id: 'i2', status: 'pending', out_of_stock: false }
-    expect(canRemoveOutOfStockItem(beforeStart, availableItem)).toBe(false)
-  })
-})
-
-describe('waiterService & useWaiterStore', () => {
+describe('waiterService', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
     vi.resetAllMocks()
   })
 
-  it('loadOrders charge les commandes via GET /orders', async () => {
-    api.get.mockResolvedValueOnce({ data: { data: [makeOrder('10')] } })
-    const store = useWaiterStore()
+  it('fetchOrders lit toutes les pages', async () => {
+    api.get
+      .mockResolvedValueOnce({ data: { data: [{ id: 'a' }], last_page: 2 } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'b' }], last_page: 2 } })
 
-    const ok = await store.loadOrders()
-
-    expect(ok).toBe(true)
-    expect(api.get).toHaveBeenCalledWith('/orders')
-    expect(store.orders).toHaveLength(1)
-    expect(store.orders[0].id).toBe('10')
-  })
-
-  it('markOrderServed appelle PATCH /orders/{id}/status avec served', async () => {
-    api.patch.mockResolvedValueOnce({ data: {} })
-    api.get.mockResolvedValueOnce({ data: [makeOrder('10', { status: 'served' })] })
-    const store = useWaiterStore()
-
-    const ok = await store.markOrderServed('10')
-
-    expect(ok).toBe(true)
-    expect(api.patch).toHaveBeenCalledWith('/orders/10/status', { status: 'served' })
-    expect(store.orders[0].status).toBe('served')
-  })
-
-  it('cancelOrder refuse l’appel API si la commande n’est pas annulable côté serveur', async () => {
-    const store = useWaiterStore()
-    store.orders = [
-      makeOrder('20', {
-        status: 'in_progress',
-        items: [{ id: 'i1', status: 'cooking', out_of_stock: false }],
-      }),
-    ]
-
-    const ok = await store.cancelOrder('20')
-
-    expect(ok).toBe(false)
-    expect(api.patch).not.toHaveBeenCalled()
-  })
-  it('waiterService.fetchOrders appelle GET /orders et retourne les commandes', async () => {
-    api.get.mockResolvedValueOnce({ data: [makeOrder('99')] })
     const list = await waiterService.fetchOrders()
-    expect(api.get).toHaveBeenCalledWith('/orders')
-    expect(list).toHaveLength(1)
-    expect(list[0].id).toBe('99')
+
+    expect(api.get).toHaveBeenNthCalledWith(1, '/orders', { params: { page: 1 } })
+    expect(api.get).toHaveBeenNthCalledWith(2, '/orders', { params: { page: 2 } })
+    expect(list.map((o) => o.id)).toEqual(['a', 'b'])
   })
-  it('removeOutOfStockItem supprime un article en rupture via DELETE /orders/{id}/items/{itemId}', async () => {
-    api.delete.mockResolvedValueOnce({ data: { success: true } })
+
+  it("fetchOrders s'arrête à 10 pages", async () => {
+    api.get.mockResolvedValue({ data: { data: [], last_page: 99 } })
+    await waiterService.fetchOrders()
+    expect(api.get).toHaveBeenCalledTimes(10)
+  })
+
+  it('fetchOrders accepte une réponse sans pagination', async () => {
+    api.get.mockResolvedValueOnce({ data: [{ id: 'a' }] })
+    expect((await waiterService.fetchOrders()).map((o) => o.id)).toEqual(['a'])
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('markServed envoie PATCH /orders/{id}/status avec served', async () => {
+    api.patch.mockResolvedValueOnce({})
+    await waiterService.markServed('o1')
+    expect(api.patch).toHaveBeenCalledWith('/orders/o1/status', { status: 'served' })
+  })
+
+  it('cancelOrder envoie POST /orders/{id}/cancel', async () => {
+    api.post.mockResolvedValueOnce({})
+    await waiterService.cancelOrder('o1')
+    expect(api.post).toHaveBeenCalledWith('/orders/o1/cancel')
+  })
+
+  it('removeItem envoie DELETE /orders/{id}/items/{item}', async () => {
+    api.delete.mockResolvedValueOnce({})
+    await waiterService.removeItem('o1', 'i1')
+    expect(api.delete).toHaveBeenCalledWith('/orders/o1/items/i1')
+  })
+
+  it("createCollectionRequest envoie POST /collection-requests", async () => {
+    api.post.mockResolvedValueOnce({})
+    const payload = { order_ids: ['o1'], method: 'cash', operator: null }
+    await waiterService.createCollectionRequest(payload)
+    expect(api.post).toHaveBeenCalledWith('/collection-requests', payload)
+  })
+
+  it('fetchPaymentNumbers lit data.data ou le tableau', async () => {
+    api.get.mockResolvedValueOnce({ data: { data: [{ id: 'n1' }] } })
+    expect(await waiterService.fetchPaymentNumbers()).toEqual([{ id: 'n1' }])
+    api.get.mockResolvedValueOnce({ data: [{ id: 'n2' }] })
+    expect(await waiterService.fetchPaymentNumbers()).toEqual([{ id: 'n2' }])
+    expect(api.get).toHaveBeenCalledWith('/payment-numbers')
+  })
+
+  it('fetchTables lit GET /tables', async () => {
+    api.get.mockResolvedValueOnce({ data: [{ id: 't1' }] })
+    expect(await waiterService.fetchTables()).toEqual([{ id: 't1' }])
+    expect(api.get).toHaveBeenCalledWith('/tables')
+  })
+
+  it('fetchMenuOutOfStockIds ne garde que les plats en rupture', async () => {
     api.get.mockResolvedValueOnce({
       data: [
-        makeOrder('30', {
-          status: 'open',
-          items: [{ id: 'item-out', kitchen_status: 'pending', out_of_stock_at: '2026-11-24T10:00:00Z' }],
-        }),
+        {
+          id: 'c1',
+          menu_items: [
+            { id: 'p1', out_of_stock_at: '2026-11-25T10:00:00Z' },
+            { id: 'p2', out_of_stock_at: null },
+          ],
+        },
+        { id: 'c2', menu_items: [{ id: 'p3', out_of_stock_at: '2026-11-25T10:00:00Z' }] },
       ],
     })
-    const store = useWaiterStore()
-    store.orders = [
-      makeOrder('30', {
-        status: 'open',
-        items: [{ id: 'item-out', kitchen_status: 'pending', out_of_stock_at: '2026-11-24T10:00:00Z' }],
-      }),
-    ]
+    expect(await waiterService.fetchMenuOutOfStockIds()).toEqual(['p1', 'p3'])
+    expect(api.get).toHaveBeenCalledWith('/menu')
+  })
+})
 
-    const ok = await store.removeOutOfStockItem('30', 'item-out')
-
-    expect(ok).toBe(true)
-    expect(api.delete).toHaveBeenCalledWith('/orders/30/items/item-out')
+describe('waiter store', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
-  it('subscribeWaiterRealtimeEvents écoute les événements commandes et cuisine si Echo est présent', () => {
-    const listenMock = vi.fn().mockReturnThis()
-    const privateMock = vi.fn(() => ({ listen: listenMock }))
-    window.Echo = { private: privateMock }
+  it('loadOrders : loading seulement pendant le premier chargement', async () => {
+    const first = deferred()
+    api.get.mockReturnValueOnce(first.promise)
+    const store = useWaiterStore()
 
-    const onEvent = vi.fn()
-    const unsubscribe = waiterService.subscribeWaiterRealtimeEvents('rest-1', onEvent)
+    const pending = store.loadOrders()
+    expect(store.loading).toBe(true)
+    first.resolve({ data: { data: [makeOrder('a')], last_page: 1 } })
+    expect(await pending).toBe(true)
+    expect(store.loading).toBe(false)
+    expect(store.orders.map((o) => o.id)).toEqual(['a'])
 
-    expect(privateMock).toHaveBeenCalledWith('restaurant.rest-1')
-    expect(listenMock).toHaveBeenCalled()
-    expect(typeof unsubscribe).toBe('function')
+    const second = deferred()
+    api.get.mockReturnValueOnce(second.promise)
+    const reload = store.loadOrders()
+    expect(store.loading).toBe(false)
+    second.resolve({ data: { data: [], last_page: 1 } })
+    await reload
+  })
 
-    unsubscribe()
-    delete window.Echo
+  it("en cas d'erreur, loadOrders renvoie false et garde la liste", async () => {
+    mockGet({ orders: [makeOrder('a')] })
+    const store = useWaiterStore()
+    await store.loadOrders()
+
+    api.get.mockRejectedValue(new Error('réseau'))
+    expect(await store.loadOrders()).toBe(false)
+    expect(store.orders).toHaveLength(1)
+    expect(store.loading).toBe(false)
+  })
+
+  it('un événement pendant la requête relance le chargement une fois', async () => {
+    const first = deferred()
+    let ordersCalls = 0
+    api.get.mockImplementation((url) => {
+      if (url !== '/orders') return Promise.resolve({ data: [] })
+      ordersCalls++
+      return ordersCalls === 1
+        ? first.promise
+        : Promise.resolve({ data: { data: [makeOrder('nouvelle')], last_page: 1 } })
+    })
+    const store = useWaiterStore()
+
+    const pending = store.loadOrders()
+    store.eventCount++ // un événement temps réel arrive pendant la requête
+    first.resolve({ data: { data: [makeOrder('ancienne')], last_page: 1 } })
+    await pending
+
+    expect(ordersCalls).toBe(2)
+    expect(store.orders.map((o) => o.id)).toEqual(['nouvelle'])
+  })
+
+  it('loadMenuStock garde les ids en rupture, menuOutSet en fait un Set', async () => {
+    mockGet({ menu: [{ id: 'c1', menu_items: [{ id: 'p1', out_of_stock_at: '2026-11-25T10:00:00Z' }] }] })
+    const store = useWaiterStore()
+
+    expect(await store.loadMenuStock()).toBe(true)
+    expect(store.menuOutIds).toEqual(['p1'])
+    expect(store.menuOutSet.has('p1')).toBe(true)
+  })
+
+  it('markServed envoie PATCH puis recharge les commandes et le menu', async () => {
+    mockGet({ orders: [makeOrder('o1')] })
+    api.patch.mockResolvedValueOnce({})
+    const store = useWaiterStore()
+
+    expect(await store.markServed('o1')).toBe(true)
+    expect(api.patch).toHaveBeenCalledWith('/orders/o1/status', { status: 'served' })
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/menu')
+    expect(store.busyOrderIds).toEqual([])
+  })
+
+  it('un refus du backend renvoie false et recharge quand même', async () => {
+    mockGet({ orders: [makeOrder('o1')] })
+    api.post.mockRejectedValueOnce(new Error('422'))
+    const store = useWaiterStore()
+
+    expect(await store.cancelOrder('o1')).toBe(false)
+    expect(api.post).toHaveBeenCalledWith('/orders/o1/cancel')
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
+    expect(store.busyOrderIds).toEqual([])
+  })
+
+  it('une commande dont une action est en cours refuse une deuxième action', async () => {
+    mockGet()
+    const pending = deferred()
+    api.post.mockReturnValueOnce(pending.promise)
+    const store = useWaiterStore()
+
+    const first = store.cancelOrder('o1')
+    expect(store.busyOrderIds).toEqual(['o1'])
+    expect(await store.cancelOrder('o1')).toBe(false)
+    expect(api.post).toHaveBeenCalledTimes(1)
+
+    pending.resolve({})
+    await first
+    expect(store.busyOrderIds).toEqual([])
+  })
+
+  it('removeItem envoie DELETE puis recharge', async () => {
+    mockGet()
+    api.delete.mockResolvedValueOnce({})
+    const store = useWaiterStore()
+
+    expect(await store.removeItem('o1', 'i1')).toBe(true)
+    expect(api.delete).toHaveBeenCalledWith('/orders/o1/items/i1')
+  })
+
+  it('handleRealtimeEvent compte l\'événement et recharge tout', async () => {
+    mockGet()
+    const store = useWaiterStore()
+
+    await store.handleRealtimeEvent()
+
+    expect(store.eventCount).toBe(1)
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/menu')
+  })
+
+  it('createCollectionRequest envoie la demande puis recharge', async () => {
+    mockGet()
+    api.post.mockResolvedValueOnce({})
+    const store = useWaiterStore()
+    const payload = { order_ids: ['o1'], method: 'cash', operator: null }
+
+    expect(await store.createCollectionRequest(payload)).toBe(true)
+    expect(api.post).toHaveBeenCalledWith('/collection-requests', payload)
+    expect(store.submittingCollection).toBe(false)
+  })
+
+  it('une demande refusée renvoie false, et pas de double envoi pendant l\'enregistrement', async () => {
+    mockGet()
+    const pending = deferred()
+    api.post.mockReturnValueOnce(pending.promise)
+    const store = useWaiterStore()
+
+    const first = store.createCollectionRequest({ order_ids: ['o1'] })
+    expect(store.submittingCollection).toBe(true)
+    expect(await store.createCollectionRequest({ order_ids: ['o1'] })).toBe(false)
+    expect(api.post).toHaveBeenCalledTimes(1)
+
+    pending.reject(new Error('422'))
+    expect(await first).toBe(false)
+    expect(store.submittingCollection).toBe(false)
+  })
+
+  it('loadTables et loadPaymentNumbers remplissent le store', async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === '/tables' ? [{ id: 't1' }] : { data: [{ id: 'n1' }] } }),
+    )
+    const store = useWaiterStore()
+
+    await store.loadTables()
+    await store.loadPaymentNumbers()
+
+    expect(store.tables).toEqual([{ id: 't1' }])
+    expect(store.paymentNumbers).toEqual([{ id: 'n1' }])
   })
 })

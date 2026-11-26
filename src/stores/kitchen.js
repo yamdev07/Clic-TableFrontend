@@ -94,7 +94,7 @@ export const useKitchenStore = defineStore('kitchen', {
     async runOrderAction(orderId, request, { reloadOnSuccess = true } = {}) {
       if (this.busyOrderIds.includes(orderId)) return false
       this.busyOrderIds.push(orderId)
-      let ok = false
+      let ok
       try {
         await request()
         ok = true

@@ -1,14 +1,22 @@
-import { describe, it, expect, vi, beforeEach} from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import Orders from '@/views/Orders.vue'
-import { waiterService } from '@/services/waiterService'
-import { useAuthStore } from '@/stores/auth'
 
+const echo = vi.hoisted(() => ({ subscribeRestaurant: vi.fn(), disconnect: vi.fn() }))
+const nav = vi.hoisted(() => ({ push: vi.fn() }))
+
+vi.mock('@/composables/useEcho', () => ({
+  useEcho: () => ({ subscribeRestaurant: echo.subscribeRestaurant, disconnect: echo.disconnect }),
+}))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: nav.push }) }))
+vi.mock('@/composables/useNotif', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/services/api', () => ({
   default: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
     patch: vi.fn(),
+    delete: vi.fn(),
     interceptors: {
       request: { use: vi.fn() },
       response: { use: vi.fn() },
@@ -16,200 +24,276 @@ vi.mock('@/services/api', () => ({
   },
 }))
 
-vi.mock('@/composables/useNotif', () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-    warning: vi.fn(),
-    info: vi.fn(),
-  },
-}))
-vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-  }),
-  useRoute: () => ({
-    params: {},
-    query: {},
-  }),
-}))
+import api from '@/services/api'
+import Orders from '@/views/Orders.vue'
+import OrderCard from '@/components/orders/OrderCard.vue'
+import CancelOrderModal from '@/components/orders/CancelOrderModal.vue'
+import CollectionRequestModal from '@/components/orders/CollectionRequestModal.vue'
+import { useAuthStore } from '@/stores/auth'
 
-const baseOrder = (id, status, items = []) => ({
+const iso = () => new Date().toISOString()
+
+const item = (id, extra = {}) => ({
+  id,
+  menu_item_id: `m-${id}`,
+  item_name: `Plat ${id}`,
+  quantity: 1,
+  unit_price: 1000,
+  total_price: 1000,
+  kitchen_status: 'pending',
+  out_of_stock_at: null,
+  ...extra,
+})
+
+const order = (id, status, tableNumber, extra = {}) => ({
   id,
   order_number: `ORD-${id}`,
   status,
+  type: 'dine_in',
+  table: { id: `t${tableNumber}`, number: String(tableNumber) },
+  user: { name: 'Jean Serveur' },
+  confirmed_at: iso(),
+  created_at: iso(),
   total: 5000,
-  created_at: '2026-11-24T10:00:00Z',
-  table: { id: 't1', number: '1' },
-  items,
+  pending_collection_request_id: null,
+  items: [item(`${id}1`), item(`${id}2`)],
+  ...extra,
 })
-function mountOrders(options = {}) {
-  const mountOptions = {
-    ...options,
-    global: {
-      stubs: { Transition: false },
-    },
-  }
 
-  if (options.global?.stubs) {
-    mountOptions.global.stubs = {
-      ...mountOptions.global.stubs,
-      ...options.global.stubs,
-    }
-  }
+const makeOrders = () => [
+  order('A', 'open', 3),
+  order('B', 'in_progress', 4, { items: [item('B1', { kitchen_status: 'cooking' })] }),
+  order('C', 'ready', 5),
+  order('D', 'served', 6),
+  order('E', 'cancelled', 7),
+]
 
-  return mount(Orders, mountOptions)
+const menuWithOutOfStock = (menuItemId) => [
+  { id: 'c1', name: 'Entrées', menu_items: [{ id: menuItemId, out_of_stock_at: '2026-11-25T08:00:00Z' }] },
+]
+
+function mockApi({ orders = makeOrders(), menu = [], tables = [], paymentNumbers = [] } = {}) {
+  api.get.mockImplementation((url) => {
+    if (url === '/orders') return Promise.resolve({ data: { data: orders, last_page: 1 } })
+    if (url === '/menu') return Promise.resolve({ data: menu })
+    if (url === '/tables') return Promise.resolve({ data: tables })
+    if (url === '/payment-numbers') return Promise.resolve({ data: paymentNumbers })
+    return Promise.resolve({ data: [] })
+  })
+  api.post.mockResolvedValue({})
+  api.patch.mockResolvedValue({})
+  api.delete.mockResolvedValue({})
 }
 
-describe('Orders.vue — règles serveur d’annulation', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-  })
-  it('affiche l’en-tête Commandes de salle, les KPIs et l’appel au passe quand une commande est prête', async () => {
-    const wrapper = mount(Orders, {
-      global: {
-        stubs: { Transition: false },
-      },
-    })
+const mounted = []
 
-    wrapper.vm.orders = [
-      baseOrder('ready-1', 'ready', [
-        { id: 'i-r1', item_name: 'Poisson braisé', quantity: 1, unit_price: 6000, kitchen_status: 'ready' },
-      ]),
+async function mountOrders(options = {}) {
+  mockApi(options)
+  echo.subscribeRestaurant.mockResolvedValue(null)
+  const auth = useAuthStore()
+  auth.user = { role: 'waiter', name: 'Jean Serveur', restaurant_id: 'r1' }
+  const wrapper = mount(Orders)
+  mounted.push(wrapper)
+  await flushPromises()
+  return wrapper
+}
+
+const cards = (wrapper) => wrapper.findAllComponents(OrderCard)
+const cardOf = (wrapper, id) => cards(wrapper).find((card) => card.props('order').id === id)
+const buttonByText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  setActivePinia(createPinia())
+})
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  vi.useRealTimers()
+})
+
+describe('Commandes du serveur : chargement et affichage', () => {
+  it('charge les commandes et le menu au démarrage', async () => {
+    const wrapper = await mountOrders()
+
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/menu')
+    expect(cards(wrapper)).toHaveLength(5)
+  })
+
+  it('affiche le titre et les chiffres calculés sur les commandes', async () => {
+    const wrapper = await mountOrders()
+
+    expect(wrapper.find('h1').text()).toBe('Commandes de salle')
+    expect(wrapper.findAll('.or-kpi-value').map((el) => el.text())).toEqual(['01', '01', '01'])
+    expect(wrapper.find('.or-kpi-total').text()).toBe('5')
+    expect(wrapper.text()).toContain('5 enregistrées')
+  })
+
+  it('filtre par statut', async () => {
+    const wrapper = await mountOrders()
+    expect(buttonByText(wrapper, 'Toutes (5)').attributes('aria-pressed')).toBe('true')
+
+    await buttonByText(wrapper, 'En préparation (1)').trigger('click')
+    expect(cards(wrapper).map((card) => card.props('order').id)).toEqual(['B'])
+  })
+
+  it('cherche par numéro, table ou plat', async () => {
+    const wrapper = await mountOrders()
+    await wrapper.find('input[type="search"]').setValue('table 5')
+    expect(cards(wrapper).map((card) => card.props('order').id)).toEqual(['C'])
+  })
+
+  it('passe en vue liste', async () => {
+    const wrapper = await mountOrders()
+    await wrapper.find('button[aria-label="Vue liste"]').trigger('click')
+
+    expect(cards(wrapper)).toHaveLength(0)
+    expect(wrapper.find('table').exists()).toBe(true)
+    expect(wrapper.text()).toContain('N° TICKET')
+    expect(wrapper.text()).toContain('Jean Serveur')
+  })
+})
+
+describe('Commandes du serveur : actions', () => {
+  it('confirme le service d\'une commande prête', async () => {
+    const wrapper = await mountOrders()
+    await buttonByText(cardOf(wrapper, 'C'), 'Plat prêt : Confirmer le service').trigger('click')
+    await flushPromises()
+
+    expect(api.patch).toHaveBeenCalledWith('/orders/C/status', { status: 'served' })
+  })
+
+  it("annule une commande après confirmation dans la fenêtre", async () => {
+    const wrapper = await mountOrders()
+    await buttonByText(cardOf(wrapper, 'A'), 'Annuler la commande').trigger('click')
+
+    const modal = wrapper.findComponent(CancelOrderModal)
+    expect(modal.exists()).toBe(true)
+    expect(modal.props('order').id).toBe('A')
+
+    modal.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith('/orders/A/cancel')
+    expect(wrapper.findComponent(CancelOrderModal).exists()).toBe(false)
+  })
+
+  it('conserver la commande ne l\'annule pas', async () => {
+    const wrapper = await mountOrders()
+    await buttonByText(cardOf(wrapper, 'A'), 'Annuler la commande').trigger('click')
+
+    wrapper.findComponent(CancelOrderModal).vm.$emit('cancel')
+    await flushPromises()
+
+    expect(wrapper.findComponent(CancelOrderModal).exists()).toBe(false)
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('plat en rupture dans le menu : bannière et retrait du plat', async () => {
+    const wrapper = await mountOrders({ menu: menuWithOutOfStock('m-A1') })
+
+    expect(wrapper.text()).toContain('Plat indisponible sur #ORD-A')
+    await buttonByText(wrapper, 'Retirer Plat A1').trigger('click')
+    await flushPromises()
+
+    expect(api.delete).toHaveBeenCalledWith('/orders/A/items/A1')
+  })
+
+  it('tous les plats en rupture : bannière d\'annulation', async () => {
+    const orders = [order('A', 'open', 3, { items: [item('A1')] })]
+    const wrapper = await mountOrders({ orders, menu: menuWithOutOfStock('m-A1') })
+
+    expect(wrapper.text()).toContain('Tous les plats en rupture sur #ORD-A')
+  })
+
+  it('crée une nouvelle commande sur la table choisie', async () => {
+    const tables = [
+      { id: 't1', number: '1', capacity: 4, status: 'free' },
+      { id: 't2', number: '2', capacity: 2, status: 'occupied' },
     ]
-    wrapper.vm.loading = false
-    await wrapper.vm.$nextTick()
+    const wrapper = await mountOrders({ tables })
+    await buttonByText(wrapper, 'Nouvelle commande').trigger('click')
+    await flushPromises()
 
-    const text = wrapper.text()
-    expect(text).toContain('Commandes de salle')
-    expect(text).toContain('Commandes en attente')
-    expect(text).toContain('En cours de préparation')
-    expect(text).toContain('Prêtes à servir au passe')
-    expect(text).toContain('Commandes du jour')
-    expect(text).toContain('Appel cuisine au passe')
-    expect(text).toContain('Confirmer le service')
+    expect(api.get).toHaveBeenCalledWith('/tables')
+    expect(buttonByText(wrapper, 'Démarrer la commande').element.disabled).toBe(true)
+
+    await wrapper.findAll('.or-table-btn')[0].trigger('click')
+    await buttonByText(wrapper, 'Démarrer la commande').trigger('click')
+
+    expect(nav.push).toHaveBeenCalledWith('/orders/new/t1')
   })
-  it('abonne et désabonne les événements temps réel serveur au cycle de vie du composant', () => {
-    const unsubscribeMock = vi.fn()
-    const subscribeSpy = vi
-      .spyOn(waiterService, 'subscribeWaiterRealtimeEvents')
-      .mockReturnValue(unsubscribeMock)
 
-    const authStore = useAuthStore()
-    authStore.user = { id: 'u1', role: 'waiter', restaurant_id: 'rest-42' }
+  it("demande l'encaissement d'une commande servie", async () => {
+    const wrapper = await mountOrders({ paymentNumbers: [{ id: 'n1', operator: 'mtn_momo' }] })
+    expect(wrapper.findComponent(CollectionRequestModal).props('order')).toBeNull()
 
-    const wrapper = mount(Orders, {
-      global: {
-        stubs: { Transition: false },
-      },
-    })
+    await buttonByText(cardOf(wrapper, 'D'), "Demander l'encaissement").trigger('click')
+    await flushPromises()
 
-    expect(subscribeSpy).toHaveBeenCalledWith('rest-42', expect.any(Function))
+    const modal = wrapper.findComponent(CollectionRequestModal)
+    expect(modal.props('order').id).toBe('D')
+    expect(api.get).toHaveBeenCalledWith('/payment-numbers')
+    expect(modal.props('paymentNumbers')).toEqual([{ id: 'n1', operator: 'mtn_momo' }])
+
+    const payload = { order_ids: ['D'], method: 'cash', operator: null }
+    modal.vm.$emit('submit', payload)
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith('/collection-requests', payload)
+    expect(wrapper.findComponent(CollectionRequestModal).props('order')).toBeNull()
+  })
+})
+
+describe('Commandes du serveur : temps réel et rechargement', () => {
+  it('s\'abonne au canal du restaurant et recharge à chaque événement', async () => {
+    const wrapper = await mountOrders()
+
+    expect(echo.subscribeRestaurant).toHaveBeenCalledWith(
+      'r1',
+      expect.objectContaining({
+        'order.status.changed': expect.any(Function),
+        'waiter.call.requested': expect.any(Function),
+        'order.item.out_of_stock': expect.any(Function),
+        'menu.item.out_of_stock': expect.any(Function),
+        'order.received': expect.any(Function),
+      }),
+    )
+
+    api.get.mockClear()
+    echo.subscribeRestaurant.mock.calls[0][1]['menu.item.out_of_stock']()
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/menu')
+    expect(cards(wrapper)).toHaveLength(5)
+  })
+
+  it('retire les écouteurs en quittant l\'écran', async () => {
+    const wrapper = await mountOrders()
+    echo.disconnect.mockClear()
 
     wrapper.unmount()
-    expect(unsubscribeMock).toHaveBeenCalled()
-    subscribeSpy.mockRestore()
+    mounted.pop()
+
+    expect(echo.disconnect).toHaveBeenCalled()
   })
 
-  it('affiche "Annuler la commande" dans la modale détail si aucun plat n’a démarré', async () => {
-    const wrapper = mount(Orders, {
-      global: {
-        stubs: { Transition: false },
-      },
-    })
+  it("recharge toutes les 30 secondes et s'arrête quand on quitte l'écran", async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const wrapper = await mountOrders()
+    api.get.mockClear()
 
-    wrapper.vm.orders = [
-      baseOrder('1', 'open', [{ id: 'i1', item_name: 'Yassa', quantity: 1, unit_price: 5000, kitchen_status: 'pending' }]),
-    ]
-    wrapper.vm.loading = false
-    wrapper.vm.openDetail(wrapper.vm.orders[0])
-    await wrapper.vm.$nextTick()
+    vi.advanceTimersByTime(30000)
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledWith('/orders', { params: { page: 1 } })
 
-    expect(wrapper.text()).toContain('Annuler la commande')
-  })
-
-  it('masque "Annuler la commande" si un plat non en rupture est en préparation', async () => {
-    const wrapper = mount(Orders, {
-      global: {
-        stubs: { Transition: false },
-      },
-    })
-
-    wrapper.vm.orders = [
-      baseOrder('2', 'in_progress', [
-        { id: 'i2', item_name: 'Thiéboudienne', quantity: 1, unit_price: 5000, kitchen_status: 'preparing', out_of_stock_at: null },
-      ]),
-    ]
-    wrapper.vm.loading = false
-    wrapper.vm.openDetail(wrapper.vm.orders[0])
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.text()).not.toContain('Annuler la commande')
-  })
-  it('affiche l’action de retrait uniquement sur un article en rupture avant démarrage de la préparation', async () => {
-    const wrapper = mount(Orders, {
-      global: {
-        stubs: { Transition: false },
-      },
-    })
-
-    wrapper.vm.orders = [
-      baseOrder('3', 'open', [
-        {
-          id: 'i-rupture',
-          item_name: 'Poisson braisé',
-          quantity: 1,
-          unit_price: 5000,
-          kitchen_status: 'pending',
-          out_of_stock_at: '2026-11-24T10:05:00Z',
-        },
-      ]),
-    ]
-    wrapper.vm.loading = false
-    wrapper.vm.openDetail(wrapper.vm.orders[0])
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.text()).toContain('Retirer (rupture)')
-  })
-  it('affiche les colonnes de la vue liste et l’action Demander encaissement pour une commande servie', async () => {
-    const wrapper = mountOrders()
-
-    wrapper.vm.orders = [
-      {
-        ...baseOrder('srv-1', 'served', [
-          { id: 'i-s1', item_name: 'Beignets de Poisson', quantity: 1, unit_price: 4920, kitchen_status: 'served' },
-        ]),
-        user: { name: 'Jean Serveur' },
-      },
-    ]
-    wrapper.vm.view = 'list'
-    wrapper.vm.loading = false
-    await wrapper.vm.$nextTick()
-
-    const text = wrapper.text()
-    expect(text).toContain('N° TICKET')
-    expect(text).toContain('TABLE / SERVICE')
-    expect(text).toContain('SERVEUR')
-    expect(text).toContain('Demander encaissement')
-  })
-  it('affiche les libellés exacts de la maquette pour les cartes prêtes et annulées', async () => {
-    const wrapper = mountOrders()
-
-    wrapper.vm.orders = [
-      baseOrder('rdy-1', 'ready', [
-        { id: 'i-1', item_name: 'Thiéboudienne', quantity: 1, unit_price: 6500, kitchen_status: 'ready' },
-      ]),
-      baseOrder('can-1', 'cancelled', [
-        { id: 'i-2', item_name: 'Yassa Poulet', quantity: 1, unit_price: 5500, kitchen_status: 'pending' },
-      ]),
-    ]
-    wrapper.vm.loading = false
-    await wrapper.vm.$nextTick()
-
-    const text = wrapper.text()
-    expect(text).toContain('Appel cuisine à')
-    expect(text).toContain('Plat prêt : Confirmer le service')
-    expect(text).toContain('Commande annulée')
+    wrapper.unmount()
+    mounted.pop()
+    api.get.mockClear()
+    vi.advanceTimersByTime(60000)
+    await flushPromises()
+    expect(api.get).not.toHaveBeenCalled()
   })
 })

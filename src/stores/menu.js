@@ -54,7 +54,7 @@ export const useMenuStore = defineStore('menu', {
     async runItemAction(itemId, request) {
       if (this.busyItemIds.includes(itemId)) return false
       this.busyItemIds.push(itemId)
-      let ok = false
+      let ok
       try {
         await request()
         ok = true
@@ -130,7 +130,7 @@ export const useMenuStore = defineStore('menu', {
     async deleteSupplement(supplementId) {
       if (this.busySupplementIds.includes(supplementId)) return false
       this.busySupplementIds.push(supplementId)
-      let ok = false
+      let ok
       try {
         await menuService.deleteSupplement(supplementId)
         ok = true
