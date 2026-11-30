@@ -221,14 +221,17 @@ const OPERATOR_LABELS = {
 
 const isPaid = computed(() => Boolean(props.invoiceData?.isPaid))
 
-const restaurant = computed(() => ({
-  name: props.invoiceData?.restaurant?.name || 'CHEZ AWA',
-  tagline: props.invoiceData?.restaurant?.tagline || 'Gastronomie Ouest-Africaine & Grillades au Feu de Bois',
-  address: props.invoiceData?.restaurant?.address || 'Plateau, Rue du Commerce, Immeuble Horizon, Abidjan',
-  phone: props.invoiceData?.restaurant?.phone || '+225 07 88 12 34 56',
-  ifu: props.invoiceData?.restaurant?.ifu || '0201810034567',
-  rccm: props.invoiceData?.restaurant?.rccm || 'CI-ABJ-2022-B-12345',
-}))
+const restaurant = computed(() => {
+  const src = props.invoiceData?.restaurant || {}
+  return {
+    name: src.name || "",
+    tagline: src.tagline || "",
+    address: src.address || "",
+    phone: src.phone || "",
+    ifu: src.ifu || "",
+    rccm: src.rccm || "",
+  }
+})
 
 const order = computed(() => props.invoiceData?.order || {})
 

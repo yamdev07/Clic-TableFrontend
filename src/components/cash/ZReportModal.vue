@@ -4,10 +4,15 @@
       <div class="zr-modal" role="dialog" aria-modal="true" @click.stop>
         <header class="zr-head">
           <div>
-            <p class="zr-eyebrow">Clôture journalière</p>
+            <p class="zr-eyebrow">{{ restaurantName ? `${restaurantName} · Clôture journalière` : 'Clôture journalière' }}</p>
             <h2>Rapport Z {{ report?.date ? `· ${report.date}` : '' }}</h2>
           </div>
-          <button type="button" class="zr-close" aria-label="Fermer" @click="$emit('close')">✕</button>
+          <div class="zr-head-actions">
+            <button v-if="report" type="button" class="zr-btn zr-btn--ghost" @click="exportPdf">
+              Exporter PDF
+            </button>
+            <button type="button" class="zr-close" aria-label="Fermer" @click="$emit('close')">✕</button>
+          </div>
         </header>
 
         <div v-if="report" class="zr-body">
@@ -84,6 +89,7 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   report: { type: Object, default: null },
   closedReports: { type: Array, default: () => [] },
+  restaurantName: { type: String, default: '' },
   submitting: { type: Boolean, default: false },
 })
 
@@ -103,6 +109,11 @@ const formatMoney = (val) => {
   return `${formatted.replace(/\u202f/g, ' ')} F CFA`
 }
 
+const exportPdf = () => {
+  if (!props.report) return
+  window.print()
+}
+
 const submitClose = () => {
   if (props.submitting || !props.report?.date) return
   emit('close-z', {
@@ -115,7 +126,8 @@ const submitClose = () => {
 <style scoped>
 .zr-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 8, 24, 0.5); }
 .zr-modal { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; }
-.zr-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.zr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.zr-head-actions { display: flex; align-items: center; gap: 8px; }
 .zr-eyebrow { margin: 0 0 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
 .zr-head h2 { margin: 0; font-size: 19px; }
 .zr-close { border: 0; background: transparent; color: var(--text-muted); font-size: 18px; cursor: pointer; }
@@ -129,9 +141,15 @@ const submitClose = () => {
 .zr-row, .zr-hist-item { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
 .zr-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
 .zr-input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
-.zr-btn { padding: 10px 16px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.zr-btn { padding: 9px 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .zr-btn--full { width: 100%; }
 .zr-btn--primary { background: var(--brand-button, #6d28d9); color: #fff; border: 0; }
+.zr-btn--ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .zr-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .zr-muted { color: var(--text-muted); font-size: 12px; }
+@media print {
+  .zr-overlay { position: static; background: #fff; padding: 0; }
+  .zr-modal { max-height: none; box-shadow: none; border: 0; }
+  .zr-head-actions, .zr-close-box { display: none; }
+}
 </style>

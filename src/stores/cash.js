@@ -142,6 +142,14 @@ export const useCashStore = defineStore('cash', {
       }
     },
 
+    async createRegister(payload) {
+      if (this.submittingSession) return false
+      this.submittingSession = true
+      let ok = false
+      try { await cashService.createCashRegister(payload); ok = true } catch {} finally { this.submittingSession = false }
+      await this.loadRegistersAndSession()
+      return ok
+    },
     async openSession(payload) {
       if (this.submittingSession) return false
       this.submittingSession = true

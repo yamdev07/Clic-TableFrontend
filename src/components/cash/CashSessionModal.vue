@@ -167,7 +167,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -178,7 +178,19 @@ const props = defineProps({
   submitting: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['close', 'open-session', 'add-movement', 'close-session'])
+const DENOMINATIONS = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 25]
+const newRegisterName = ref("")
+const showDenominations = ref(false)
+const denomCounts = reactive(Object.fromEntries(DENOMINATIONS.map((d) => [d, 0])))
+const applyDenoms = () => {
+  closingBalance.value = DENOMINATIONS.reduce((sum, d) => sum + d * Math.max(0, Number(denomCounts[d] || 0)), 0)
+}
+const submitCreateRegister = () => {
+  if (!newRegisterName.value || props.submitting) return
+  emit("create-register", { name: newRegisterName.value })
+  newRegisterName.value = ""
+}
+const emit = defineEmits(["create-register",'close', 'open-session', 'add-movement', 'close-session'])
 
 const selectedRegisterId = ref('')
 const openingBalance = ref(0)

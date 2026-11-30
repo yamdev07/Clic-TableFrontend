@@ -153,7 +153,7 @@
             <div class="cv-method-box">
               <div class="cv-method-row">
                 <span>Moyen choisi</span>
-                <strong class="cv-method-val">{{ item.method === 'cash' ? 'Espèces' : 'Mobile Money' }}</strong>
+                <strong class="cv-method-val">{{ item.method === 'cash' ? 'Espèces' : item.method === 'card' ? 'Carte' : 'Mobile Money' }}</strong>
               </div>
               <div v-if="item.method === 'mobile_money'" class="cv-mm-detail">
                 <div class="cv-op-inline">
@@ -223,6 +223,15 @@
         >
           <CashIcon name="cash" :size="15" />
           <span>Espèces</span>
+        </button>
+        <button
+          type="button"
+          class="cv-ch-pill"
+          :class="{ active: channelFilter === 'card' }"
+          @click="channelFilter = 'card'"
+        >
+          <CashIcon name="card" :size="15" />
+          <span>Carte</span>
         </button>
         <button
           type="button"
@@ -358,6 +367,7 @@
       :open="zReportModalOpen"
       :report="zReport"
       :closed-reports="closedZReports"
+      :restaurant-name="authStore.user?.restaurant?.name || authStore.user?.restaurant_name || ''"
       :submitting="submittingSession"
       @close="zReportModalOpen = false"
       @close-z="handleCloseZReport"
@@ -457,7 +467,7 @@ const historyCards = computed(() => {
       dueAmount: 0,
       method: row.method,
       operator: row.operator || null,
-      methodLabel: row.method === 'cash' ? 'Espèces' : `Mobile Money (${opLabel})`,
+      methodLabel: row.method === 'cash' ? 'Espèces' : row.method === 'card' ? 'Carte' : `Mobile Money (${opLabel})`,
       reference: row.reference || null,
       cashierName: row.cashier?.name || null,
       requestItem: null,
@@ -494,6 +504,7 @@ const historyCards = computed(() => {
     if (channelFilter.value === 'all') return true
     if (!card.isPaid) return false
     if (channelFilter.value === 'cash') return card.method === 'cash'
+    if (channelFilter.value === 'card') return card.method === 'card'
     return card.operator === channelFilter.value
   })
 })
