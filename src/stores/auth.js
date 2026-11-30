@@ -14,9 +14,9 @@ const ROLE_LABELS = {
 // Which routes each role can access (by route name)
 const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
-  admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
-  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrder', 'Kitchen', 'Payments'],
-  waiter: ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrder'],
+  admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
+  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments'],
+  waiter: ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
   cashier: ['Payments', 'Orders', 'Menu'],
 }
@@ -53,7 +53,7 @@ export const useAuthStore = defineStore('auth', {
     canAccess: (state) => (routeName) => {
       if (!state.user?.role) return false
       const allowed = ROLE_PERMISSIONS[state.user.role] || []
-           return allowed.includes(routeName)
+      return allowed.includes(routeName)
     },
 
     // Ce que l'écran Menu affiche : gestion complète (admin, gérant), signalement

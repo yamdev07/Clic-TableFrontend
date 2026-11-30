@@ -4,21 +4,21 @@
     <router-link to="/" class="sidebar-brand">
       <div class="brand-logo">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <rect x="2" y="7" width="20" height="2" rx="1" fill="white" opacity="0.9" />
-          <rect x="2" y="15" width="20" height="2" rx="1" fill="white" opacity="0.9" />
-          <rect x="6" y="7" width="2" height="10" rx="1" fill="white" opacity="0.6" />
-          <rect x="16" y="7" width="2" height="10" rx="1" fill="white" opacity="0.6" />
+          <path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M17 3c1.8 2.2 1.8 6.8 0 9v9" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" />
         </svg>
       </div>
       <div class="brand-text">
-        <span class="brand-name">Clic<em>&</em>Table</span>
-        <span class="brand-tagline">{{ authStore.restaurantName || 'Gestion de salle' }}</span>
+        <span class="brand-name">Clic<em>&amp;</em>Table</span>
+        <span class="brand-tagline">{{ authStore.restaurantName }}</span>
       </div>
     </router-link>
 
     <!-- Nav -->
     <nav class="sidebar-nav">
-      <span class="nav-section-label">Espace de travail</span>
+      <div class="nav-section-row">
+        <span class="nav-section-label">NAVIGATION</span>
+      </div>
 
       <router-link
         v-if="authStore.canAccess('Dashboard')"
@@ -27,123 +27,52 @@
         exact-active-class="nav-active"
       >
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <rect
-              x="3"
-              y="3"
-              width="7"
-              height="7"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <rect
-              x="14"
-              y="3"
-              width="7"
-              height="7"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <rect
-              x="3"
-              y="14"
-              width="7"
-              height="7"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <rect
-              x="14"
-              y="14"
-              width="7"
-              height="7"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
           </svg>
         </div>
         <span class="nav-label">Tableau de bord</span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Tables')" to="/tables" class="nav-item">
+      <!-- Gestion commandes : ajout de plats sur une table / prise de commande -->
+      <router-link
+        v-if="authStore.canAccess('Orders') || authStore.canAccess('Tables')"
+        to="/orders/new"
+        class="nav-item"
+        active-class="nav-active"
+      >
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <rect
-              x="2"
-              y="7"
-              width="20"
-              height="2"
-              rx="1"
-              stroke="currentColor"
-              stroke-width="1.6"
-              fill="currentColor"
-              opacity="0.5"
-            />
-            <rect
-              x="2"
-              y="15"
-              width="20"
-              height="2"
-              rx="1"
-              stroke="currentColor"
-              stroke-width="1.6"
-              fill="currentColor"
-              opacity="0.5"
-            />
-            <line
-              x1="6"
-              y1="7"
-              x2="6"
-              y2="17"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-            />
-            <line
-              x1="18"
-              y1="7"
-              x2="18"
-              y2="17"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </div>
-        <span class="nav-label">Tables</span>
+        <span class="nav-label">Gestion commandes</span>
+      </router-link>
+
+      <router-link v-if="authStore.canAccess('Tables')" to="/tables" class="nav-item" active-class="nav-active">
+        <div class="nav-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="7" width="20" height="2" rx="1" fill="currentColor" />
+            <rect x="2" y="15" width="20" height="2" rx="1" fill="currentColor" />
+            <line x1="6" y1="7" x2="6" y2="17" stroke="currentColor" stroke-width="1.7" />
+            <line x1="18" y1="7" x2="18" y2="17" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </div>
+        <span class="nav-label">Plan des tables</span>
         <span class="nav-badge" :class="{ 'badge-busy': stats.occupiedTables > 0 }">
           {{ stats.occupiedTables }}/{{ stats.tables }}
         </span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Orders')" to="/orders" class="nav-item">
+      <router-link v-if="authStore.canAccess('Orders')" to="/orders" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <rect
-              x="9"
-              y="3"
-              width="6"
-              height="4"
-              rx="1.2"
-              stroke="currentColor"
-              stroke-width="1.7"
-            />
-            <path
-              d="M9 12h6M9 16h4"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
           </svg>
         </div>
         <span class="nav-label">Commandes</span>
@@ -152,155 +81,97 @@
         </span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Menu')" to="/menu" class="nav-item">
+      <router-link v-if="authStore.canAccess('Kitchen')" to="/kitchen" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"
-              stroke="currentColor"
-              stroke-width="1.7"
-            />
-            <path
-              d="M8 12h8M12 8v8"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M6 14h12v5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-5z" stroke="currentColor" stroke-width="1.7" />
+            <path d="M8 14a4 4 0 0 1-1-7.87A4.5 4.5 0 0 1 15.5 5a4.5 4.5 0 0 1 1.5 8.73" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="nav-label">Écran Cuisine</span>
+        <span v-if="stats.activeOrders > 0" class="nav-badge">
+          {{ stats.activeOrders }}
+        </span>
+      </router-link>
+
+      <router-link v-if="authStore.canAccess('Menu')" to="/menu" class="nav-item" active-class="nav-active">
+        <div class="nav-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </div>
         <span class="nav-label">Menu</span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Kitchen')" to="/kitchen" class="nav-item">
+      <router-link v-if="authStore.canAccess('Payments')" to="/payments" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M6 2v6a3 3 0 0 0 6 0V2M9 2v6"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <path
-              d="M18 2c0 0 0 6-3 6s-3-6-3-6"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <path
-              d="M3 14h18v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"
-              stroke="currentColor"
-              stroke-width="1.7"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="5" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M2 10h20" stroke="currentColor" stroke-width="1.8" />
           </svg>
         </div>
-        <span class="nav-label">Cuisine</span>
+        <span class="nav-label">Paiements &amp; Caisse</span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Payments')" to="/payments" class="nav-item">
+      <router-link v-if="authStore.canAccess('Logs')" to="/logs" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <rect
-              x="2"
-              y="5"
-              width="20"
-              height="14"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="1.7"
-            />
-            <path d="M2 10h20" stroke="currentColor" stroke-width="1.7" />
-            <path d="M6 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <circle cx="12" cy="14" r="2.5" stroke="currentColor" stroke-width="1.5" />
           </svg>
         </div>
-        <span class="nav-label">Paiements</span>
+        <span class="nav-label">Journal d’activité</span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Logs')" to="/logs" class="nav-item">
+      <router-link v-if="authStore.canAccess('Users')" to="/users" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <polyline
-              points="14 2 14 8 20 8"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <line
-              x1="16"
-              y1="13"
-              x2="8"
-              y2="13"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <line
-              x1="16"
-              y1="17"
-              x2="8"
-              y2="17"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
+            <path d="M3 19a6 6 0 0 1 12 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="17" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6" />
+            <path d="M17 14.5a4.5 4.5 0 0 1 4 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
           </svg>
         </div>
-        <span class="nav-label">Logs</span>
+        <span class="nav-label">Personnel &amp; Rôles</span>
       </router-link>
 
-      <router-link v-if="authStore.canAccess('Users')" to="/users" class="nav-item">
+      <router-link v-if="authStore.canAccess('RestaurantSettings')" to="/settings" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.7" />
-            <path
-              d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-            <path
-              d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-            />
-          </svg>
-        </div>
-        <span class="nav-label">Utilisateurs</span>
-      </router-link>
-
-      <router-link v-if="authStore.canAccess('RestaurantSettings')" to="/settings" class="nav-item">
-        <div class="nav-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path d="M3 21h18M5 21V8l7-5 7 5v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M10 21v-6h4v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M3 20h18M5 20V9l7-5 7 5v11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M10 20v-5h4v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
         <span class="nav-label">Mon restaurant</span>
       </router-link>
     </nav>
 
-    <!-- Spacer -->
     <div class="sidebar-spacer"></div>
 
-    <!-- Stats rapides -->
-    <div class="sidebar-stats">
-      <div class="stat-row">
-        <span class="stat-label">Tables libres</span>
-        <span class="stat-val stat-green">{{ stats.tables - stats.occupiedTables }}</span>
+    <!-- Bloc bas 1 : Libres | En Cuisine -->
+    <div class="floor-box">
+      <div class="floor-col">
+        <span class="floor-dot floor-dot--green" aria-hidden="true"></span>
+        <div>
+          <div class="floor-label">Libres</div>
+          <div class="floor-num">{{ freeTablesCount }}</div>
+        </div>
       </div>
-      <div class="stat-row">
-        <span class="stat-label">En préparation</span>
-        <span class="stat-val stat-purple">{{ stats.activeOrders }}</span>
+
+      <div class="floor-divider" aria-hidden="true"></div>
+
+      <div class="floor-col floor-col--right">
+        <div>
+          <div class="floor-label">En Cuisine</div>
+          <div class="floor-num">{{ stats.activeOrders || 0 }}</div>
+        </div>
+        <span class="floor-dot floor-dot--purple" aria-hidden="true"></span>
       </div>
     </div>
 
-    <!-- Footer -->
+    <!-- Bloc bas 2 : Carte utilisateur -->
     <div class="sidebar-footer">
       <div class="user-card">
         <div class="user-avatar">{{ initials }}</div>
@@ -308,20 +179,10 @@
           <span class="user-name">{{ authStore.userName }}</span>
           <span class="user-role">{{ authStore.userRoleLabel }}</span>
         </div>
-        <button @click="logout" class="logout-btn" title="Déconnexion">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M17 16l4-4m0 0l-4-4m4 4H7"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-            <path
-              d="M3 12V7a2 2 0 0 1 2-2h6"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
+        <button @click="logout" class="logout-btn" title="Déconnexion" aria-label="Déconnexion">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M10 12h11m0 0-3-3m3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
@@ -340,9 +201,14 @@ const authStore = useAuthStore()
 
 const stats = ref({ tables: 0, occupiedTables: 0, activeOrders: 0 })
 
+const freeTablesCount = computed(() =>
+  Math.max(0, Number(stats.value.tables || 0) - Number(stats.value.occupiedTables || 0)),
+)
+
 const initials = computed(() =>
   (authStore.userName || 'U')
     .split(' ')
+    .filter(Boolean)
     .map((w) => w[0])
     .join('')
     .toUpperCase()
@@ -355,13 +221,16 @@ const loadStats = async () => {
   if (!authStore.token) return
   try {
     const res = await api.get('/stats')
-    stats.value = res.data
+    stats.value = res.data || { tables: 0, occupiedTables: 0, activeOrders: 0 }
   } catch {
-    // stats non critiques : on garde les dernières valeurs connues
+    // on garde les dernières valeurs connues
   }
 }
 
-const logout = () => { authStore.logout(); router.push('/login') }
+const logout = () => {
+  authStore.logout()
+  router.push('/login')
+}
 
 onMounted(() => {
   loadStats()
@@ -374,13 +243,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 
-/* ── Sidebar ── */
 .sidebar {
-  width: 240px;
+  width: 248px;
   flex-shrink: 0;
-  background: #0d0d11;
+  background: #140b24;
+  color: #e9d5ff;
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -388,206 +257,234 @@ onBeforeUnmount(() => {
   height: 100vh;
   overflow-y: auto;
   font-family: 'DM Sans', sans-serif;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* ── Brand ── */
 .sidebar-brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 22px 18px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 20px 18px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   text-decoration: none;
-  cursor: pointer;
-  transition: opacity 0.15s;
 }
-.sidebar-brand:hover {
-  opacity: 0.85;
-}
+
 .brand-logo {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #7c3aed, #5b21b6);
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #5b21b6;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.45);
+  box-shadow: 0 6px 16px rgba(91, 33, 182, 0.45);
 }
+
 .brand-text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-}
-.brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.95);
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.brand-name em {
-  font-style: normal;
-  color: #a78bfa;
-}
-.brand-tagline {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.28);
-  letter-spacing: 0.02em;
-  font-weight: 400;
+  gap: 2px;
+  min-width: 0;
 }
 
-/* ── Nav ── */
+.brand-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-name em {
+  font-style: normal;
+  color: #facc15;
+}
+
+.brand-tagline {
+  font-size: 11px;
+  color: rgba(233, 213, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sidebar-nav {
-  padding: 14px 10px 8px;
+  padding: 14px 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
 }
+
+.nav-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 8px;
+}
+
 .nav-section-label {
-  font-size: 9.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.2);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 6px 8px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: rgba(233, 213, 255, 0.55);
 }
+
+.nav-version {
+  font-size: 11px;
+  color: rgba(233, 213, 255, 0.45);
+}
+
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
-  border-radius: 9px;
+  padding: 10px 12px;
+  border-radius: 11px;
   text-decoration: none;
   font-size: 13px;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.45);
-  transition: all 0.15s;
-  border-left: 2px solid transparent;
-  position: relative;
+  font-weight: 500;
+  color: rgba(233, 213, 255, 0.78);
+  border-left: 3px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
 }
+
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
 }
-/* Active state via Vue Router */
+
 .nav-item.router-link-active,
 .nav-item.nav-active {
-  background: rgba(124, 58, 237, 0.14);
-  color: rgba(255, 255, 255, 0.95);
-  border-left-color: #7c3aed;
-  font-weight: 500;
-}
-.nav-item.router-link-active .nav-icon,
-.nav-item.nav-active .nav-icon {
-  color: #a78bfa;
+  background: #5b21b6;
+  color: #ffffff;
+  font-weight: 600;
+  border-left-color: #facc15;
+  box-shadow: 0 6px 18px rgba(91, 33, 182, 0.35);
 }
 
 .nav-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
   flex-shrink: 0;
-  transition: all 0.15s;
   color: inherit;
-}
-.nav-item:hover .nav-icon,
-.nav-item.router-link-active .nav-icon {
-  background: rgba(255, 255, 255, 0.07);
 }
 
 .nav-label {
   flex: 1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-badge {
-  font-size: 10.5px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.09);
-  color: rgba(255, 255, 255, 0.4);
-  padding: 2px 7px;
-  border-radius: 20px;
-  flex-shrink: 0;
-}
-.nav-badge.badge-busy {
-  background: rgba(255, 72, 72, 0.2);
-  color: #fca5a5;
-}
-.nav-badge.badge-accent {
-  background: rgba(124, 58, 237, 0.3);
-  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
 }
 
-/* ── Spacer ── */
+.nav-item.nav-active .nav-badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
 .sidebar-spacer {
   flex: 1;
+  min-height: 12px;
 }
 
-/* ── Stats rapides ── */
-.sidebar-stats {
-  margin: 0 10px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.stat-row {
+.floor-box {
+  margin: 0 12px 10px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.stat-label {
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.3);
-}
-.stat-val {
-  font-size: 13px;
-  font-weight: 600;
-}
-.stat-green {
-  color: #34d399;
-}
-.stat-purple {
-  color: #a78bfa;
+  gap: 8px;
 }
 
-/* ── Footer ── */
-.sidebar-footer {
-  padding: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+.floor-col {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
+
+.floor-col--right {
+  text-align: right;
+}
+
+.floor-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.floor-dot--green {
+  background: #22c55e;
+}
+
+.floor-dot--purple {
+  background: #7c3aed;
+}
+
+.floor-label {
+  font-size: 10.5px;
+  color: rgba(233, 213, 255, 0.65);
+  line-height: 1.2;
+}
+
+.floor-num {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.floor-divider {
+  width: 1px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  padding: 0 12px 14px;
+}
+
 .user-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
+
 .user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #7c3aed, #5b21b6);
-  color: white;
-  font-size: 11px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #5b21b6;
+  color: #ffffff;
+  font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
 }
+
 .user-meta {
   flex: 1;
   display: flex;
@@ -595,33 +492,39 @@ onBeforeUnmount(() => {
   gap: 1px;
   min-width: 0;
 }
+
 .user-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .user-role {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.28);
-  text-transform: capitalize;
+  font-size: 11px;
+  color: rgba(233, 213, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
 .logout-btn {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.25);
+  background: transparent;
+  border: 0;
+  color: rgba(233, 213, 255, 0.65);
   cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
-  padding: 5px;
-  border-radius: 6px;
-  transition: all 0.15s;
-  flex-shrink: 0;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
 }
+
 .logout-btn:hover {
-  background: rgba(239, 68, 68, 0.18);
-  color: #fca5a5;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 </style>

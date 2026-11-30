@@ -54,6 +54,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/orders/new',
+    name: 'NewOrderSelect',
+    component: () => import('@/views/NewOrder.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/orders/new/:tableId',
     name: 'NewOrder',
     component: () => import('@/views/NewOrder.vue'),

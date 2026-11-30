@@ -188,6 +188,20 @@ const roles = [
     bg: '#fef3c7',
     color: '#92400e',
   },
+{
+    name: 'Manager',
+    email: 'manager@clicettable.com',
+    initials: 'MG',
+    bg: '#f3e8ff',
+    color: '#7c3aed',
+  },
+  {
+    name: 'Cashier',
+    email: 'cashier@clicettable.com',
+    initials: 'CS',
+    bg: '#fee2e2',
+    color: '#b91c1c',
+  }
 ]
 
 const setRole = (role) => {
