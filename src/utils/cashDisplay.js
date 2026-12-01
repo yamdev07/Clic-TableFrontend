@@ -305,3 +305,66 @@ export function headerLabels(pendingCount, openCount) {
     drawer: `Fond de caisse (${openCount} ouverte${openCount > 1 ? 's' : ''})`,
   }
 }
+// ── Validation d'une demande d'encaissement ─────────────────────────────────────
+
+const NO_SESSION_MESSAGE =
+  'Aucune session de caisse ouverte : ouvrez le fond de caisse avant d’encaisser en espèces.'
+const AMBIGUOUS_SESSION_MESSAGE =
+  'Plusieurs sessions de caisse sont ouvertes : ouvrez une session à votre nom pour encaisser en espèces.'
+
+// Session à laquelle un encaissement en espèces sera rattaché. Même règle que le backend :
+// 1) la session ouverte par la personne qui encaisse ; 2) sinon l'unique session ouverte ;
+// 3) plusieurs sessions sans que l'une soit la sienne : refus. Aucune session : refus seulement
+// si le restaurant l'exige (requireOpenSession, null tant qu'il est inconnu).
+export function cashSessionTarget(registers = [], userId = null, requireOpenSession = null) {
+  const open = registers
+    .filter((register) => register.open_session)
+    .map((register) => ({ register, session: register.open_session }))
+  const mine = userId ? open.filter((entry) => entry.session.opened_by?.id === userId) : []
+  const chosen = mine.length === 1 ? mine[0] : open.length === 1 ? open[0] : null
+
+  if (chosen) {
+    return {
+      state: 'ok',
+      label: `${chosen.register.name} · ${chosen.session.code}`,
+      blocked: false,
+      message: '',
+    }
+  }
+
+  if (open.length === 0) {
+    const blocked = requireOpenSession === true
+    return { state: 'none', label: '', blocked, message: blocked ? NO_SESSION_MESSAGE : '' }
+  }
+
+  return { state: 'ambiguous', label: '', blocked: true, message: AMBIGUOUS_SESSION_MESSAGE }
+}
+
+// Ce que la fenêtre de validation exige selon le moyen de paiement demandé par le serveur.
+export function validationRules(request, { receiptConfirmed = false, reference = '', cashGiven = 0 } = {}) {
+  const method = request?.method
+  const total = Number(request?.total_amount ?? 0)
+  const given = Number(cashGiven) || 0
+  const ref = String(reference ?? '').trim()
+
+  let canConfirm = false
+  if (method === 'cash') canConfirm = given >= total
+  else if (method === 'card') canConfirm = Boolean(receiptConfirmed)
+  else if (method === 'mobile_money') canConfirm = Boolean(receiptConfirmed) && ref.length > 0
+
+  return {
+    canConfirm,
+    changeAmount: method === 'cash' && given > total ? given - total : 0,
+    referenceRequired: method === 'mobile_money',
+    referenceOptional: method === 'card',
+    needsReceiptCheck: method === 'card' || method === 'mobile_money',
+  }
+}
+
+// Corps de POST /collection-requests/{id}/validate.
+export function buildValidationPayload(request, reference = '') {
+  const ref = String(reference ?? '').trim()
+  const payload = { receipt_confirmed: true }
+  if (request?.method === 'mobile_money' || (request?.method === 'card' && ref)) payload.reference = ref
+  return payload
+}

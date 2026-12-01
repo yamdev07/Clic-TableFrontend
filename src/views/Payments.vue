@@ -14,84 +14,7 @@
 
     <CashDrawerSection :summary="drawer" :registers="registerCards" :manage-disabled="true" />
 
-    <!-- 2. Demandes d'encaissement en temps réel -->
-    <section class="cv-panel">
-      <div class="cv-panel-head">
-        <div class="cv-panel-title">
-          <span class="cv-sec-ico is-amber">
-            <CashIcon name="clock" :size="18" />
-          </span>
-          <div>
-            <div class="cv-inline-badges">
-              <h2>Demandes d'encaissement en temps réel</h2>
-              <span class="cv-pill is-amber">{{ realtimeQueue.length }} active(s)</span>
-            </div>
-            <p>Transmises par les serveurs en salle · Vérification caisse</p>
-          </div>
-        </div>
-      </div>
-
-      <p v-if="!realtimeQueue.length" class="cv-empty">
-        Aucune commande servie ni demande d'encaissement en attente.
-      </p>
-
-      <div v-else class="cv-req-grid">
-        <article v-for="item in realtimeQueue" :key="item.key" class="cv-req-card">
-          <div class="cv-req-top">
-            <div>
-              <div class="cv-ticket-tags">
-                <span v-for="ord in item.orders" :key="ord.id" class="cv-ticket-pill">
-                  #{{ ord.order_number }}
-                </span>
-                <strong>{{ item.tableNumber ? `Table ${item.tableNumber}` : 'Comptoir' }}</strong>
-              </div>
-              <div class="cv-muted">Serveur : <strong>{{ item.serverName }}</strong></div>
-            </div>
-            <div class="cv-req-right">
-              <strong class="cv-amount">{{ formatMoney(item.amount) }}</strong>
-              <span class="cv-muted">TTC</span>
-            </div>
-          </div>
-
-          <template v-if="item.kind === 'awaiting_server'">
-            <div class="cv-method-box">
-              <span>Moyen choisi</span>
-              <em class="cv-wait-label">En attente choix serveur</em>
-            </div>
-            <button type="button" class="cv-btn cv-btn--locked cv-btn--full" disabled>
-              <CashIcon name="lock" :size="14" />
-              <span>En attente du choix serveur</span>
-            </button>
-          </template>
-
-          <template v-else>
-            <div class="cv-method-box">
-              <div class="cv-method-row">
-                <span>Moyen choisi</span>
-                <strong class="cv-method-val">{{ item.method === 'cash' ? 'Espèces' : item.method === 'card' ? 'Carte' : 'Mobile Money' }}</strong>
-              </div>
-              <div v-if="item.method === 'mobile_money'" class="cv-mm-detail">
-                <div class="cv-op-inline">
-                  <OperatorLogo :operator="item.operator" size="xs" />
-                  <strong>{{ formatOperator(item.operator) }}</strong>
-                </div>
-                <span v-if="item.phoneNumber" class="cv-muted">{{ item.phoneNumber }}</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="cv-btn cv-btn--primary cv-btn--full"
-              :disabled="submittingValidation"
-              @click="openValidateModal(item.request)"
-            >
-              <CashIcon name="card" :size="15" />
-              <span>Encaisser {{ formatMoney(item.amount) }}</span>
-            </button>
-          </template>
-        </article>
-      </div>
-    </section>
+       <CashRequestsSection :queue="pendingQueue" :submitting="submittingValidation" @validate="openValidateModal" />
 
     <!-- 3. Historique et traçabilité comptable des règlements -->
     <section class="cv-panel">
@@ -262,7 +185,8 @@
 
     <ValidateCollectionModal
       :request-item="selectedRequest"
-      :cashier-name="authStore.user?.name || 'Caissier'"
+      :cashier-name="authStore.user?.name || ''"
+      :session-target="sessionTarget"
       :submitting="submittingValidation"
       @close="selectedRequest = null"
       @confirm="handleValidateRequest"
@@ -308,7 +232,8 @@ import InvoiceModal from '@/components/cash/InvoiceModal.vue'
 import CashHeader from '@/components/cash/CashHeader.vue'
 import CashKpiCards from '@/components/cash/CashKpiCards.vue'
 import CashDrawerSection from '@/components/cash/CashDrawerSection.vue'
-import { drawerSummary, kpiCards, registerCard } from '@/utils/cashDisplay'
+import CashRequestsSection from '@/components/cash/CashRequestsSection.vue'
+import { cashSessionTarget, drawerSummary, formatMoney, kpiCards, registerCard } from '@/utils/cashDisplay'
 
 const authStore = useAuthStore()
 const cashStore = useCashStore()
@@ -318,7 +243,6 @@ const {
   pendingQueue,
   registers,
   loaded,
-  realtimeQueue,
   orders,
   paymentsHistory,
   summary,
@@ -355,11 +279,13 @@ const drawer = computed(() =>
 )
 const registerCards = computed(() => registers.value.map(registerCard))
 
-const formatMoney = (val) => {
-  const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(val || 0))
-  return `${formatted.replace(/\u202f/g, ' ')} F CFA`
-}
-
+const sessionTarget = computed(() =>
+  cashSessionTarget(
+    registers.value,
+    authStore.user?.id ?? null,
+    loaded.value ? (summary.value.require_open_session ?? null) : null,
+  ),
+)
 const formatOperator = (op) => OPERATOR_LABELS[op] || op || 'Mobile Money'
 
 const formatShortDate = (iso) => {

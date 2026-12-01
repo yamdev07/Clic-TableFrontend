@@ -39,52 +39,6 @@ export const useCashStore = defineStore('cash', {
   }),
 
   getters: {
-    // Demandes servies en attente du choix serveur (verrouillées côté caisse)
-    // + demandes d'encaissement transmises par les serveurs (prêtes à valider)
-    // (ancien accesseur, retiré avec la réécriture des cartes)
-    realtimeQueue: (state) => {
-      const requestedOrderIds = new Set(
-        (state.pendingRequests || []).flatMap((req) => (req.orders || []).map((o) => o.id)),
-      )
-
-      const activeRequests = (state.pendingRequests || []).map((req) => ({
-        kind: 'request',
-        key: `req-${req.id}`,
-        id: req.id,
-        request: req,
-        orders: req.orders || [],
-        tableNumber: req.table?.number ?? null,
-        serverName: req.requester?.name || 'Serveur',
-        amount: Number(req.total_amount || 0),
-        method: req.method,
-        operator: req.operator,
-        phoneNumber: req.phone_number,
-      }))
-
-      const waitingServedOrders = (state.orders || [])
-        .filter(
-          (o) =>
-            o.status === 'served' &&
-            Number(o.due_amount ?? o.total ?? 0) > 0 &&
-            !o.pending_collection_request_id &&
-            !requestedOrderIds.has(o.id),
-        )
-        .map((o) => ({
-          kind: 'awaiting_server',
-          key: `ord-${o.id}`,
-          id: o.id,
-          order: o,
-          orders: [o],
-          tableNumber: o.table?.number ?? null,
-          serverName: o.user?.name || 'Serveur',
-          amount: Number(o.due_amount ?? o.total ?? 0),
-          method: null,
-          operator: null,
-          phoneNumber: null,
-        }))
-
-      return [...activeRequests, ...waitingServedOrders]
-    },
 
     // File des demandes en temps réel (demandes + commandes servies en attente du choix serveur)
     pendingQueue: (state) => buildPendingQueue(state.pendingRequests, state.openOrders),
