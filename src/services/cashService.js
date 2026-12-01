@@ -7,6 +7,9 @@ const unwrapList = (res) => {
   return []
 }
 
+const OPEN_ORDER_STATUSES = 'open,in_progress,ready,served'
+const MAX_ORDER_PAGES = 10
+
 export const cashService = {
   // Demandes d'encaissement (serveurs -> caisse)
   async fetchCollectionRequests(status = 'pending') {
@@ -41,6 +44,18 @@ export const cashService = {
     return res.data ?? {}
   },
 
+  // Commandes envoyées en cuisine et pas encore payées : toutes les pages (10 au plus)
+  async fetchOpenOrders() {
+    const all = []
+    for (let page = 1; page <= MAX_ORDER_PAGES; page++) {
+      const res = await api.get('/orders', { params: { status: OPEN_ORDER_STATUSES, page } })
+      all.push(...unwrapList(res))
+      const lastPage = res?.data?.last_page
+      if (!lastPage || page >= lastPage) break
+    }
+    return all
+  },
+
   // Commandes (pour voir celles servies / à encaisser / payées)
   async fetchOrders() {
     const res = await api.get('/orders')
@@ -66,6 +81,12 @@ export const cashService = {
   // Caisses & Sessions physiques
   async fetchCashRegisters() {
     const res = await api.get('/cash/registers')
+    return unwrapList(res)
+  },
+
+    // Sessions d'une caisse (ouvertes et clôturées, la plus récente d'abord)
+  async fetchRegisterSessions(registerId) {
+    const res = await api.get(`/cash/registers/${registerId}/sessions`)
     return unwrapList(res)
   },
 
@@ -137,6 +158,12 @@ export const cashService = {
       rows: unwrapList(res),
       meta: res?.data?.meta ?? null,
     }
+  },
+
+   // Détail d'une clôture Z archivée
+  async fetchClosedZReport(id) {
+    const res = await api.get(`/stats/z-report/closed/${id}`)
+    return res.data
   },
 
   async fetchFiscalSettings() {
