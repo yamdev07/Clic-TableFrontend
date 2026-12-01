@@ -213,3 +213,95 @@ export function filterHistoryCards(cards, tab = 'all', channel = 'all') {
     return true
   })
 }
+// ── Écran Caisse : en-tête, cartes du haut, section Fond de caisse ──────────────
+
+const countLabel = (value, label) => (isBlank(value) ? '' : `${value} ${label}`)
+
+// Les trois cartes du haut. Tant que les chiffres ne sont pas chargés, valeurs et légendes sont vides.
+export function kpiCards(summary, loaded = true) {
+  const s = loaded ? (summary ?? {}) : {}
+
+  return [
+    {
+      key: 'sales',
+      tone: 'brand',
+      title: 'Chiffre d’affaires du jour',
+      value: formatMoney(s.sales_today),
+      caption: countLabel(s.orders_today_count, 'commande(s) active(s)'),
+    },
+    {
+      key: 'collected',
+      tone: 'success',
+      title: 'Encaissé & enregistré',
+      value: formatMoney(s.collected_today),
+      caption: countLabel(s.payments_count, 'ticket(s) réglé(s)'),
+    },
+    {
+      key: 'pending',
+      tone: 'gold',
+      title: 'En attente d’encaissement',
+      value: formatMoney(s.open_orders_amount),
+      caption: countLabel(s.open_orders_count, 'commande(s) ouverte(s)'),
+    },
+  ]
+}
+
+// Bandeau de la section Fond de caisse. `requireOpenSession` vient de GET /cash/summary :
+// null tant qu'il est inconnu (aucun badge dans ce cas).
+export function drawerSummary(registers = [], requireOpenSession = null) {
+  const openCount = registers.filter((register) => register.open_session).length
+  const archivedCount = registers.reduce((sum, register) => sum + Number(register.closed_sessions_count ?? 0), 0)
+  const base = { registersCount: registers.length, openCount, archivedCount }
+
+  if (openCount > 0) {
+    return {
+      ...base,
+      tone: 'ok',
+      badge: `${openCount} session(s) ouverte(s) · Espèces autorisées`,
+      subtitle: `${registers.length} caisse(s) configurée(s) · ${archivedCount} rapport(s) archivé(s)`,
+    }
+  }
+  if (requireOpenSession === true) {
+    return {
+      ...base,
+      tone: 'danger',
+      badge: 'Aucune session ouverte · Espèces bloquées',
+      subtitle: 'Ouvrez une session en déclarant le fond initial pour autoriser les paiements en espèces.',
+    }
+  }
+  if (requireOpenSession === false) {
+    return {
+      ...base,
+      tone: 'warn',
+      badge: 'Aucune session ouverte',
+      subtitle: 'Les espèces sont acceptées sans session (réglage actuel). Ouvrez une session pour suivre le tiroir.',
+    }
+  }
+  return { ...base, tone: 'unknown', badge: '', subtitle: '' }
+}
+
+// Mini-carte d'une caisse : fermée (emplacement + « Ouvrir ») ou ouverte (solde théorique, fond, apports, retraits).
+export function registerCard(register) {
+  const session = register.open_session
+
+  return {
+    id: register.id,
+    name: register.name,
+    code: register.code ?? '',
+    isOpen: Boolean(session),
+    statusLabel: session ? 'Ouverte' : 'Fermée',
+    location: register.location || 'Aucune session active',
+    sessionCode: session?.code ?? '',
+    balance: session ? formatMoney(session.expected_balance) : '',
+    opening: session ? formatMoney(session.opening_balance) : '',
+    movementsIn: session ? `+${formatMoney(session.movements_in)}` : '',
+    movementsOut: session ? `-${formatMoney(session.movements_out)}` : '',
+  }
+}
+
+export function headerLabels(pendingCount, openCount) {
+  return {
+    pending: `${pendingCount} demande(s) en attente`,
+    drawer: `Fond de caisse (${openCount} ouverte${openCount > 1 ? 's' : ''})`,
+  }
+}

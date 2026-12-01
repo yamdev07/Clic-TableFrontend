@@ -10,7 +10,8 @@
   --brand-text: #4B0082;
 
   --gold: #D4AF37;
-  --silver: #C0C0C0;
+   --silver: #C0C0C0;
+  --gold-text: #9A6F00;
   --border: #DADAE0;
 
   --bg: #F4F4F6;
@@ -61,6 +62,7 @@
   --gold: #D4AF37;
   --silver: #C0C0C0;
 
+  --gold-text: #D4AF37;
   --success: #34D399;
   --danger: #F87171;
 }

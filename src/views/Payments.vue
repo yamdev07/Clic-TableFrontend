@@ -1,103 +1,18 @@
 <template>
   <div class="cash-view">
-    <header class="cv-head">
-      <div class="cv-title-block">
-        <div class="cv-icon-box">
-          <CashIcon name="card" :size="20" />
-        </div>
-        <div>
-          <div class="cv-title-row">
-            <h1>Caisse &amp; <span>Encaissements</span></h1>
-            <span v-if="pendingRequests.length" class="cv-badge-purple">
-              {{ pendingRequests.length }} demande(s) en attente
-            </span>
-          </div>
-          <p>Validation en temps réel · Espèces, MTN MoMo, Moov Money &amp; Celtiis Cash</p>
-        </div>
-      </div>
+    <CashHeader
+      :pending-count="pendingQueue.length"
+      :open-sessions-count="drawer.openCount"
+      :loading="loading"
+      :drawer-available="false"
+      @open-mobile-money="openMobileMoneyModal"
+      @open-z="openZReportModal"
+      @refresh="cashStore.refreshAll()"
+    />
 
-      <div class="cv-actions">
-        <button type="button" class="cv-btn cv-btn--ghost" @click="openMobileMoneyModal">
-          <CashIcon name="phone" :size="15" />
-          <span>Numéros Mobile Money</span>
-        </button>
+    <CashKpiCards :cards="kpis" />
 
-        <!-- [COMMENTÉ TEMPORAIREMENT] Fond de caisse & sessions physiques
-        <button
-          type="button"
-          class="cv-btn"
-          :class="activeSession ? 'cv-btn--ok-soft' : 'cv-btn--warn-soft'"
-          @click="openSessionModal"
-        >
-          <span>{{ activeSession ? 'Session ouverte' : 'Fond de caisse' }}</span>
-        </button>
-        -->
-
-        <button type="button" class="cv-btn cv-btn--primary" @click="openZReportModal">
-          <CashIcon name="receipt" :size="15" />
-          <span>Rapport Z (Clôture)</span>
-        </button>
-
-        <button type="button" class="cv-btn cv-btn--ghost" :disabled="loading" @click="cashStore.refreshAll()">
-          <CashIcon name="refresh" :size="15" />
-          <span>Actualiser</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- 1. KPIs -->
-    <section class="cv-kpis">
-      <div class="cv-kpi cv-kpi--purple">
-        <div class="cv-kpi-top">
-          <span>Chiffre d'affaires du jour</span>
-          <span class="cv-kpi-ico"><CashIcon name="card" :size="16" /></span>
-        </div>
-        <strong>{{ formatMoney(summary.revenue_today) }}</strong>
-        <small>{{ summary.payments_count ?? 0 }} règlement(s) aujourd'hui</small>
-      </div>
-
-      <div class="cv-kpi cv-kpi--green">
-        <div class="cv-kpi-top">
-          <span>Encaissé &amp; enregistré</span>
-          <span class="cv-kpi-ico"><CashIcon name="cash" :size="16" /></span>
-        </div>
-        <strong>{{ formatMoney(summary.collected_today) }}</strong>
-        <small>Espèces &amp; Mobile Money vérifiés</small>
-      </div>
-
-      <div class="cv-kpi cv-kpi--amber">
-        <div class="cv-kpi-top">
-          <span>En attente d'encaissement</span>
-          <span class="cv-kpi-ico"><CashIcon name="clock" :size="16" /></span>
-        </div>
-        <strong>{{ formatMoney(summary.pending_amount) }}</strong>
-        <small>{{ pendingRequests.length }} demande(s) active(s)</small>
-      </div>
-    </section>
-
-    <!-- [COMMENTÉ TEMPORAIREMENT] Section Fond de Caisse & Tiroirs Physiques
-    <section class="cv-panel">
-      <div class="cv-panel-head">
-        <div class="cv-panel-title">
-          <span class="cv-sec-ico" :class="activeSession ? 'is-ok' : 'is-lock'">
-            <CashIcon :name="activeSession ? 'cash' : 'lock'" :size="18" />
-          </span>
-          <div>
-            <div class="cv-inline-badges">
-              <h2>Fond de Caisse &amp; Tiroirs Physiques</h2>
-              <span class="cv-pill" :class="activeSession ? 'is-ok' : 'is-danger'">
-                {{ activeSession ? 'Session ouverte' : 'Aucune session ouverte' }}
-              </span>
-            </div>
-            <p>Gestion des sessions et tiroirs physiques (à réactiver prochainement).</p>
-          </div>
-        </div>
-        <button type="button" class="cv-btn cv-btn--ghost" @click="openSessionModal">
-          Gérer le Fond de caisse
-        </button>
-      </div>
-    </section>
-    -->
+    <CashDrawerSection :summary="drawer" :registers="registerCards" :manage-disabled="true" />
 
     <!-- 2. Demandes d'encaissement en temps réel -->
     <section class="cv-panel">
@@ -390,12 +305,19 @@ import ValidateCollectionModal from '@/components/cash/ValidateCollectionModal.v
 import MobileMoneyModal from '@/components/cash/MobileMoneyModal.vue'
 import ZReportModal from '@/components/cash/ZReportModal.vue'
 import InvoiceModal from '@/components/cash/InvoiceModal.vue'
+import CashHeader from '@/components/cash/CashHeader.vue'
+import CashKpiCards from '@/components/cash/CashKpiCards.vue'
+import CashDrawerSection from '@/components/cash/CashDrawerSection.vue'
+import { drawerSummary, kpiCards, registerCard } from '@/utils/cashDisplay'
 
 const authStore = useAuthStore()
 const cashStore = useCashStore()
 
 const {
   pendingRequests,
+  pendingQueue,
+  registers,
+  loaded,
   realtimeQueue,
   orders,
   paymentsHistory,
@@ -426,6 +348,12 @@ const selectedRequest = ref(null)
 const mobileMoneyModalOpen = ref(false)
 const zReportModalOpen = ref(false)
 const selectedInvoice = ref(null)
+
+const kpis = computed(() => kpiCards(summary.value, loaded.value))
+const drawer = computed(() =>
+  drawerSummary(registers.value, loaded.value ? (summary.value.require_open_session ?? null) : null),
+)
+const registerCards = computed(() => registers.value.map(registerCard))
 
 const formatMoney = (val) => {
   const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(val || 0))
@@ -603,12 +531,8 @@ watch(
     if (!id) return
     const reload = () => cashStore.handleRealtimeEvent()
     const channel = await subscribeRestaurant(id, {
-      'collection.request.created': reload,
-      'collection.request.validated': reload,
-      'collection.request.cancelled': reload,
-      'order.created': reload,
+      'cash.updated': reload,
       'order.status.changed': reload,
-      'payment.processed': reload,
     })
     if (channel) cashStore.refreshAll()
   },
@@ -617,42 +541,17 @@ watch(
 
 onMounted(() => {
   cashStore.refreshAll()
-  cashStore.loadPaymentNumbers()
+  cashStore.startAutoRefresh(20000)
 })
 
 onBeforeUnmount(() => {
+  cashStore.stopAutoRefresh()
   disconnectEcho()
 })
 </script>
 
 <style scoped>
 .cash-view { display: flex; flex-direction: column; gap: 18px; padding: 26px 32px; min-height: 100vh; background: var(--bg); color: var(--text); }
-.cv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.cv-title-block { display: flex; align-items: flex-start; gap: 14px; }
-.cv-icon-box { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: rgba(109, 40, 217, 0.1); color: #6d28d9; }
-.cv-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cv-head h1 { margin: 0 0 4px; font-size: 26px; }
-.cv-head h1 span { color: #6d28d9; }
-.cv-head p { margin: 0; font-size: 13px; color: var(--text-muted); }
-.cv-badge-purple { padding: 4px 12px; border-radius: 99px; background: rgba(109, 40, 217, 0.12); color: #6d28d9; font-size: 12px; font-weight: 700; }
-.cv-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-.cv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.cv-kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--border); }
-.cv-kpi--purple { border-color: rgba(109, 40, 217, 0.25); }
-.cv-kpi--green { border-color: rgba(16, 185, 129, 0.35); }
-.cv-kpi--amber { border-color: rgba(245, 158, 11, 0.35); }
-.cv-kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
-.cv-kpi--purple .cv-kpi-top { color: #5b21b6; }
-.cv-kpi--green .cv-kpi-top { color: #047857; }
-.cv-kpi--amber .cv-kpi-top { color: #b45309; }
-.cv-kpi-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
-.cv-kpi--purple .cv-kpi-ico { background: rgba(109, 40, 217, 0.1); color: #6d28d9; }
-.cv-kpi--green .cv-kpi-ico { background: rgba(16, 185, 129, 0.12); color: #059669; }
-.cv-kpi--amber .cv-kpi-ico { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-.cv-kpi strong { font-size: 26px; font-weight: 800; }
-.cv-kpi--green strong { color: #059669; }
-.cv-kpi small { font-size: 12px; color: var(--text-muted); }
 
 .cv-panel { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
 .cv-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -714,6 +613,6 @@ onBeforeUnmount(() => {
 .cv-empty { margin: 0; padding: 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
 
 @media (max-width: 1080px) {
-  .cv-kpis, .cv-req-grid, .cv-hist-grid { grid-template-columns: 1fr; }
+  .cv-req-grid, .cv-hist-grid { grid-template-columns: 1fr; }
 }
 </style>
