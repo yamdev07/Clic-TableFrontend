@@ -254,18 +254,19 @@
 
         <!-- Totaux -->
         <div class="ticket-totals">
-          <div class="tot-row">
+                  <div class="tot-row" data-test="tot-subtotal">
             <span>Sous-total</span>
             <strong>{{ formatMoney(subtotal) }}</strong>
           </div>
-          <div class="tot-row">
-            <span>TVA (18%) + Service (5%)</span>
-            <span>{{ formatMoney(tax + service) }}</span>
+          <div v-for="row in ticket.rows" :key="row.key" class="tot-row" :data-test="`tot-${row.key}`">
+            <span>{{ row.label }}</span>
+            <span>{{ formatMoney(row.amount) }}</span>
           </div>
           <div class="tot-row grand">
-            <span>Total</span>
-            <span class="grand-val">{{ formatMoney(total) }}</span>
+            <span>{{ ticket.totalLabel }}</span>
+            <span class="grand-val" data-test="tot-total">{{ formatMoney(total) }}</span>
           </div>
+          <p v-if="ticket.note" class="tot-note">{{ ticket.note }}</p>
         </div>
 
         <button
@@ -437,6 +438,8 @@ import { storeToRefs } from 'pinia'
 import api from '@/services/api'
 import { useMenuStore } from '@/stores/menu'
 import { toast } from '@/composables/useNotif'
+import { useBillingStore } from '@/stores/billing'
+import { ticketRows } from '@/utils/billing'
 
 const route = useRoute()
 const router = useRouter()
@@ -575,9 +578,10 @@ const visibleCart = computed(() => {
 const subtotal = computed(() =>
   cart.value.reduce((sum, line) => sum + Number(line.price || 0) * Number(line.quantity || 1), 0),
 )
-const tax = computed(() => Math.round(subtotal.value * 0.18))
-const service = computed(() => Math.round(subtotal.value * 0.05))
-const total = computed(() => subtotal.value + tax.value + service.value)
+// TVA et frais de service : réglages du restaurant (GET /restaurant/billing), jamais des taux écrits ici
+const billingStore = useBillingStore()
+const ticket = computed(() => ticketRows(billingStore.totalsFor(subtotal.value)))
+const total = computed(() => ticket.value.total)
 
 const modalDrinkObj = computed(() =>
   availableDrinks.value.find((d) => d.id === modalDrinkId.value) || null,
@@ -876,7 +880,7 @@ const submitOrder = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([loadTables(), loadMenu(), menuStore.loadSupplements()])
+  await Promise.all([loadTables(), loadMenu(), menuStore.loadSupplements(), billingStore.load(true)])
 })
 </script>
 <style scoped>
@@ -884,10 +888,10 @@ onMounted(async () => {
 
 .pos-page {
   min-height: 100vh;
-  background: #f5f4f8;
+  background: var(--bg);
   padding: 24px 28px;
-  font-family: 'DM Sans', sans-serif;
-  color: #18181b;
+  font-family: var(--font-sans);
+  color: var(--text);
 }
 
 .pos-topbar {
@@ -904,18 +908,18 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #71717a;
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 
 .breadcrumb em {
   font-style: normal;
-  color: #d97706;
+  color: var(--gold-text);
   font-weight: 700;
 }
 
 .breadcrumb-active {
-  color: #5b21b6;
+  color: var(--brand-text);
   font-weight: 600;
 }
 
@@ -929,7 +933,7 @@ onMounted(async () => {
   margin: 0;
   font-size: 24px;
   font-weight: 800;
-  color: #18181b;
+  color: var(--text);
 }
 
 .count-pill {
@@ -937,8 +941,8 @@ onMounted(async () => {
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 8px;
-  background: #ede9fe;
-  color: #5b21b6;
+  background: var(--brand-soft);
+  color: var(--brand-text);
 }
 
 .topbar-actions {
@@ -948,9 +952,9 @@ onMounted(async () => {
 }
 
 .ghost-btn {
-  border: 1px solid #e4e4e7;
-  background: #ffffff;
-  color: #27272a;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   border-radius: 11px;
   padding: 8px 13px;
   font-size: 12px;
@@ -962,7 +966,7 @@ onMounted(async () => {
 }
 
 .ghost-btn:hover {
-  background: #f4f4f5;
+  background: var(--surface-2);
 }
 
 .categories-bar {
@@ -979,9 +983,9 @@ onMounted(async () => {
   gap: 8px;
   padding: 9px 14px;
   border-radius: 12px;
-  border: 1px solid #e4e4e7;
-  background: #ffffff;
-  color: #27272a;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -989,9 +993,9 @@ onMounted(async () => {
 }
 
 .cat-pill.active {
-  background: #5b21b6;
-  border-color: #5b21b6;
-  color: #ffffff;
+  background: var(--brand-button);
+  border-color: var(--brand-button);
+  color: var(--sidebar-text-active);
 }
 
 .pos-grid {
@@ -1008,8 +1012,8 @@ onMounted(async () => {
 }
 
 .catalog-toolbar {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 12px 16px;
   display: flex;
@@ -1023,21 +1027,21 @@ onMounted(async () => {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  color: #18181b;
+  color: var(--text);
 }
 
 .catalog-num {
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .search-input {
   width: 260px;
   padding: 8px 12px;
   border-radius: 11px;
-  border: 1px solid #e4e4e7;
-  background: #f9fafb;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   font-size: 12px;
-  color: #18181b;
+  color: var(--text);
 }
 
 .search-input.full-width {
@@ -1052,8 +1056,8 @@ onMounted(async () => {
 }
 
 .dish-card {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
   display: flex;
@@ -1068,7 +1072,7 @@ onMounted(async () => {
 
 .dish-card:hover:not(.unavailable) {
   transform: translateY(-2px);
-  border-color: #7c3aed;
+  border-color: var(--brand-text);
 }
 
 .dish-card.unavailable {
@@ -1078,7 +1082,7 @@ onMounted(async () => {
 .dish-media {
   position: relative;
   height: 118px;
-  background: #f4f4f5;
+  background: var(--surface-2);
 }
 
 .dish-media img {
@@ -1091,8 +1095,8 @@ onMounted(async () => {
   position: absolute;
   top: 8px;
   left: 8px;
-  background: rgba(20, 11, 36, 0.72);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--sidebar-bg) 78%, transparent);
+  color: var(--sidebar-text-active);
   font-size: 10px;
   font-weight: 700;
   padding: 3px 8px;
@@ -1103,8 +1107,8 @@ onMounted(async () => {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: #e11d48;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--sidebar-text-active);
   font-size: 10px;
   font-weight: 700;
   padding: 3px 8px;
@@ -1124,13 +1128,13 @@ onMounted(async () => {
   margin: 0;
   font-size: 13px;
   font-weight: 800;
-  color: #18181b;
+  color: var(--text);
 }
 
 .dish-desc {
   margin: 4px 0 0;
   font-size: 11px;
-  color: #71717a;
+  color: var(--text-muted);
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -1142,15 +1146,15 @@ onMounted(async () => {
   margin-top: 6px;
   font-size: 10px;
   font-weight: 700;
-  color: #5b21b6;
-  background: #ede9fe;
+  color: var(--brand-text);
+  background: var(--brand-soft);
   padding: 2px 7px;
   border-radius: 6px;
 }
 
 .dish-foot {
   padding-top: 8px;
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1159,7 +1163,7 @@ onMounted(async () => {
 .dish-price {
   font-size: 12.5px;
   font-weight: 800;
-  color: #5b21b6;
+  color: var(--brand-text);
 }
 
 .dish-foot-right {
@@ -1171,8 +1175,8 @@ onMounted(async () => {
 .in-cart-badge {
   font-size: 10.5px;
   font-weight: 800;
-  background: #ede9fe;
-  color: #5b21b6;
+  background: var(--brand-soft);
+  color: var(--brand-text);
   padding: 2px 6px;
   border-radius: 999px;
 }
@@ -1181,21 +1185,22 @@ onMounted(async () => {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  border: 1px solid #ddd6fe;
-  background: #f5f3ff;
-  color: #5b21b6;
+  border: 1px solid color-mix(in srgb, var(--brand-text) 30%, var(--border));
+  background: var(--brand-soft);
+  color: var(--brand-text);
   font-weight: 800;
   cursor: pointer;
 }
 
 .plus-btn:hover:not(:disabled) {
-  background: #5b21b6;
-  color: #ffffff;
+  background: var(--brand-button);
+  border-color: var(--brand-button);
+  color: var(--sidebar-text-active);
 }
 
 .ticket-col {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 16px;
   display: flex;
@@ -1204,6 +1209,7 @@ onMounted(async () => {
   position: sticky;
   top: 20px;
 }
+.tot-note { margin: 0; font-size: 11px; color: var(--text-muted); }
 
 .service-row {
   display: grid;
@@ -1215,7 +1221,7 @@ onMounted(async () => {
   display: block;
   font-size: 10px;
   font-weight: 700;
-  color: #71717a;
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 
@@ -1225,20 +1231,20 @@ onMounted(async () => {
   box-sizing: border-box;
   padding: 7px 9px;
   border-radius: 10px;
-  border: 1px solid #e4e4e7;
-  background: #f9fafb;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   font-size: 12px;
   font-weight: 600;
-  color: #18181b;
+  color: var(--text);
 }
 
 .field-readonly {
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .guests-box {
-  background: #faf8ff;
-  border: 1px solid #ddd6fe;
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 28%, var(--border));
   border-radius: 14px;
   padding: 10px;
   display: flex;
@@ -1257,13 +1263,13 @@ onMounted(async () => {
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #5b21b6;
-  color: #ffffff;
+  background: var(--brand-button);
+  color: var(--sidebar-text-active);
 }
 
 .guests-pill.missing {
-  background: #fef3c7;
-  color: #92400e;
+  background: color-mix(in srgb, var(--gold) 20%, transparent);
+  color: var(--gold-text);
 }
 
 .guests-controls {
@@ -1282,25 +1288,27 @@ onMounted(async () => {
 .guest-num-btn {
   height: 30px;
   border-radius: 8px;
-  border: 1px solid #e4e4e7;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .guest-num-btn.active {
-  background: #5b21b6;
-  border-color: #5b21b6;
-  color: #ffffff;
+  background: var(--brand-button);
+  border-color: var(--brand-button);
+  color: var(--sidebar-text-active);
 }
 
 .guest-stepper {
   display: flex;
   align-items: center;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   overflow: hidden;
 }
 
@@ -1309,6 +1317,7 @@ onMounted(async () => {
   height: 30px;
   border: 0;
   background: transparent;
+  color: var(--text);
   cursor: pointer;
   font-weight: 700;
 }
@@ -1326,7 +1335,7 @@ onMounted(async () => {
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: #c2410c;
+  color: var(--gold-text);
   line-height: 1.35;
 }
 
@@ -1335,7 +1344,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding-top: 8px;
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid var(--border);
   font-size: 11px;
 }
 
@@ -1345,7 +1354,7 @@ onMounted(async () => {
 
 .ticket-context {
   font-weight: 700;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .ticket-list {
@@ -1359,15 +1368,15 @@ onMounted(async () => {
 .ticket-empty {
   text-align: center;
   padding: 24px 12px;
-  border: 1px dashed #e4e4e7;
+  border: 1px dashed var(--border);
   border-radius: 14px;
   font-size: 12px;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .ticket-line {
-  background: #f9fafb;
-  border: 1px solid #e4e4e7;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 9px 10px;
   display: flex;
@@ -1389,14 +1398,14 @@ onMounted(async () => {
 .ticket-line-sub {
   font-size: 11px;
   font-weight: 700;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .ticket-note-chip {
   margin-top: 4px;
   font-size: 10.5px;
-  color: #be123c;
-  background: #ffe4e6;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
   padding: 3px 7px;
   border-radius: 6px;
 }
@@ -1424,16 +1433,17 @@ onMounted(async () => {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  border: 1px solid #e4e4e7;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   cursor: pointer;
 }
 
 .qty-mini.plus {
-  background: #e11d48;
-  border-color: #e11d48;
-  color: #ffffff;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--sidebar-text-active);
 }
 
 .qty-val {
@@ -1446,7 +1456,7 @@ onMounted(async () => {
 .note-btn {
   border: 0;
   background: transparent;
-  color: #059669;
+  color: var(--success);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -1457,18 +1467,20 @@ onMounted(async () => {
   box-sizing: border-box;
   padding: 6px 8px;
   border-radius: 8px;
-  border: 1px solid #d4d4d8;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-size: 11.5px;
 }
 
 .ticket-totals {
-  border-top: 1px solid #e4e4e7;
+  border-top: 1px solid var(--border);
   padding-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 12px;
-  color: #52525b;
+  color: var(--text-muted);
 }
 
 .tot-row {
@@ -1478,15 +1490,15 @@ onMounted(async () => {
 
 .tot-row.grand {
   padding-top: 8px;
-  border-top: 1px solid #e4e4e7;
+  border-top: 1px solid var(--border);
   font-size: 14px;
   font-weight: 800;
-  color: #18181b;
+  color: var(--text);
 }
 
 .grand-val {
   font-size: 18px;
-  color: #e11d48;
+  color: var(--danger);
 }
 
 .submit-pos-btn {
@@ -1494,11 +1506,15 @@ onMounted(async () => {
   padding: 12px 14px;
   border-radius: 12px;
   border: 0;
-  background: #5b21b6;
-  color: #ffffff;
+  background: var(--brand-button);
+  color: var(--sidebar-text-active);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.submit-pos-btn:hover:not(:disabled) {
+  background: var(--brand-hover);
 }
 
 .submit-pos-btn:disabled {
@@ -1510,7 +1526,7 @@ onMounted(async () => {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 10, 26, 0.65);
+  background: color-mix(in srgb, var(--sidebar-bg) 72%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1521,7 +1537,9 @@ onMounted(async () => {
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 22px;
   display: flex;
   flex-direction: column;
@@ -1530,7 +1548,7 @@ onMounted(async () => {
 
 .modal-head {
   padding: 16px;
-  border-bottom: 1px solid #e4e4e7;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1557,20 +1575,20 @@ onMounted(async () => {
 .modal-head-info p {
   margin: 2px 0 4px;
   font-size: 11.5px;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .modal-base-price {
   font-size: 13px;
   font-weight: 800;
-  color: #e11d48;
+  color: var(--danger);
 }
 
 .modal-qty-stepper {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #f4f4f5;
+  background: var(--surface-2);
   padding: 4px;
   border-radius: 10px;
 }
@@ -1580,7 +1598,8 @@ onMounted(async () => {
   height: 26px;
   border-radius: 7px;
   border: 0;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   font-weight: 800;
   cursor: pointer;
 }
@@ -1597,7 +1616,7 @@ onMounted(async () => {
   background: transparent;
   font-size: 16px;
   cursor: pointer;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .modal-body {
@@ -1619,11 +1638,11 @@ onMounted(async () => {
   justify-content: space-between;
   font-size: 11px;
   font-weight: 800;
-  color: #52525b;
+  color: var(--text-muted);
 }
 
 .req-tag {
-  color: #e11d48;
+  color: var(--danger);
 }
 
 .spice-grid {
@@ -1635,23 +1654,24 @@ onMounted(async () => {
 .spice-btn {
   padding: 10px;
   border-radius: 12px;
-  border: 1px solid #e4e4e7;
-  background: #f9fafb;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .spice-btn.activeSpicy {
-  background: #e11d48;
-  border-color: #e11d48;
-  color: #ffffff;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--sidebar-text-active);
 }
 
 .spice-btn.activeMild {
-  background: #059669;
-  border-color: #059669;
-  color: #ffffff;
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--sidebar-text-active);
 }
 
 .option-list {
@@ -1666,16 +1686,17 @@ onMounted(async () => {
   align-items: center;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid #e4e4e7;
-  background: #f9fafb;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .option-row.selected {
-  border-color: #e11d48;
-  background: #fff1f2;
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   font-weight: 700;
 }
 
@@ -1685,8 +1706,8 @@ onMounted(async () => {
 
 .modal-foot {
   padding: 14px 16px;
-  border-top: 1px solid #e4e4e7;
-  background: #f9fafb;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1697,8 +1718,9 @@ onMounted(async () => {
 .cancel-modal-btn {
   padding: 10px 16px;
   border-radius: 12px;
-  border: 1px solid #d4d4d8;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -1718,7 +1740,7 @@ onMounted(async () => {
   display: block;
   font-size: 10px;
   font-weight: 700;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .modal-total-box strong {
@@ -1730,8 +1752,8 @@ onMounted(async () => {
   padding: 11px 16px;
   border-radius: 12px;
   border: 0;
-  background: #e11d48;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--sidebar-text-active);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -1740,16 +1762,16 @@ onMounted(async () => {
 .dish-skeleton {
   height: 200px;
   border-radius: 16px;
-  background: #e4e4e7;
+  background: var(--surface-2);
 }
 
 .empty-box {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 40px;
   text-align: center;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 @media (max-width: 960px) {

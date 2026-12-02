@@ -24,3 +24,20 @@ export function orderTotals(subtotal, billing) {
     serviceRate: Number(billing.service_charge_rate),
   }
 }
+// Lignes de totaux du ticket de prise de commande. Une ligne n'apparaît que si la taxe est activée ;
+// tant que les réglages ne sont pas chargés, le total est hors taxes et on le dit.
+export function ticketRows(totals) {
+  const rows = []
+  if (totals.taxEnabled) rows.push({ key: 'tax', label: `TVA (${totals.taxRate} %)`, amount: totals.tax })
+  if (totals.serviceEnabled) {
+    rows.push({ key: 'service', label: `Frais de service (${totals.serviceRate} %)`, amount: totals.service })
+  }
+
+  const known = totals.total !== null
+  return {
+    rows,
+    total: known ? totals.total : totals.subtotal,
+    totalLabel: known ? 'Total' : 'Total (hors taxes)',
+    note: known ? '' : 'TVA et frais de service calculés à l’envoi de la commande.',
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { orderTotals } from '@/utils/billing'
+import { orderTotals, ticketRows } from '@/utils/billing'
 import { useBillingStore } from '@/stores/billing'
 
 vi.mock('@/services/api', () => ({
@@ -39,6 +39,39 @@ describe('orderTotals', () => {
 
   it('un sous-total invalide vaut 0', () => {
     expect(orderTotals('abc', on)).toMatchObject({ subtotal: 0, total: 0 })
+  })
+})
+describe('ticketRows', () => {
+  it('montre la TVA et le service quand ils sont activés', () => {
+    expect(ticketRows(orderTotals(10000, on))).toEqual({
+      rows: [
+        { key: 'tax', label: 'TVA (18 %)', amount: 1800 },
+        { key: 'service', label: 'Frais de service (5 %)', amount: 500 },
+      ],
+      total: 12300,
+      totalLabel: 'Total',
+      note: '',
+    })
+  })
+
+  it('ne montre aucune ligne quand ils sont désactivés', () => {
+    expect(ticketRows(orderTotals(10000, off))).toEqual({ rows: [], total: 10000, totalLabel: 'Total', note: '' })
+  })
+
+  it('une seule ligne quand un seul est activé', () => {
+    const result = ticketRows(orderTotals(10000, { ...on, tax_enabled: false }))
+
+    expect(result.rows.map((row) => row.key)).toEqual(['service'])
+    expect(result.total).toBe(10500)
+  })
+
+  it('réglages non chargés : total hors taxes et explication, sans inventer de taux', () => {
+    expect(ticketRows(orderTotals(10000, null))).toEqual({
+      rows: [],
+      total: 10000,
+      totalLabel: 'Total (hors taxes)',
+      note: 'TVA et frais de service calculés à l’envoi de la commande.',
+    })
   })
 })
 
