@@ -114,6 +114,11 @@ export const cashService = {
     const res = await api.get(`/cash/sessions/${sessionId}/movements`)
     return unwrapList(res)
   },
+    // Rapport d'une session en PDF (fichier)
+  async fetchSessionReportPdf(sessionId) {
+    const res = await api.get(`/cash/sessions/${sessionId}/report.pdf`, { responseType: 'blob' })
+    return res.data
+  },
 
   async fetchSessionReport(sessionId) {
     const res = await api.get(`/cash/sessions/${sessionId}/report`)

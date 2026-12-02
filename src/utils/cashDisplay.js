@@ -368,3 +368,123 @@ export function buildValidationPayload(request, reference = '') {
   if (request?.method === 'mobile_money' || (request?.method === 'card' && ref)) payload.reference = ref
   return payload
 }
+// Phrase d'aide sous la fenêtre de validation : ce qu'il manque pour activer le bouton.
+export function validationHint(request, state = {}) {
+  const method = request?.method
+
+  if (method === 'cash') {
+    if (state.sessionBlocked) return ''
+    return validationRules(request, state).canConfirm ? '' : 'Le montant reçu doit couvrir le total à encaisser.'
+  }
+  if (method === 'card') {
+    return state.receiptConfirmed ? '' : 'Cochez la vérification du terminal pour valider.'
+  }
+  if (method === 'mobile_money') {
+    if (!state.receiptConfirmed) return 'Cochez la vérification du téléphone caisse pour valider.'
+    if (!String(state.reference ?? '').trim()) return 'Saisissez la référence de la transaction pour valider.'
+  }
+  return ''
+}
+// ── Fond de caisse : fenêtre des sessions ───────────────────────────────────────
+
+export const DENOMINATIONS = [10000, 5000, 2000, 1000, 500, 250, 100, 50, 25]
+export const OPENING_PRESETS = [0, 25000, 50000, 75000, 100000]
+export const MOVEMENT_REASONS = {
+  out: ['Dépôt en banque', 'Paiement d’un livreur', 'Achat urgent cuisine / marché', 'Remise au coffre de direction'],
+  in: ['Apport de monnaie (petites coupures)', 'Complément de fond de caisse', 'Retour d’avance fournisseur'],
+}
+
+const differenceTone = (difference) => (difference === 0 ? 'ok' : difference > 0 ? 'surplus' : 'missing')
+
+// Total des billets et pièces comptés. Les valeurs négatives, vides ou invalides valent 0.
+export function sumDenominations(counts = {}) {
+  return DENOMINATIONS.reduce(
+    (sum, value) => sum + value * Math.max(0, Math.floor(Number(counts[value]) || 0)),
+    0,
+  )
+}
+
+// Écart entre le comptage physique et le solde théorique (aperçu avant la clôture).
+export function closingPreview(expected, counted) {
+  const difference = (Number(counted) || 0) - (Number(expected) || 0)
+  const tone = differenceTone(difference)
+  const labels = {
+    ok: 'Tiroir parfaitement conforme',
+    surplus: 'Excédent détecté (oubli ou rendu)',
+    missing: 'Manquant détecté !',
+  }
+  return { difference, tone, label: labels[tone], amount: difference === 0 ? formatMoney(0) : formatSignedMoney(difference) }
+}
+
+// Ligne de la liste « Sessions archivées & en cours ».
+export function sessionListItem(session) {
+  const closed = session.status === 'closed'
+  const difference = Number(session.difference ?? 0)
+
+  return {
+    id: session.id,
+    code: session.code ?? '',
+    isOpen: !closed,
+    statusLabel: closed ? 'Clôturée' : 'Ouverte',
+    dateLabel: formatDateTime(session.opened_at),
+    amount: formatMoney(session.expected_balance),
+    differenceLabel: closed ? `Écart : ${difference === 0 ? formatMoney(0) : formatSignedMoney(difference)}` : '',
+    differenceTone: closed ? differenceTone(difference) : '',
+  }
+}
+
+// Rapport de caisse d'une session (GET /cash/sessions/{id}/report), prêt à afficher.
+export function sessionReportView(report, restaurantName = '') {
+  if (!report) return null
+  const closed = report.status === 'closed'
+  const register = report.cash_register
+  const difference = closed && report.difference != null ? Number(report.difference) : null
+
+  return {
+    code: report.code ?? '',
+    title: `Rapport de Caisse · ${report.code ?? ''}`,
+    subtitle: [restaurantName, register ? `${register.name}${register.code ? ` (${register.code})` : ''}` : '']
+      .filter(Boolean)
+      .join(' · '),
+    isClosed: closed,
+    openedBy: report.opened_by?.name ?? '',
+    openedAt: formatDateTime(report.opened_at),
+    closedBy: closed ? (report.closed_by?.name ?? '') : 'Session en cours',
+    closedAt: closed ? formatDateTime(report.closed_at) : '',
+    expected: formatMoney(report.expected_balance),
+    counted: closed && report.closing_balance != null ? formatMoney(report.closing_balance) : 'En attente',
+    difference: difference === null ? '' : `Écart : ${difference === 0 ? formatMoney(0) : formatSignedMoney(difference)}`,
+    differenceTone: difference === null ? '' : differenceTone(difference),
+    lines: [
+      { key: 'opening', label: 'Fond initial déclaré à l’ouverture', value: formatMoney(report.opening_balance), tone: '' },
+      {
+        key: 'sales',
+        label: `(+) Encaissements en espèces (${report.payments_count ?? 0} ticket(s))`,
+        value: `+${formatMoney(report.cash_collected)}`,
+        tone: 'success',
+      },
+      { key: 'in', label: '(+) Apports en espèces', value: `+${formatMoney(report.movements_in)}`, tone: 'info' },
+      { key: 'out', label: '(−) Retraits en espèces', value: `-${formatMoney(report.movements_out)}`, tone: 'danger' },
+    ],
+    total: { label: 'Solde théorique calculé', value: formatMoney(report.expected_balance) },
+    movements: (report.movements ?? []).map((m) => ({
+      id: m.id,
+      type: m.type,
+      reason: m.reason,
+      by: m.by ?? '',
+      at: formatDateTime(m.at),
+      sign: m.type === 'in' ? '+' : '-',
+      amount: formatMoney(m.amount),
+    })),
+    payments: (report.cash_payments ?? []).map((p) => ({
+      id: p.id,
+      orderNumber: `#${p.order_number}`,
+      place: placeLabel({ number: p.table_number }),
+      cashier: p.cashier ?? '',
+      at: formatDateTime(p.paid_at),
+      amount: formatMoney(p.amount),
+    })),
+    openingNote: report.opening_note ?? '',
+    closingNote: report.closing_note ?? '',
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildValidationPayload, cashSessionTarget, validationRules } from '@/utils/cashDisplay'
+import { buildValidationPayload, cashSessionTarget, validationRules,validationHint } from '@/utils/cashDisplay'
 
 const register = (id, name, open = null) => ({ id, name, open_session: open })
 const session = (code, openerId) => ({ code, opened_by: openerId ? { id: openerId, name: 'x' } : null })
@@ -115,5 +115,29 @@ describe('buildValidationPayload', () => {
     expect(buildValidationPayload({ method: 'mobile_money' }, ' TX-1 ')).toEqual({
       receipt_confirmed: true, reference: 'TX-1',
     })
+  })
+})
+describe('validationHint', () => {
+  it('dit pourquoi le bouton est grisé, étape par étape', () => {
+    const mm = { method: 'mobile_money', total_amount: 100 }
+
+    expect(validationHint(mm, {})).toBe('Cochez la vérification du téléphone caisse pour valider.')
+    expect(validationHint(mm, { receiptConfirmed: true, reference: ' ' })).toBe(
+      'Saisissez la référence de la transaction pour valider.',
+    )
+    expect(validationHint(mm, { receiptConfirmed: true, reference: 'TX-1' })).toBe('')
+  })
+
+  it('carte : seule la confirmation manque', () => {
+    expect(validationHint({ method: 'card' }, {})).toBe('Cochez la vérification du terminal pour valider.')
+    expect(validationHint({ method: 'card' }, { receiptConfirmed: true })).toBe('')
+  })
+
+  it('espèces : le montant doit couvrir le total, sans doubler le message de session', () => {
+    const cash = { method: 'cash', total_amount: 4920 }
+
+    expect(validationHint(cash, { cashGiven: 4000 })).toBe('Le montant reçu doit couvrir le total à encaisser.')
+    expect(validationHint(cash, { cashGiven: 4920 })).toBe('')
+    expect(validationHint(cash, { cashGiven: 10, sessionBlocked: true })).toBe('')
   })
 })

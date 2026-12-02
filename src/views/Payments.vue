@@ -4,15 +4,15 @@
       :pending-count="pendingQueue.length"
       :open-sessions-count="drawer.openCount"
       :loading="loading"
-      :drawer-available="false"
       @open-mobile-money="openMobileMoneyModal"
+      @open-drawer="openDrawer()"
       @open-z="openZReportModal"
       @refresh="cashStore.refreshAll()"
     />
 
     <CashKpiCards :cards="kpis" />
 
-    <CashDrawerSection :summary="drawer" :registers="registerCards" :manage-disabled="true" />
+       <CashDrawerSection :summary="drawer" :registers="registerCards" @manage="openDrawer()" @open-register="openDrawer" />
 
        <CashRequestsSection :queue="pendingQueue" :submitting="submittingValidation" @validate="openValidateModal" />
 
@@ -182,6 +182,20 @@
         </article>
       </div>
     </section>
+        <CashDrawerModal
+      :open="drawerOpen"
+      :registers="registers"
+      :sessions="registerSessions"
+      :detail="sessionDetail"
+      :initial-register-id="drawerRegisterPick"
+      :restaurant-name="authStore.restaurantName"
+      :user-name="authStore.userName"
+      :user-role-label="authStore.userRoleLabel"
+      :can-manage-registers="authStore.isAdmin || authStore.isManager"
+      :submitting="submittingSession"
+      :handlers="drawerHandlers"
+      @close="closeDrawerModal"
+    />
 
     <ValidateCollectionModal
       :request-item="selectedRequest"
@@ -233,6 +247,7 @@ import CashHeader from '@/components/cash/CashHeader.vue'
 import CashKpiCards from '@/components/cash/CashKpiCards.vue'
 import CashDrawerSection from '@/components/cash/CashDrawerSection.vue'
 import CashRequestsSection from '@/components/cash/CashRequestsSection.vue'
+import CashDrawerModal from '@/components/cash/CashDrawerModal.vue'
 import { cashSessionTarget, drawerSummary, formatMoney, kpiCards, registerCard } from '@/utils/cashDisplay'
 
 const authStore = useAuthStore()
@@ -286,6 +301,47 @@ const sessionTarget = computed(() =>
     loaded.value ? (summary.value.require_open_session ?? null) : null,
   ),
 )
+const drawerOpen = ref(false)
+const drawerRegisterPick = ref(null)
+
+const openDrawer = (registerId = null) => {
+  drawerRegisterPick.value = typeof registerId === 'string' ? registerId : null
+  drawerOpen.value = true
+}
+
+const closeDrawerModal = () => {
+  drawerOpen.value = false
+  cashStore.closeDrawer()
+}
+
+const withToast = (call, message) => async (...args) => {
+  const ok = await call(...args)
+  if (ok) toast.success(message)
+  return ok
+}
+const downloadSessionPdf = async (sessionId, code) => {
+  const blob = await cashStore.downloadSessionPdf(sessionId)
+  if (!blob) return false
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `Rapport_Caisse_${code || sessionId}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  return true
+}
+
+const drawerHandlers = {
+  selectRegister: (id) => cashStore.loadRegisterSessions(id),
+  loadDetail: (id) => cashStore.loadSessionDetail(id),
+  openSession: withToast((payload) => cashStore.openSession(payload), 'Session de caisse ouverte'),
+  addMovement: withToast((sessionId, payload) => cashStore.addMovement(sessionId, payload), 'Mouvement enregistré'),
+  closeSession: withToast((sessionId, payload) => cashStore.closeSession(sessionId, payload), 'Session clôturée'),
+  createRegister: withToast((payload) => cashStore.createRegister(payload), 'Caisse créée'),
+  downloadPdf: downloadSessionPdf,
+}
 const formatOperator = (op) => OPERATOR_LABELS[op] || op || 'Mobile Money'
 
 const formatShortDate = (iso) => {

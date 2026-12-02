@@ -130,3 +130,14 @@ describe('ValidateCollectionModal', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
+  it('affiche pourquoi la confirmation est grisée', async () => {
+    const wrapper = mountModal(mmRequest)
+
+    expect(wrapper.find('[data-test="hint"]').text()).toContain('Cochez la vérification')
+
+    await wrapper.find('[data-test="receipt-check"]').setValue(true)
+    expect(wrapper.find('[data-test="hint"]').text()).toContain('Saisissez la référence')
+
+    await wrapper.find('[data-test="reference"]').setValue('TX-1')
+    expect(wrapper.find('[data-test="hint"]').exists()).toBe(false)
+  })

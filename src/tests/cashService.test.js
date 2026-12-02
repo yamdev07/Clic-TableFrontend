@@ -87,4 +87,13 @@ describe('cashService', () => {
     expect(api.get).toHaveBeenCalledWith('/stats/z-report/closed/z1')
     expect(report.code).toBe('Z-20261130-0001')
   })
+    it('fetchSessionReportPdf télécharge le PDF du rapport', async () => {
+    const blob = new Blob(['%PDF'])
+    api.get.mockResolvedValueOnce({ data: blob })
+
+    const result = await cashService.fetchSessionReportPdf('s1')
+
+    expect(api.get).toHaveBeenCalledWith('/cash/sessions/s1/report.pdf', { responseType: 'blob' })
+    expect(result).toBe(blob)
+  })
 })

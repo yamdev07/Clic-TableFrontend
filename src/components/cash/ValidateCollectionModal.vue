@@ -153,6 +153,7 @@
               <strong data-test="change">{{ formatMoney(rules.changeAmount) }}</strong>
             </div>
           </div>
+                 <p v-if="hint" class="vc-hint" data-test="hint">{{ hint }}</p>
         </div>
 
         <footer class="vc-foot">
@@ -176,6 +177,7 @@ import {
   operatorLabel,
   placeLabel,
   validationRules,
+  validationHint,
 } from '@/utils/cashDisplay'
 
 const props = defineProps({
@@ -233,6 +235,14 @@ const rules = computed(() =>
 const canConfirm = computed(
   () => rules.value.canConfirm && !(method.value === 'cash' && props.sessionTarget.blocked),
 )
+const hint = computed(() =>
+  validationHint(props.requestItem, {
+    receiptConfirmed: receiptConfirmed.value,
+    reference: reference.value,
+    cashGiven: cashGiven.value,
+    sessionBlocked: props.sessionTarget.blocked,
+  }),
+)
 
 const confirm = () => {
   if (!canConfirm.value || props.submitting || !props.requestItem) return
@@ -268,6 +278,7 @@ const confirm = () => {
 .vc-mini-label { display: block; font-size: 10.5px; font-weight: 700; color: var(--gold-text); }
 .vc-op-name { font-size: 16px; }
 .vc-right { text-align: right; }
+.vc-hint { margin: 0; font-size: 12px; font-weight: 600; color: var(--gold-text); }
 .vc-reg-pill { padding: 3px 10px; border-radius: 99px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); color: var(--success); font-size: 11.5px; font-weight: 700; }
 .vc-alert { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); font-size: 12.5px; font-weight: 600; }
 .vc-info { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); color: var(--gold-text); font-size: 12.5px; }

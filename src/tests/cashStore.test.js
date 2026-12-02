@@ -263,4 +263,90 @@ describe('cash store', () => {
     await vi.advanceTimersByTimeAsync(60000)
     expect(callsTo('/cash/summary')).toHaveLength(2)
   })
+  it('une demande validée disparaît tout de suite, sans attendre le rechargement', async () => {
+    const store = useCashStore()
+    store.pendingRequests = [
+      { id: 'r1', orders: [] },
+      { id: 'r2', orders: [] },
+    ]
+    const never = deferred()
+    api.get.mockImplementation(() => never.promise)
+    api.post.mockResolvedValueOnce({ data: {} })
+
+    expect(await store.validateCollectionRequest('r1', { receipt_confirmed: true })).toBe(true)
+
+    expect(store.pendingRequests.map((r) => r.id)).toEqual(['r2'])
+  })
+
+   it('une demande dont la validation est refusée reste affichée', async () => {
+    mockGet({ requests: [{ id: 'r1', orders: [] }] })
+    const store = useCashStore()
+    store.pendingRequests = [{ id: 'r1', orders: [] }]
+    api.post.mockRejectedValueOnce(new Error('422'))
+
+    expect(await store.validateCollectionRequest('r1', { receipt_confirmed: true })).toBe(false)
+
+    expect(store.pendingRequests.map((r) => r.id)).toEqual(['r1'])
+  })
+    it('ouvrir une session envoie le fond, un seul à la fois, puis recharge les caisses', async () => {
+    mockGet()
+    const store = useCashStore()
+    const pending = deferred()
+    api.post.mockReturnValueOnce(pending.promise)
+    const payload = { cash_register_id: 'c1', opening_balance: 50000, opening_note: null }
+
+    const first = store.openSession(payload)
+    expect(await store.openSession(payload)).toBe(false)
+    expect(api.post).toHaveBeenCalledTimes(1)
+
+    pending.resolve({ data: {} })
+    expect(await first).toBe(true)
+    expect(api.post).toHaveBeenCalledWith('/cash/sessions/open', payload)
+    expect(callsTo('/cash/registers').length).toBeGreaterThan(0)
+    expect(store.submittingSession).toBe(false)
+  })
+
+  it('un mouvement refusé renvoie false et libère le bouton', async () => {
+    mockGet()
+    const store = useCashStore()
+    api.post.mockRejectedValueOnce(new Error('422'))
+
+    expect(await store.addMovement('s1', { type: 'out', amount: 999999, reason: 'Test' })).toBe(false)
+    expect(store.submittingSession).toBe(false)
+  })
+
+  it('la fenêtre du fond de caisse recharge la liste et le détail affichés', async () => {
+    const store = useCashStore()
+    api.get.mockImplementation((url) => {
+      if (url === '/cash/registers/c1/sessions') return Promise.resolve({ data: { data: [{ id: 's1' }] } })
+      if (url === '/cash/sessions/s1/report') return Promise.resolve({ data: { session_id: 's1', code: 'SC-1' } })
+      return Promise.resolve({ data: [] })
+    })
+
+    await store.loadRegisterSessions('c1')
+    await store.loadSessionDetail('s1')
+    expect(store.registerSessions).toEqual([{ id: 's1' }])
+    expect(store.sessionDetail.code).toBe('SC-1')
+
+    api.get.mockClear()
+    await store.reloadDrawer()
+    expect(api.get).toHaveBeenCalledTimes(2)
+
+    store.closeDrawer()
+    api.get.mockClear()
+    await store.reloadDrawer()
+    expect(api.get).not.toHaveBeenCalled()
+    expect(store.sessionDetail).toBeNull()
+  })
+    it('le PDF du rapport est récupéré, ou null si le téléchargement échoue', async () => {
+    const store = useCashStore()
+    const blob = new Blob(['%PDF'])
+    api.get.mockResolvedValueOnce({ data: blob })
+
+    expect(await store.downloadSessionPdf('s1')).toBe(blob)
+
+    api.get.mockRejectedValueOnce(new Error('500'))
+    expect(await store.downloadSessionPdf('s1')).toBeNull()
+  })
+
 })

@@ -23,9 +23,10 @@ export const useCashStore = defineStore('cash', {
       payments_count: 0,
     },
     registers: [],
-    activeSession: null,
-    sessionMovements: [],
-    sessionReport: null,
+      registerSessions: [],
+    sessionDetail: null,
+    drawerRegisterId: null,
+    detailSessionId: null,
     paymentNumbers: [],
     zReport: null,
     closedZReports: [],
@@ -142,91 +143,92 @@ export const useCashStore = defineStore('cash', {
         return false
       }
     },
-
-    async loadRegistersAndSession() {
+        // ── Fond de caisse (fenêtre des sessions) ──
+    async loadRegisterSessions(registerId) {
+      this.drawerRegisterId = registerId
       try {
-        this.registers = await cashService.fetchCashRegisters()
-        const openReg = this.registers.find((r) => r.open_session || r.active_session)
-        const session = openReg?.open_session || openReg?.active_session || null
-        this.activeSession = session
-        if (session?.id) {
-          const [movements, report] = await Promise.all([
-            cashService.fetchSessionMovements(session.id),
-            cashService.fetchSessionReport(session.id),
-          ])
-          this.sessionMovements = movements
-          this.sessionReport = report
-        } else {
-          this.sessionMovements = []
-          this.sessionReport = null
-        }
+        this.registerSessions = await cashService.fetchRegisterSessions(registerId)
         return true
       } catch {
+        this.registerSessions = []
         return false
       }
     },
 
-       async createRegister(payload) {
-      if (this.submittingSession) return false
-      this.submittingSession = true
-      let ok
-      try {
-        await cashService.createCashRegister(payload)
-        ok = true
-      } catch {
-        ok = false
-      } finally {
-        this.submittingSession = false
+    async loadSessionDetail(sessionId) {
+      this.detailSessionId = sessionId
+      if (!sessionId) {
+        this.sessionDetail = null
+        return true
       }
-      await this.loadRegistersAndSession()
-      return ok
+      try {
+        this.sessionDetail = await cashService.fetchSessionReport(sessionId)
+        return true
+      } catch {
+        this.sessionDetail = null
+        return false
+      }
     },
-    async openSession(payload) {
+
+    // Recharge la liste et le détail affichés dans la fenêtre
+    async reloadDrawer() {
+      await Promise.all([
+        this.drawerRegisterId ? this.loadRegisterSessions(this.drawerRegisterId) : null,
+        this.detailSessionId ? this.loadSessionDetail(this.detailSessionId) : null,
+      ])
+    },
+
+    closeDrawer() {
+      this.drawerRegisterId = null
+      this.detailSessionId = null
+      this.registerSessions = []
+      this.sessionDetail = null
+    },
+        // Fichier PDF du rapport d'une session (null si le téléchargement échoue)
+    async downloadSessionPdf(sessionId) {
+      try {
+        return await cashService.fetchSessionReportPdf(sessionId)
+      } catch {
+        return null
+      }
+    },
+
+    // Écriture sur les caisses : un seul envoi à la fois, rechargement en arrière-plan
+    async submitSessionAction(call, extraReloads = []) {
       if (this.submittingSession) return false
       this.submittingSession = true
       let ok
       try {
-        await cashService.openCashSession(payload)
+        await call()
         ok = true
       } catch {
         ok = false
       } finally {
         this.submittingSession = false
       }
-      await Promise.all([this.loadRegistersAndSession(), this.loadSummary()])
+      void Promise.all([
+        this.loadRegisters(),
+        this.loadSummary(),
+        this.reloadDrawer(),
+        ...extraReloads.map((reload) => reload()),
+      ])
       return ok
     },
 
-    async closeSession(sessionId, payload) {
-      if (this.submittingSession) return false
-      this.submittingSession = true
-      let ok
-      try {
-        await cashService.closeCashSession(sessionId, payload)
-        ok = true
-      } catch {
-        ok = false
-      } finally {
-        this.submittingSession = false
-      }
-      await Promise.all([this.loadRegistersAndSession(), this.loadSummary(), this.loadZReport()])
-      return ok
+    createRegister(payload) {
+      return this.submitSessionAction(() => cashService.createCashRegister(payload))
     },
 
-    async addMovement(sessionId, payload) {
-      if (this.submittingSession) return false
-      this.submittingSession = true
-      let ok
-      try {
-        await cashService.addCashMovement(sessionId, payload)
-        ok = true
-      } catch {
-        ok = false
-      } finally {
-        this.submittingSession = false
-      }
-      await this.loadRegistersAndSession()
-      return ok
+    openSession(payload) {
+      return this.submitSessionAction(() => cashService.openCashSession(payload))
+    },
+
+    closeSession(sessionId, payload) {
+      return this.submitSessionAction(() => cashService.closeCashSession(sessionId, payload), [() => this.loadZReport()])
+    },
+
+    addMovement(sessionId, payload) {
+      return this.submitSessionAction(() => cashService.addCashMovement(sessionId, payload))
     },
 
     async loadPaymentNumbers() {
@@ -317,6 +319,7 @@ export const useCashStore = defineStore('cash', {
           this.loadPaymentsHistory(),
           this.loadRegisters(),
           this.loadPaymentNumbers(),
+          this.reloadDrawer(),
         ])
         if (retry && this.eventCount !== eventsBefore) {
           return await this.refreshAll(false)
@@ -362,7 +365,9 @@ export const useCashStore = defineStore('cash', {
       } finally {
         this.submittingValidation = false
       }
-      await this.refreshAll()
+          // La demande validée disparaît tout de suite ; le rechargement se fait en arrière-plan
+      if (ok) this.pendingRequests = this.pendingRequests.filter((request) => request.id !== requestId)
+      void this.refreshAll()
       return ok
     },
 
@@ -378,7 +383,7 @@ export const useCashStore = defineStore('cash', {
       } finally {
         this.submittingPayment = false
       }
-      await this.refreshAll()
+        void this.refreshAll()
       return ok
     },
   },
