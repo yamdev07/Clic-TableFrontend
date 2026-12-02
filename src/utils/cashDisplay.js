@@ -488,3 +488,136 @@ export function sessionReportView(report, restaurantName = '') {
     closingNote: report.closing_note ?? '',
   }
 }
+// ── Encaissement direct d'une commande servie (sans demande du serveur) ─────────
+
+export const DIRECT_METHOD_CHOICES = [
+  { key: 'cash', label: 'Espèces', hint: 'Billets & pièces' },
+  { key: 'card', label: 'Carte bancaire', hint: 'Terminal TPE' },
+  { key: 'mobile_money', label: 'Mobile Money', hint: 'MTN, Moov, Celtiis' },
+]
+
+export const OPERATOR_CHOICES = [
+  { key: 'mtn_momo', label: 'MTN MoMo' },
+  { key: 'moov_money', label: 'Moov Money' },
+  { key: 'celtiis_cash', label: 'Celtiis Cash' },
+]
+
+export function directPaymentRules(dueAmount, state = {}) {
+  const { method = 'cash', operator = null, reference = '', receiptConfirmed = false, cashGiven = 0 } = state
+  const due = Number(dueAmount) || 0
+  const given = Number(cashGiven) || 0
+  const ref = String(reference ?? '').trim()
+
+  let canConfirm = false
+  if (due > 0) {
+    if (method === 'cash') canConfirm = given >= due
+    else if (method === 'card') canConfirm = Boolean(receiptConfirmed)
+    else if (method === 'mobile_money') canConfirm = Boolean(operator) && Boolean(receiptConfirmed) && ref.length > 0
+  }
+
+  return {
+    canConfirm,
+    changeAmount: method === 'cash' && given > due ? given - due : 0,
+    referenceRequired: method === 'mobile_money',
+    referenceOptional: method === 'card',
+    needsReceiptCheck: method === 'card' || method === 'mobile_money',
+  }
+}
+
+// Phrase d'aide : ce qu'il manque pour activer le bouton « Confirmer ».
+export function directPaymentHint(dueAmount, state = {}) {
+  const { method = 'cash' } = state
+
+  if (method === 'cash') {
+    if (state.sessionBlocked) return ''
+    return directPaymentRules(dueAmount, state).canConfirm ? '' : 'Le montant reçu doit couvrir le total à encaisser.'
+  }
+  if (method === 'card') {
+    return state.receiptConfirmed ? '' : 'Cochez la vérification du terminal pour valider.'
+  }
+  if (method === 'mobile_money') {
+    if (!state.operator) return 'Choisissez l’opérateur Mobile Money.'
+    if (!state.receiptConfirmed) return 'Cochez la vérification du téléphone caisse pour valider.'
+    if (!String(state.reference ?? '').trim()) return 'Saisissez la référence de la transaction pour valider.'
+  }
+  return ''
+}
+
+// Corps de POST /orders/{id}/payments. Le montant est le reste à payer (pas de paiement partiel).
+export function buildDirectPayload(dueAmount, state = {}) {
+  const { method = 'cash', operator = null, reference = '', cashGiven = 0 } = state
+  const ref = String(reference ?? '').trim()
+  const payload = { amount: Number(dueAmount), method, receipt_confirmed: true }
+
+  if (method === 'mobile_money') {
+    payload.operator = operator
+    payload.reference = ref
+  } else if (method === 'card' && ref) {
+    payload.reference = ref
+  } else if (method === 'cash' && Number(cashGiven) > 0) {
+    payload.cash_given = Number(cashGiven)
+  }
+  return payload
+}
+
+// ── Facture (réponse de GET /orders/{id}/receipt) ───────────────────────────────
+
+// Facture prête à afficher. Tout vient du backend : numéro, identité fiscale, totaux.
+export function receiptView(receipt) {
+  if (!receipt) return null
+
+  const order = receipt.order ?? {}
+  const restaurant = receipt.restaurant ?? {}
+  const totals = receipt.totals ?? {}
+  const preview = Boolean(receipt.preview)
+  const tax = Number(totals.tax ?? 0)
+  const service = Number(totals.service_charge ?? 0)
+
+  return {
+    preview,
+    title: preview ? 'Aperçu Facture Provisoire' : 'Facture Définitive Client',
+    banner: preview ? 'APERÇU PROVISOIRE' : 'FACTURE CERTIFIÉE & FIGÉE',
+    bannerNote: preview ? 'Commande non payée · Numéro officiel attribué après encaissement' : '',
+    number: preview ? '' : (receipt.receipt_number ?? ''),
+    restaurant: {
+      name: restaurant.name ?? '',
+      address: restaurant.address ?? '',
+      phone: restaurant.phone ?? '',
+      ifu: restaurant.ifu ?? '',
+      rccm: restaurant.rccm ?? '',
+    },
+    orderNumber: order.order_number ? `#${order.order_number}` : '',
+    typeLabel: order.type === 'takeaway' ? 'À EMPORTER' : 'SUR PLACE',
+    placeLabel: placeLabel(order.table),
+    guests: order.guest_count != null ? `${order.guest_count} pers.` : '',
+    issuedAt: formatDateTime(receipt.issued_at),
+    waiter: order.waiter?.name ?? '',
+    items: (receipt.items ?? []).map((item) => ({
+      label: `${item.quantity}x ${item.name}`,
+      total: formatMoney(item.line_total),
+      options: (item.options ?? []).map((option) => ({
+        name: option.name,
+        price: Number(option.price_delta) > 0 ? `+${formatMoney(option.price_delta)}` : 'Inclus',
+      })),
+    })),
+    totalRows: [
+      { key: 'subtotal', label: 'Sous-total HT', value: formatMoney(totals.subtotal) },
+      { key: 'tax', label: tax > 0 ? 'TVA (18 %)' : 'TVA (non appliquée)', value: formatMoney(tax) },
+      {
+        key: 'service',
+        label: service > 0 ? 'Frais de service (5 %)' : 'Frais de service (non appliqués)',
+        value: formatMoney(service),
+      },
+    ],
+    total: formatMoney(totals.total),
+    paidAmount: preview ? '' : formatMoney(totals.paid_amount),
+    payments: (receipt.payments ?? []).map((payment) => ({
+      method: methodLabel(payment.method, payment.operator),
+      reference: payment.reference ?? '',
+      cashier: payment.cashier?.name ?? '',
+      time: formatClock(payment.paid_at),
+      amount: formatMoney(payment.amount),
+    })),
+    status: preview ? 'EN ATTENTE DU RÈGLEMENT EN CAISSE' : 'PAYÉ INTÉGRALEMENT · QUITTANCE VALIDÉE',
+  }
+}

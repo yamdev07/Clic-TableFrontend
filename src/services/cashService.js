@@ -78,6 +78,14 @@ export const cashService = {
     })
     return res.data
   },
+    // Facture en PDF (format a4 ou ticket)
+  async fetchReceiptPdf(orderId, { preview = false, format = 'a4' } = {}) {
+    const res = await api.get(`/orders/${orderId}/receipt.pdf`, {
+      params: { ...(preview ? { preview: 1 } : {}), format, download: 1 },
+      responseType: 'blob',
+    })
+    return res.data
+  },
   // Caisses & Sessions physiques
   async fetchCashRegisters() {
     const res = await api.get('/cash/registers')

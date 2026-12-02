@@ -348,5 +348,25 @@ describe('cash store', () => {
     api.get.mockRejectedValueOnce(new Error('500'))
     expect(await store.downloadSessionPdf('s1')).toBeNull()
   })
+  it('la facture est lue en aperçu pour une commande non payée, et null si la lecture échoue', async () => {
+    const store = useCashStore()
+    api.get.mockResolvedValueOnce({ data: { preview: true } })
 
+    expect(await store.loadReceipt('o1', { preview: true })).toEqual({ preview: true })
+    expect(api.get).toHaveBeenCalledWith('/orders/o1/receipt', { params: { preview: 1 } })
+
+    api.get.mockRejectedValueOnce(new Error('422'))
+    expect(await store.loadReceipt('o1')).toBeNull()
+  })
+
+  it('le PDF de la facture est récupéré, ou null si le téléchargement échoue', async () => {
+    const store = useCashStore()
+    const blob = new Blob(['%PDF'])
+    api.get.mockResolvedValueOnce({ data: blob })
+
+    expect(await store.downloadReceiptPdf('o1', { format: 'ticket' })).toBe(blob)
+
+    api.get.mockRejectedValueOnce(new Error('500'))
+    expect(await store.downloadReceiptPdf('o1')).toBeNull()
+  })
 })

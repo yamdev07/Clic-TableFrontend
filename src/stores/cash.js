@@ -192,6 +192,23 @@ export const useCashStore = defineStore('cash', {
         return null
       }
     },
+        // Facture d'une commande (aperçu provisoire si elle n'est pas payée) ; null en cas d'échec
+    async loadReceipt(orderId, { preview = false } = {}) {
+      try {
+        return await cashService.fetchReceipt(orderId, { preview })
+      } catch {
+        return null
+      }
+    },
+
+    // Fichier PDF de la facture ; null en cas d'échec
+    async downloadReceiptPdf(orderId, options = {}) {
+      try {
+        return await cashService.fetchReceiptPdf(orderId, options)
+      } catch {
+        return null
+      }
+    },
 
     // Écriture sur les caisses : un seul envoi à la fois, rechargement en arrière-plan
     async submitSessionAction(call, extraReloads = []) {

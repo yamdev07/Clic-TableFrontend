@@ -96,4 +96,25 @@ describe('cashService', () => {
     expect(api.get).toHaveBeenCalledWith('/cash/sessions/s1/report.pdf', { responseType: 'blob' })
     expect(result).toBe(blob)
   })
+    it('fetchReceiptPdf demande le PDF de la facture dans le bon format', async () => {
+    const blob = new Blob(['%PDF'])
+    api.get.mockResolvedValueOnce({ data: blob })
+
+    expect(await cashService.fetchReceiptPdf('o1', { preview: true, format: 'ticket' })).toBe(blob)
+    expect(api.get).toHaveBeenCalledWith('/orders/o1/receipt.pdf', {
+      params: { preview: 1, format: 'ticket', download: 1 },
+      responseType: 'blob',
+    })
+  })
+
+  it('fetchReceiptPdf : facture définitive en A4 par défaut', async () => {
+    api.get.mockResolvedValueOnce({ data: new Blob(['%PDF']) })
+
+    await cashService.fetchReceiptPdf('o1')
+
+    expect(api.get).toHaveBeenCalledWith('/orders/o1/receipt.pdf', {
+      params: { format: 'a4', download: 1 },
+      responseType: 'blob',
+    })
+  })
 })
