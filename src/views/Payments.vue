@@ -58,14 +58,12 @@
       @confirm="handleDirectPayment"
     />
 
-    <MobileMoneyModal
+        <MobileMoneyModal
       :open="mobileMoneyModalOpen"
       :numbers="paymentNumbers"
       :submitting="submittingSession"
+      :handlers="numberHandlers"
       @close="mobileMoneyModalOpen = false"
-      @create="handleCreatePaymentNumber"
-      @toggle="handleTogglePaymentNumber"
-      @delete="handleDeletePaymentNumber"
     />
 
     <ZReportModal
@@ -273,20 +271,10 @@ const openMobileMoneyModal = async () => {
   await cashStore.loadPaymentNumbers()
   mobileMoneyModalOpen.value = true
 }
-
-const handleCreatePaymentNumber = async (payload) => {
-  const ok = await cashStore.createPaymentNumber(payload)
-  if (ok) toast.success('Numéro Mobile Money ajouté')
-}
-
-const handleTogglePaymentNumber = async (item) => {
-  const ok = await cashStore.togglePaymentNumber(item)
-  if (ok) toast.success('Statut du numéro mis à jour')
-}
-
-const handleDeletePaymentNumber = async (id) => {
-  const ok = await cashStore.deletePaymentNumber(id)
-  if (ok) toast.success('Numéro supprimé')
+const numberHandlers = {
+  create: withToast((payload) => cashStore.createPaymentNumber(payload), 'Numéro Mobile Money ajouté'),
+  toggle: withToast((item) => cashStore.togglePaymentNumber(item), 'Statut du numéro mis à jour'),
+  remove: withToast((id) => cashStore.deletePaymentNumber(id), 'Numéro supprimé'),
 }
 
 const openZReportModal = async () => {
