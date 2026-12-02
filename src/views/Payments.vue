@@ -257,6 +257,8 @@ const {
   pendingRequests,
   pendingQueue,
   registers,
+   registerSessions,
+  sessionDetail,
   loaded,
   orders,
   paymentsHistory,
