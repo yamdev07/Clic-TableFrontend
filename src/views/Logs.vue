@@ -1,437 +1,263 @@
 <template>
-  <div class="logs-layout">
-    <div class="topbar">
+  <div class="lg-view">
+    <header class="lg-head">
       <div>
-        <h1 class="page-title">Journal d'activité</h1>
-        <p class="page-sub">Historique de toutes les actions sur l'application</p>
+        <div class="lg-title">
+          <h1>Journal d’activité</h1>
+          <span v-if="counts" class="lg-badge" data-test="archive-badge">Registre figé · {{ totalText }}</span>
+        </div>
+        <p class="lg-sub">
+          Historique exhaustif depuis la création du restaurant (commandes, paiements, menu, paramètres fiscaux, tables,
+          utilisateurs) : pas de temps réel, dédié à l’audit.
+        </p>
       </div>
-      <button class="btn-ghost" @click="loadLogs">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-          <path d="M1 4v6h6M23 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        Actualiser
+      <button type="button" class="lg-btn" :disabled="loading" data-test="refresh" @click="load(pagination.current_page)">
+        {{ loading ? 'Actualisation…' : 'Actualiser l’archive' }}
       </button>
-    </div>
+    </header>
 
-    <!-- Filtres -->
-    <div class="filters-bar">
-      <div class="filter-group">
-        <label>Catégorie</label>
-        <select v-model="filters.entity_type" @change="loadLogs">
-          <option value="">Toutes</option>
-          <option value="user">Utilisateurs</option>
-          <option value="order">Commandes</option>
-          <option value="payment">Paiements</option>
-          <option value="table">Tables</option>
-          <option value="menu_item">Menu</option>
-        </select>
+    <section class="lg-card lg-filters-card">
+      <div class="lg-tabs" role="tablist">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          :class="{ active: filters.scope === tab.key }"
+          :data-test="`scope-${tab.key}`"
+          @click="setScope(tab.key)"
+        >
+          {{ tab.label }}<template v-if="tab.count !== null"> ({{ tab.count }})</template>
+        </button>
       </div>
-      <div class="filter-group">
-        <label>Date début</label>
-        <input type="date" v-model="filters.date_from" @change="loadLogs" />
+
+      <div class="lg-filters">
+        <div class="lg-field">
+          <label for="lg-category">Catégorie</label>
+          <select id="lg-category" v-model="filters.category" data-test="category" @change="load(1)">
+            <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </div>
+        <div class="lg-field">
+          <label for="lg-search">Rechercher dans le registre</label>
+          <input
+            id="lg-search"
+            v-model="filters.search"
+            type="search"
+            placeholder="Plat, utilisateur, ticket, action…"
+            data-test="search"
+            @input="onSearchInput"
+          />
+        </div>
+        <div class="lg-field">
+          <label for="lg-from">Période (optionnel)</label>
+          <div class="lg-dates">
+            <input id="lg-from" v-model="filters.date_from" type="date" data-test="date-from" @change="load(1)" />
+            <span>à</span>
+            <input v-model="filters.date_to" type="date" aria-label="Date de fin" data-test="date-to" @change="load(1)" />
+          </div>
+        </div>
       </div>
-      <div class="filter-group">
-        <label>Date fin</label>
-        <input type="date" v-model="filters.date_to" @change="loadLogs" />
-      </div>
-      <button v-if="hasActiveFilters" class="btn-clear" @click="clearFilters">
+
+      <button v-if="filtersActive" type="button" class="lg-clear" data-test="clear" @click="clearFilters">
         Effacer les filtres
       </button>
+    </section>
+
+    <div class="lg-cards">
+      <button
+        v-for="card in cards"
+        :key="card.key"
+        type="button"
+        class="lg-cat"
+        :class="[`tone-${card.tone}`, { active: filters.category === card.key }]"
+        :data-test="`card-${card.key}`"
+        @click="pickCategory(card.key)"
+      >
+        <span class="lg-cat-ico">{{ card.icon }}</span>
+        <span class="lg-cat-text">
+          <strong>{{ card.count }}</strong>
+          <small>{{ card.label }}</small>
+        </span>
+      </button>
     </div>
 
-    <!-- Stats rapides -->
-    <div class="log-stats">
-      <div v-for="stat in actionStats" :key="stat.key" class="log-stat-card">
-        <span class="log-stat-icon" :class="stat.key">{{ stat.icon }}</span>
-        <div>
-          <p class="log-stat-num">{{ stat.count }}</p>
-          <p class="log-stat-label">{{ stat.label }}</p>
-        </div>
-      </div>
-    </div>
+    <section class="lg-card lg-list" :class="{ 'is-loading': loading && logs.length }">
+      <p v-if="loading && !logs.length" class="lg-state" data-test="loading">Chargement du journal…</p>
 
-    <!-- Table des logs -->
-    <div class="logs-card">
-      <div v-if="loading" class="loading-state">
-        <div class="spinner"></div>
-        Chargement des logs...
+      <div v-else-if="loadError" class="lg-state lg-state--error" data-test="error">
+        <p>Impossible de charger le journal.</p>
+        <button type="button" class="lg-btn" data-test="retry" @click="load(pagination.current_page)">Réessayer</button>
       </div>
-      <div v-else-if="logs.length === 0" class="empty-state">
-        Aucune activité enregistrée
-      </div>
-      <div v-else class="logs-list">
-        <div v-for="log in logs" :key="log.id" class="log-row">
-          <div class="log-icon" :class="getLogMeta(log.action).color">
-            {{ getLogMeta(log.action).icon }}
-          </div>
-          <div class="log-body">
-            <p class="log-description">{{ log.description || log.action }}</p>
-            <div class="log-meta">
-              <span class="log-tag" :class="'tag-' + log.entity_type">
-                {{ entityLabels[log.entity_type] || log.entity_type }}
-              </span>
-              <span class="log-user" v-if="log.user_name">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/>
-                  <path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-                {{ log.user_name }}
-              </span>
-              <span class="log-ip" v-if="log.ip_address">{{ log.ip_address }}</span>
+
+      <p v-else-if="!rows.length" class="lg-state" data-test="empty">Aucun événement enregistré pour cette sélection.</p>
+
+      <template v-else>
+        <article v-for="row in rows" :key="row.id" class="lg-row" data-test="log-row">
+          <span class="lg-ico" :class="`tone-${row.tone}`">{{ row.icon }}</span>
+          <div class="lg-body">
+            <p class="lg-text">{{ row.title }}</p>
+            <div class="lg-meta">
+              <span class="lg-tag tone-brand">{{ row.badge }}</span>
+              <span class="lg-tag" :class="row.operational ? 'tone-success' : 'tone-muted'">{{ row.scopeLabel }}</span>
+              <code class="lg-code">{{ row.action }}</code>
+              <span class="lg-who">· {{ row.user }}<template v-if="row.ip"> · IP {{ row.ip }}</template></span>
             </div>
           </div>
-          <div class="log-date">{{ formatDate(log.created_at) }}</div>
-        </div>
-      </div>
+          <time class="lg-time">{{ row.time }}</time>
+        </article>
+      </template>
 
-      <!-- Pagination -->
-      <div v-if="pagination.last_page > 1" class="pagination">
-        <button
-          class="page-btn"
-          :disabled="pagination.current_page <= 1"
-          @click="goToPage(pagination.current_page - 1)"
-        >
-          ←
-        </button>
-        <span class="page-info">
+      <div v-if="pagination.last_page > 1" class="lg-pager">
+        <button type="button" :disabled="pagination.current_page <= 1" data-test="prev" aria-label="Page précédente" @click="load(pagination.current_page - 1)">←</button>
+        <span data-test="page-info">
           Page {{ pagination.current_page }} / {{ pagination.last_page }}
-          <small>({{ pagination.total }} entrées)</small>
+          <small>({{ pagination.total }} événements)</small>
         </span>
-        <button
-          class="page-btn"
-          :disabled="pagination.current_page >= pagination.last_page"
-          @click="goToPage(pagination.current_page + 1)"
-        >
-          →
-        </button>
+        <button type="button" :disabled="pagination.current_page >= pagination.last_page" data-test="next" aria-label="Page suivante" @click="load(pagination.current_page + 1)">→</button>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from '@/services/api'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { logService } from '@/services/logService'
+import {
+  buildLogParams,
+  categoryCards,
+  categoryOptions,
+  hasActiveFilters,
+  logRow,
+  scopeTabs,
+  totalLabel,
+} from '@/utils/activityLog'
+
+// Le journal ne se recharge jamais seul : ouverture, filtre, « Actualiser l’archive » uniquement.
+const SEARCH_DELAY = 400
 
 const logs = ref([])
-const loading = ref(false)
+const counts = ref(null)
 const pagination = ref({ current_page: 1, last_page: 1, total: 0 })
+const loading = ref(false)
+const loadError = ref(false)
+const filters = reactive({ category: '', scope: 'all', search: '', date_from: '', date_to: '' })
 
-const filters = ref({
-  entity_type: '',
-  date_from: '',
-  date_to: '',
-})
+const options = categoryOptions()
+const tabs = computed(() => scopeTabs(counts.value))
+const cards = computed(() => categoryCards(counts.value))
+const rows = computed(() => logs.value.map(logRow))
+const totalText = computed(() => totalLabel(counts.value))
+const filtersActive = computed(() => hasActiveFilters(filters))
 
-const entityLabels = {
-  user:      'Utilisateur',
-  order:     'Commande',
-  payment:   'Paiement',
-  table:     'Table',
-  menu_item: 'Menu',
-  general:   'Général',
-}
+let requestId = 0
+let searchTimer = null
 
-const ACTION_META = {
-  'auth.login':               { icon: '🔑', color: 'green',  label: 'Connexion' },
-  'auth.logout':              { icon: '🚪', color: 'gray',   label: 'Déconnexion' },
-  'order.created':            { icon: '📋', color: 'blue',   label: 'Commande créée' },
-  'order.item_added':         { icon: '➕', color: 'blue',   label: 'Article ajouté' },
-  'order.item_removed':       { icon: '➖', color: 'orange', label: 'Article retiré' },
-  'order.confirmed':          { icon: '✅', color: 'green',  label: 'Commande confirmée' },
-  'order.cancelled':          { icon: '❌', color: 'red',    label: 'Commande annulée' },
-  'order.sent_to_kitchen':    { icon: '👨‍🍳', color: 'purple', label: 'Envoi cuisine' },
-  'order.status_updated':     { icon: '🔄', color: 'blue',   label: 'Statut mis à jour' },
-  'payment.processed':        { icon: '💰', color: 'green',  label: 'Paiement' },
-  'table.created':            { icon: '🪑', color: 'blue',   label: 'Table créée' },
-  'table.updated':            { icon: '✏️', color: 'orange', label: 'Table modifiée' },
-  'table.deleted':            { icon: '🗑️', color: 'red',    label: 'Table supprimée' },
-  'table.status_changed':     { icon: '🔄', color: 'blue',   label: 'Statut table' },
-  'menu.item_created':        { icon: '🍽️', color: 'blue',   label: 'Plat ajouté' },
-  'menu.item_updated':        { icon: '✏️', color: 'orange', label: 'Plat modifié' },
-  'menu.item_deleted':        { icon: '🗑️', color: 'red',    label: 'Plat supprimé' },
-  'menu.availability_changed':{ icon: '👁️', color: 'orange', label: 'Disponibilité' },
-  'user.created':             { icon: '👤', color: 'green',  label: 'Compte créé' },
-  'user.updated':             { icon: '✏️', color: 'orange', label: 'Compte modifié' },
-  'user.deactivated':         { icon: '🚫', color: 'red',    label: 'Compte désactivé' },
-}
-
-const getLogMeta = (action) => ACTION_META[action] || { icon: '📝', color: 'gray', label: action }
-
-const hasActiveFilters = computed(() =>
-  filters.value.entity_type || filters.value.date_from || filters.value.date_to
-)
-
-const actionStats = computed(() => {
-  const counts = {}
-  logs.value.forEach(l => {
-    const cat = l.action.split('.')[0]
-    counts[cat] = (counts[cat] || 0) + 1
-  })
-  return [
-    { key: 'auth',    icon: '🔑', label: 'Connexions',  count: counts.auth    || 0 },
-    { key: 'order',   icon: '📋', label: 'Commandes',   count: counts.order   || 0 },
-    { key: 'payment', icon: '💰', label: 'Paiements',   count: counts.payment || 0 },
-    { key: 'table',   icon: '🪑', label: 'Tables',      count: counts.table   || 0 },
-    { key: 'menu',    icon: '🍽️', label: 'Menu',        count: counts.menu    || 0 },
-    { key: 'user',    icon: '👤', label: 'Utilisateurs', count: counts.user   || 0 },
-  ]
-})
-
-const loadLogs = async (page = 1) => {
+// Une réponse arrivée après une requête plus récente est ignorée
+async function load(page = 1) {
+  const token = ++requestId
   loading.value = true
+  loadError.value = false
   try {
-    const params = { page, ...Object.fromEntries(
-      Object.entries(filters.value).filter(([, v]) => v !== '')
-    )}
-    const res = await api.get('/logs', { params })
-    logs.value = res.data.data
+    const body = await logService.fetchLogs(buildLogParams(filters, page))
+    if (token !== requestId) return
+    logs.value = body.data ?? []
+    counts.value = body.counts ?? null
     pagination.value = {
-      current_page: res.data.current_page,
-      last_page:    res.data.last_page,
-      total:        res.data.total,
+      current_page: body.current_page ?? 1,
+      last_page: body.last_page ?? 1,
+      total: body.total ?? 0,
     }
-  } catch (err) {
-    console.error('Erreur chargement logs', err)
+  } catch {
+    // l'erreur est déjà notifiée par l'intercepteur de services/api.js
+    if (token === requestId) loadError.value = true
   } finally {
-    loading.value = false
+    if (token === requestId) loading.value = false
   }
 }
 
-const goToPage = (page) => loadLogs(page)
+const setScope = (key) => {
+  filters.scope = key
+  load(1)
+}
+
+const pickCategory = (key) => {
+  filters.category = filters.category === key ? '' : key
+  load(1)
+}
+
+const onSearchInput = () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => load(1), SEARCH_DELAY)
+}
 
 const clearFilters = () => {
-  filters.value = { entity_type: '', date_from: '', date_to: '' }
-  loadLogs()
+  clearTimeout(searchTimer)
+  Object.assign(filters, { category: '', scope: 'all', search: '', date_from: '', date_to: '' })
+  load(1)
 }
 
-const formatDate = (date) => {
-  if (!date) return ''
-  return new Date(date).toLocaleString('fr-FR', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  })
-}
-
-onMounted(() => loadLogs())
+onMounted(() => load(1))
+onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
 <style scoped>
-
-.logs-layout {
-  min-height: 100vh;
-  background: #f4f4f6;
-  font-family: 'DM Sans', sans-serif;
-  color: #0f0f12;
-  padding: 32px 36px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-.page-title { font-size: 22px; font-weight: 600; margin: 0 0 3px; letter-spacing: -0.03em; }
-.page-sub   { font-size: 13px; color: #9b9bab; margin: 0; }
-
-.btn-ghost {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #6b6b7b;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.btn-ghost:hover { border-color: #c4b5fd; color: #7c3aed; background: #f5f3ff; }
-
-/* ── Filtres ── */
-.filters-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 12px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-.filter-group { display: flex; flex-direction: column; gap: 5px; }
-.filter-group label { font-size: 11px; font-weight: 600; color: #9b9bab; text-transform: uppercase; letter-spacing: 0.05em; }
-.filter-group select,
-.filter-group input {
-  padding: 8px 10px;
-  border: 1px solid #e4e4ec;
-  border-radius: 8px;
-  font-size: 13px;
-  outline: none;
-  background: #fafafa;
-  transition: border-color 0.15s;
-}
-.filter-group select:focus,
-.filter-group input:focus { border-color: #a78bfa; }
-.btn-clear {
-  padding: 8px 14px;
-  background: #fff5f5;
-  border: 1px solid #fca5a5;
-  border-radius: 8px;
-  color: #dc2626;
-  font-size: 12.5px;
-  cursor: pointer;
-  align-self: flex-end;
-}
-
-/* ── Stats ── */
-.log-stats {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-.log-stat-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 10px;
-  padding: 10px 16px;
-  flex: 1;
-  min-width: 120px;
-}
-.log-stat-icon { font-size: 22px; }
-.log-stat-num  { font-size: 18px; font-weight: 700; color: #0f0f12; margin: 0; line-height: 1; }
-.log-stat-label { font-size: 11px; color: #9b9bab; margin: 2px 0 0; }
-
-/* ── Logs card ── */
-.logs-card {
-  background: white;
-  border: 1px solid #e4e4ec;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 60px;
-  color: #9b9bab;
-}
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #e4e4ec;
-  border-top-color: #7c3aed;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.empty-state { text-align: center; padding: 60px; color: #c5c5d0; font-size: 14px; }
-
-.logs-list { display: flex; flex-direction: column; }
-
-.log-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 13px 20px;
-  border-bottom: 1px solid #f4f4f6;
-  transition: background 0.1s;
-}
-.log-row:last-child { border-bottom: none; }
-.log-row:hover { background: #fafafa; }
-
-.log-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  flex-shrink: 0;
-}
-.log-icon.green  { background: rgba(16,185,129,0.1); }
-.log-icon.blue   { background: rgba(59,130,246,0.1);  }
-.log-icon.red    { background: rgba(239,68,68,0.1);   }
-.log-icon.orange { background: rgba(245,158,11,0.1);  }
-.log-icon.purple { background: rgba(124,58,237,0.1);  }
-.log-icon.gray   { background: rgba(107,114,128,0.1); }
-
-.log-body { flex: 1; min-width: 0; }
-.log-description { font-size: 13.5px; color: #0f0f12; margin: 0 0 5px; }
-
-.log-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-.log-tag {
-  font-size: 10.5px;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 12px;
-}
-.tag-user      { background: rgba(124,58,237,0.1);  color: #7c3aed; }
-.tag-order     { background: rgba(59,130,246,0.1);  color: #2563eb; }
-.tag-payment   { background: rgba(16,185,129,0.1);  color: #059669; }
-.tag-table     { background: rgba(245,158,11,0.1);  color: #d97706; }
-.tag-menu_item { background: rgba(239,68,68,0.1);   color: #dc2626; }
-.tag-general   { background: rgba(107,114,128,0.1); color: #6b7280; }
-
-.log-user, .log-ip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: #9b9bab;
-}
-
-.log-date {
-  font-size: 11.5px;
-  color: #c5c5d0;
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding-top: 2px;
-}
-
-/* ── Pagination ── */
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 16px;
-  border-top: 1px solid #e4e4ec;
-}
-.page-btn {
-  width: 32px;
-  height: 32px;
-  border: 1px solid #e4e4ec;
-  background: none;
-  border-radius: 7px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.15s;
-}
-.page-btn:hover:not(:disabled) { border-color: #c4b5fd; color: #7c3aed; }
-.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-.page-info { font-size: 13px; color: #6b6b7b; }
-.page-info small { color: #9b9bab; margin-left: 6px; }
-
-@media (max-width: 768px) {
-  .logs-layout { padding: 20px 16px; }
-  .filters-bar { flex-direction: column; align-items: stretch; }
-  .log-stats { flex-direction: column; }
+.lg-view { display: flex; flex-direction: column; gap: 18px; max-width: 1240px; margin: 0 auto; padding: 28px 28px 48px; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+.lg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lg-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lg-title h1 { margin: 0; font-family: var(--font-serif); font-size: 26px; }
+.lg-badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+.lg-sub { margin: 6px 0 0; max-width: 760px; font-size: 12.5px; color: var(--text-muted); }
+.lg-btn { padding: 9px 16px; border-radius: 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.lg-btn:hover:not(:disabled) { background: var(--surface-2); }
+.lg-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.lg-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.lg-filters-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
+.lg-tabs { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.lg-tabs button { padding: 7px 14px; border-radius: 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+.lg-tabs button.active { background: var(--brand-button); border-color: var(--brand-button); color: #fff; }
+.lg-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lg-field { display: flex; flex-direction: column; gap: 6px; }
+.lg-field label { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.lg-field select, .lg-field input { padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; outline: none; }
+.lg-field select:focus, .lg-field input:focus { border-color: var(--brand-text); }
+.lg-dates { display: flex; align-items: center; gap: 8px; }
+.lg-dates input { flex: 1; min-width: 0; }
+.lg-dates span { font-size: 12px; color: var(--text-muted); }
+.lg-clear { align-self: flex-start; padding: 7px 12px; border-radius: 10px; font: inherit; font-size: 12px; cursor: pointer; color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+.lg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.lg-cat { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; font: inherit; text-align: left; cursor: pointer; color: var(--text); background: var(--surface); border: 1px solid var(--border); }
+.lg-cat:hover { background: var(--surface-2); }
+.lg-cat.active { border-color: var(--brand-text); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-text) 20%, transparent); }
+.lg-cat-ico { width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; font-size: 16px; background: var(--surface-2); }
+.lg-cat-text { display: flex; flex-direction: column; }
+.lg-cat-text strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.lg-cat-text small { font-size: 11px; color: var(--text-muted); }
+.lg-list { overflow: hidden; }
+.lg-list.is-loading { opacity: 0.65; }
+.lg-state { margin: 0; padding: 48px 16px; text-align: center; font-size: 13px; color: var(--text-muted); }
+.lg-state--error { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--danger); }
+.lg-state--error p { margin: 0; }
+.lg-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.lg-row:last-of-type { border-bottom: 0; }
+.lg-row:hover { background: var(--surface-2); }
+.lg-ico { width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; font-size: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.lg-body { flex: 1; min-width: 0; }
+.lg-text { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.lg-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lg-tag { padding: 2px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 600; background: var(--surface-2); }
+.lg-tag.tone-brand { background: var(--brand-soft); color: var(--brand-text); }
+.lg-tag.tone-success { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+.lg-tag.tone-muted { background: var(--surface-2); color: var(--text-muted); }
+.lg-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--text-muted); }
+.lg-who { font-size: 11.5px; color: var(--text-muted); }
+.lg-time { flex-shrink: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--text-muted); }
+.lg-pager { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.lg-pager button { width: 32px; height: 32px; border-radius: 8px; cursor: pointer; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.lg-pager button:disabled { opacity: 0.35; cursor: not-allowed; }
+.lg-pager small { margin-left: 6px; }
+@media (max-width: 860px) {
+  .lg-filters { grid-template-columns: 1fr; }
+  .lg-row { flex-wrap: wrap; }
+  .lg-time { width: 100%; padding-left: 50px; }
 }
 </style>
