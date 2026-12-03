@@ -15,6 +15,7 @@
     <CashDrawerSection :summary="drawer" :registers="registerCards" @manage="openDrawer()" @open-register="openDrawer" />
 
     <CashRequestsSection :queue="pendingQueue" :submitting="submittingValidation" @validate="openValidateModal" />
+        <ZReportPanel :view="zView" :pdf-busy="zPdfBusy" @open="openZReportModal" @pdf="downloadZPdf" />
 
     <CashHistorySection
       :cards="historyCards"
@@ -66,14 +67,19 @@
       @close="mobileMoneyModalOpen = false"
     />
 
-    <ZReportModal
+         <ZReportModal
       :open="zReportModalOpen"
-      :report="zReport"
-      :closed-reports="closedZReports"
-      :restaurant-name="authStore.restaurantName"
+      :view="zView"
+      :archive="archiveView"
+      :history="zHistory"
+      :cashier-name="authStore.userName"
       :submitting="submittingSession"
-      @close="zReportModalOpen = false"
+      :pdf-busy="zPdfBusy"
+      @close="closeZReportModal"
       @close-z="handleCloseZReport"
+      @pdf="downloadZPdf"
+      @select-archive="cashStore.loadZArchive($event)"
+      @clear-archive="cashStore.clearZArchive()"
     />
 
     <InvoiceModal
@@ -100,6 +106,8 @@ import ValidateCollectionModal from '@/components/cash/ValidateCollectionModal.v
 import DirectPaymentModal from '@/components/cash/DirectPaymentModal.vue'
 import MobileMoneyModal from '@/components/cash/MobileMoneyModal.vue'
 import ZReportModal from '@/components/cash/ZReportModal.vue'
+import ZReportPanel from '@/components/cash/ZReportPanel.vue'
+import { archiveToReport, historyRows, zReportView } from '@/utils/zReport'
 import InvoiceModal from '@/components/cash/InvoiceModal.vue'
 import CashHeader from '@/components/cash/CashHeader.vue'
 import CashKpiCards from '@/components/cash/CashKpiCards.vue'
@@ -124,7 +132,8 @@ const {
   loaded,
   summary,
   paymentNumbers,
-  zReport,
+   zReport,
+  zArchive,
   closedZReports,
   loading,
   submittingValidation,
@@ -277,14 +286,37 @@ const numberHandlers = {
   remove: withToast((id) => cashStore.deletePaymentNumber(id), 'Numéro supprimé'),
 }
 
+const zView = computed(() => zReportView(zReport.value))
+const archiveView = computed(() => zReportView(archiveToReport(zArchive.value)))
+const zHistory = computed(() => historyRows(closedZReports.value))
+const zPdfBusy = ref(false)
+
 const openZReportModal = async () => {
-  await cashStore.loadZReport()
   zReportModalOpen.value = true
+  await cashStore.loadZReport()
 }
 
-const handleCloseZReport = async (payload) => {
-  const ok = await cashStore.closeZReport(payload)
+const closeZReportModal = () => {
+  zReportModalOpen.value = false
+  cashStore.clearZArchive()
+}
+
+const handleCloseZReport = async () => {
+  const date = zReport.value?.date
+  if (!date) return
+  const ok = await cashStore.closeZReport({ date })
   if (ok) toast.success('Rapport Z clôturé')
+}
+
+const downloadZPdf = async ({ format = 'a4', date = null, code = '' } = {}) => {
+  if (zPdfBusy.value) return
+  zPdfBusy.value = true
+  try {
+    const blob = await cashStore.downloadZPdf({ format, date })
+    if (blob) saveBlob(blob, `Rapport_Z_${code || date || 'jour'}${format === 'ticket' ? '_ticket' : ''}.pdf`)
+  } finally {
+    zPdfBusy.value = false
+  }
 }
 
 // ── Temps réel et rechargement de secours ──

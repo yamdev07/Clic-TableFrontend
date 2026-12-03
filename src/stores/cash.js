@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { cashService } from '@/services/cashService'
 import { buildHistoryCards, buildPendingQueue } from '@/utils/cashDisplay'
-
+import { archiveToReport } from '@/utils/zReport'
 // Minuteur du rechargement de secours (un seul pour tout l'écran)
 let autoRefreshTimer = null
 
@@ -28,7 +28,8 @@ export const useCashStore = defineStore('cash', {
     drawerRegisterId: null,
     detailSessionId: null,
     paymentNumbers: [],
-    zReport: null,
+       zReport: null,
+    zArchive: null,
     closedZReports: [],
     fiscalSettings: null,
     loading: false,
@@ -209,6 +210,39 @@ export const useCashStore = defineStore('cash', {
         return null
       }
     },
+        // Rapport Z en direct seulement (pour le panneau) ; la liste des clôtures se charge à l'ouverture de la fenêtre
+    async loadZLive() {
+      try {
+        this.zReport = await cashService.fetchZReport()
+        return true
+      } catch {
+        return false
+      }
+    },
+
+    // Une clôture archivée, reconstituée comme un rapport clôturé
+    async loadZArchive(id) {
+      try {
+        this.zArchive = archiveToReport(await cashService.fetchClosedZReport(id))
+        return true
+      } catch {
+        this.zArchive = null
+        return false
+      }
+    },
+
+    clearZArchive() {
+      this.zArchive = null
+    },
+
+    // Fichier PDF du rapport Z ; null en cas d'échec
+    async downloadZPdf(options = {}) {
+      try {
+        return await cashService.fetchZReportPdf(options)
+      } catch {
+        return null
+      }
+    },
 
     // Écriture sur les caisses : un seul envoi à la fois, rechargement en arrière-plan
     async submitSessionAction(call, extraReloads = []) {
@@ -336,6 +370,7 @@ export const useCashStore = defineStore('cash', {
           this.loadPaymentsHistory(),
           this.loadRegisters(),
           this.loadPaymentNumbers(),
+          this.loadZLive(),
           this.reloadDrawer(),
         ])
         if (retry && this.eventCount !== eventsBefore) {

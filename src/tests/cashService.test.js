@@ -117,4 +117,18 @@ describe('cashService', () => {
       responseType: 'blob',
     })
   })
+    it('fetchZReportPdf télécharge le PDF du rapport Z dans le bon format', async () => {
+    const blob = new Blob(['%PDF'])
+    api.get.mockResolvedValueOnce({ data: blob })
+
+    expect(await cashService.fetchZReportPdf({ date: '2026-11-30', format: 'ticket' })).toBe(blob)
+    expect(api.get).toHaveBeenCalledWith('/stats/z-report/pdf', {
+      params: { date: '2026-11-30', format: 'ticket' },
+      responseType: 'blob',
+    })
+
+    api.get.mockResolvedValueOnce({ data: blob })
+    await cashService.fetchZReportPdf()
+    expect(api.get).toHaveBeenLastCalledWith('/stats/z-report/pdf', { params: { format: 'a4' }, responseType: 'blob' })
+  })
 })

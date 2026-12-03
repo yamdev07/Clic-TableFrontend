@@ -178,6 +178,14 @@ export const cashService = {
     const res = await api.get(`/stats/z-report/closed/${id}`)
     return res.data
   },
+    // Rapport Z en PDF (format a4 ou ticket ; date facultative pour une clôture archivée)
+  async fetchZReportPdf({ date = null, format = 'a4' } = {}) {
+    const res = await api.get('/stats/z-report/pdf', {
+      params: { ...(date ? { date } : {}), format },
+      responseType: 'blob',
+    })
+    return res.data
+  },
 
   async fetchFiscalSettings() {
     const res = await api.get('/restaurant/settings')
