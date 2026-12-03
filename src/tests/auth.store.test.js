@@ -122,11 +122,12 @@ describe('Auth Store', () => {
     expect(store.canAccess('RestaurantSettings')).toBe(true)
   })
 
-  it('waiter a accès à son dashboard et commandes, pas aux users ni logs', () => {
+  it('waiter a accès aux commandes et aux tables, pas aux users ni logs', () => {
     const store = useAuthStore()
     store.user = { role: 'waiter' }
 
-    expect(store.canAccess('WaiterDashboard')).toBe(true)
+      expect(store.canAccess('Orders')).toBe(true)
+    expect(store.canAccess('WaiterDashboard')).toBe(false)
     expect(store.canAccess('NewOrder')).toBe(true)
     expect(store.canAccess('Users')).toBe(false)
     expect(store.canAccess('Logs')).toBe(false)
@@ -185,10 +186,10 @@ describe('Auth Store', () => {
   })
 
   // ── homeRoute ─────────────────────────────────────────────────────────────
-  it('homeRoute waiter pointe vers /waiter', () => {
+  it('homeRoute waiter pointe vers /orders', () => {
     const store = useAuthStore()
     store.user = { role: 'waiter' }
-    expect(store.homeRoute).toBe('/waiter')
+    expect(store.homeRoute).toBe('/orders')
   })
 
   it('homeRoute kitchen pointe vers /kitchen', () => {

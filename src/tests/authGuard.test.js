@@ -43,7 +43,7 @@ describe('authGuard', () => {
     api.get.mockResolvedValueOnce({ data: { id: '1', role: 'waiter', restaurant_id: 'r1' } })
 
     // Un serveur n'a pas accès à la cuisine : il est renvoyé vers son accueil
-    expect(await authGuard(route('Kitchen'), store)).toBe('/waiter')
+expect(await authGuard(route('Kitchen'), store)).toBe('/orders')
     expect(api.get).toHaveBeenCalledTimes(1)
     expect(api.get).toHaveBeenCalledWith('/me')
   })
