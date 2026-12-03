@@ -440,6 +440,7 @@ import { useMenuStore } from '@/stores/menu'
 import { toast } from '@/composables/useNotif'
 import { useBillingStore } from '@/stores/billing'
 import { ticketRows } from '@/utils/billing'
+import { buildItemRequests } from '@/utils/orderItems'
 
 const route = useRoute()
 const router = useRouter()
@@ -593,10 +594,9 @@ const modalExtrasTotal = computed(() =>
     return sum + (found ? Number(found.price_delta || 0) : 0)
   }, 0),
 )
-const modalUnitPrice = computed(
-  () => Number(customizingDish.value?.price || 0) + modalDrinkPrice.value + modalExtrasTotal.value,
-)
-const modalTotalPrice = computed(() => modalUnitPrice.value * modalQty.value)
+// Prix de la ligne du plat (extras compris) : la boisson est une ligne à part
+const modalUnitPrice = computed(() => Number(customizingDish.value?.price || 0) + modalExtrasTotal.value)
+const modalTotalPrice = computed(() => (modalUnitPrice.value + modalDrinkPrice.value) * modalQty.value)
 
 const formatMoney = (amount) =>
   `${new Intl.NumberFormat('fr-FR').format(Math.round(Number(amount || 0)))} FCFA`
@@ -606,7 +606,7 @@ const getItemQtyInCart = (menuItemId) =>
     .filter((l) => l.menu_item_id === menuItemId)
     .reduce((sum, l) => sum + l.quantity, 0)
 
-const directAdd = (item) => {
+const directAdd = (item, quantity = 1) => {
   const existing = cart.value.find(
     (l) =>
       l.menu_item_id === item.id &&
@@ -616,14 +616,14 @@ const directAdd = (item) => {
       Number(l.price) === Number(item.price),
   )
   if (existing) {
-    existing.quantity++
+   existing.quantity += quantity
   } else {
     cart.value.push({
       uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       menu_item_id: item.id,
       name: item.name,
       price: Number(item.price || 0),
-      quantity: 1,
+   quantity,
       options: [],
       supplements: [],
       optionsSummary: '',
@@ -710,10 +710,6 @@ const confirmCustomization = () => {
   const summaryParts = [spiceLabel]
   const optionsPayload = reqOptionId ? [{ menu_item_option_id: reqOptionId }] : []
 
-  if (modalDrinkObj.value) {
-    summaryParts.push(`Boisson : ${modalDrinkObj.value.name} (+${formatMoney(modalDrinkObj.value.price)})`)
-  }
-
   const chosenExtras = availableSupplements.value.filter((e) => selectedExtraIds.value.includes(e.id))
   const supplementsPayload = chosenExtras.map((e) => ({
     restaurant_supplement_id: e.id,
@@ -738,11 +734,13 @@ const confirmCustomization = () => {
     quantity: modalQty.value,
     options: optionsPayload,
     supplements: supplementsPayload,
-    optionsSummary: summaryParts.join(' · '),
+        optionsSummary: summaryParts.join(' · '),
     special_instructions: cleanNote,
     _backendInstructions: backendInstructions,
     editingNote: false,
   })
+    // La boisson choisie devient sa propre ligne du ticket (et un article de la commande)
+  if (modalDrinkObj.value) directAdd(modalDrinkObj.value, modalQty.value)
 
   closeCustomization()
 }
@@ -841,23 +839,8 @@ const submitOrder = async () => {
       throw new Error('ID de commande introuvable après création')
     }
 
-    await Promise.all(
-      cart.value.map((line) => {
-        const inlineNote = (line.special_instructions || '').trim()
-        const finalInstructions = inlineNote
-          ? line.optionsSummary
-            ? `${line.optionsSummary} · Note : ${inlineNote}`
-            : inlineNote
-          : line._backendInstructions || null
-
-        return api.post(`/orders/${orderId}/items`, {
-          menu_item_id: line.menu_item_id,
-          quantity: line.quantity,
-          options: line.options || [],
-          supplements: line.supplements || [],
-          special_instructions: finalInstructions,
-        })
-      }),
+      await Promise.all(
+      buildItemRequests(cart.value).map((body) => api.post(`/orders/${orderId}/items`, body)),
     )
 
     await api.post(`/orders/${orderId}/send-to-kitchen`)
