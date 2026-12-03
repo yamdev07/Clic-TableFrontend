@@ -16,7 +16,7 @@ const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
   admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
   manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments'],
-  waiter: ['WaiterDashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
+  waiter: ['Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
   cashier: ['Payments', 'Orders', 'Menu'],
 }
@@ -25,7 +25,7 @@ const ROLE_HOME = {
   super_admin: '/platform',
   admin: '/',
   manager: '/',
-  waiter: '/waiter',
+  waiter: '/orders',
   kitchen: '/kitchen',
   cashier: '/payments',
 }

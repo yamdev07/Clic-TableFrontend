@@ -48,12 +48,6 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/waiter',
-    name: 'WaiterDashboard',
-    component: () => import('@/views/WaiterDashboard.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
     path: '/orders/new',
     name: 'NewOrderSelect',
     component: () => import('@/views/NewOrder.vue'),
