@@ -39,7 +39,7 @@
 
       <!-- Gestion commandes : ajout de plats sur une table / prise de commande -->
       <router-link
-        v-if="authStore.canAccess('Orders') || authStore.canAccess('Tables')"
+              v-if="authStore.canAccess('NewOrderSelect')"
         to="/orders/new"
         class="nav-item"
         active-class="nav-active"
