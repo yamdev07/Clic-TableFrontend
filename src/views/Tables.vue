@@ -544,17 +544,17 @@ export default {
           })
         }
 
-        // Créer les nouvelles tables
-        for (let i = sorted.length; i < target; i++) {
-          const col = i % 6
-          const row = Math.floor(i / 6)
-          await api.post('/tables', {
-            number: i + 1,
-            capacity: this.configForm.tables[i].capacity,
-            x_position: 40 + col * 145,
-            y_position: 40 + row * 145,
-          })
-        }
+       // Créer les nouvelles tables
+for (let i = sorted.length; i < target; i++) {
+  const col = i % 6
+  const row = Math.floor(i / 6)
+  await api.post('/tables', {
+    number: String(i + 1),
+    capacity: this.configForm.tables[i].capacity,
+    x_position: 40 + col * 145,
+    y_position: 40 + row * 145,
+  })
+}
 
         await this.loadTables()
         this.showConfig = false

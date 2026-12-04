@@ -127,21 +127,48 @@
               <label>Rôle</label>
               <div class="role-selector">
                 <button
-                  v-for="role in roles"
+                  v-for="role in assignableRoles"
                   :key="role.value"
+                  type="button"
                   class="role-option"
-                  :class="{ active: form.role === role.value, ['role-' + role.value]: true }"
-                  @click="form.role = role.value"
+                  :class="{
+                    active: form.role === role.value,
+                    disabled: isRoleDisabled(role.value),
+                    ['role-' + role.value]: true,
+                  }"
+                  :disabled="isRoleDisabled(role.value)"
+                  @click="!isRoleDisabled(role.value) && (form.role = role.value)"
                 >
                   <span class="role-opt-icon">{{ role.icon }}</span>
                   <span class="role-opt-label">{{ role.label }}</span>
-                  <span class="role-opt-desc">{{ role.desc }}</span>
+                  <span class="role-opt-desc">
+                    {{ isRoleDisabled(role.value) ? 'Déjà attribué' : role.desc }}
+                  </span>
                 </button>
               </div>
             </div>
             <div class="form-group">
               <label>{{ editingUser ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe' }}</label>
-              <input v-model="form.password" type="password" :placeholder="editingUser ? 'Laisser vide pour garder l\'actuel' : 'Minimum 6 caractères'" />
+              <div class="input-wrap">
+                <input
+                  v-model="form.password"
+                  :type="showPassword ? 'text' : 'password'"
+                  :placeholder="editingUser ? 'Laisser vide pour garder l\'actuel' : 'Minimum 6 caractères'"
+                />
+                <button
+                  type="button"
+                  class="toggle-pw"
+                  @click="showPassword = !showPassword"
+                  tabindex="-1"
+                  :aria-label="showPassword ? 'Masquer' : 'Afficher'"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+                    <line v-if="showPassword" x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="1.5"/>
+                  </svg>
+                </button>
+              </div>
             </div>
             <div v-if="formError" class="form-error">{{ formError }}</div>
           </div>
@@ -173,7 +200,7 @@ const ROLE_LABELS = {
   cashier: 'Caissier',
 }
 
-const roles = [
+const allRoles = [
   { value: 'admin',   label: 'Administrateur', icon: '👑', desc: 'Accès complet' },
   { value: 'manager', label: 'Gérant',          icon: '📊', desc: 'Gestion & paiements' },
   { value: 'waiter',  label: 'Serveur',          icon: '🍽️', desc: 'Tables & commandes' },
@@ -181,17 +208,32 @@ const roles = [
   { value: 'cashier', label: 'Caissier',         icon: '💰', desc: 'Encaissements' },
 ]
 
+// Exclut 'admin' de la sélection du personnel
+const assignableRoles = allRoles.filter(r => r.value !== 'admin')
+
 const users = ref([])
 const loading = ref(false)
 const showModal = ref(false)
+const showPassword = ref(false)
 const editingUser = ref(null)
 const saving = ref(false)
 const formError = ref('')
 
 const form = ref({ name: '', email: '', role: 'waiter', password: '' })
 
+const hasExistingManager = computed(() =>
+  users.value.some(
+    u => u.role === 'manager' && u.is_active && u.id !== editingUser.value?.id
+  )
+)
+
+const isRoleDisabled = (roleValue) => {
+  if (roleValue === 'manager') return hasExistingManager.value
+  return false
+}
+
 const roleSummary = computed(() =>
-  roles.map(r => ({
+  allRoles.map(r => ({
     key: r.value,
     label: r.label,
     count: users.value.filter(u => u.role === r.value && u.is_active).length,
@@ -223,6 +265,7 @@ const loadUsers = async () => {
 
 const openCreateModal = () => {
   editingUser.value = null
+  showPassword.value = false
   form.value = { name: '', email: '', role: 'waiter', password: '' }
   formError.value = ''
   showModal.value = true
@@ -230,6 +273,7 @@ const openCreateModal = () => {
 
 const openEditModal = (user) => {
   editingUser.value = user
+  showPassword.value = false
   form.value = { name: user.name, email: user.email, role: user.role, password: '' }
   formError.value = ''
   showModal.value = true
@@ -244,6 +288,10 @@ const saveUser = async () => {
   if (!form.value.name.trim()) { formError.value = 'Le nom est requis'; return }
   if (!editingUser.value && !form.value.email.trim()) { formError.value = 'L\'email est requis'; return }
   if (!editingUser.value && !form.value.password) { formError.value = 'Le mot de passe est requis'; return }
+  if (form.value.role === 'admin' || isRoleDisabled(form.value.role)) {
+    formError.value = 'Ce rôle n\'est pas disponible'
+    return
+  }
 
   saving.value = true
   try {
@@ -546,6 +594,30 @@ onMounted(loadUsers)
 .form-group input:focus { border-color: var(--brand-text); }
 .form-group input:disabled { background: var(--surface-2); color: var(--text-muted); opacity: 0.7; }
 
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap input {
+  padding-right: 40px;
+}
+.toggle-pw {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  transition: color 0.15s;
+}
+.toggle-pw:hover {
+  color: var(--text);
+}
+
 .role-selector {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -564,12 +636,17 @@ onMounted(loadUsers)
   text-align: left;
   transition: all 0.15s;
 }
-.role-option:hover { border-color: color-mix(in srgb, var(--brand-text) 45%, var(--border)); background: var(--brand-soft); }
+.role-option:hover:not(:disabled) { border-color: color-mix(in srgb, var(--brand-text) 45%, var(--border)); background: var(--brand-soft); }
 .role-option.active { border-color: var(--brand-text); background: var(--brand-soft); }
 .role-option.active.role-kitchen { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); }
 .role-option.active.role-waiter  { border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
 .role-option.active.role-manager { border-color: var(--brand-button); background: color-mix(in srgb, var(--brand-button) 12%, transparent); }
 .role-option.active.role-cashier { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.role-option.disabled,
+.role-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .role-opt-icon { font-size: 18px; line-height: 1; }
 .role-opt-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
 .role-opt-desc { font-size: 11px; color: var(--text-muted); }
