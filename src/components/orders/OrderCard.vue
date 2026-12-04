@@ -47,7 +47,7 @@
             {{ formatPrice(item.total_price) }}
           </span>
           <button
-            v-if="canRemoveItem(order, item, menuOutIds)"
+           v-if="!readOnly && canRemoveItem(order, item, menuOutIds)"
             type="button"
             class="oc-trash"
             aria-label="Retirer"
@@ -70,7 +70,7 @@
 
       <template v-if="status === 'ready'">
         <div class="oc-cta oc-cta--green-soft"><Bell :size="14" /><span>Commande prête au passe</span></div>
-        <button type="button" class="oc-cta oc-cta--green" :disabled="busy" @click="emit('serve', order)">
+              <button v-if="!readOnly" type="button" class="oc-cta oc-cta--green" :disabled="busy" @click="emit('serve', order)">
           <Utensils :size="14" /><span>Plat prêt : Confirmer le service</span>
         </button>
       </template>
@@ -79,7 +79,7 @@
         <div v-if="order.pending_collection_request_id" class="oc-cta oc-cta--amber">
           <span>Demande d'encaissement transmise ⏳</span>
         </div>
-        <button v-else type="button" class="oc-cta oc-cta--primary" :disabled="busy" @click="emit('collect', order)">
+          <button v-else-if="!readOnly" type="button" class="oc-cta oc-cta--primary" :disabled="busy" @click="emit('collect', order)">
           Demander l'encaissement
         </button>
       </template>
@@ -151,6 +151,7 @@ const props = defineProps({
   now: { type: Number, required: true },
   menuOutIds: { type: Set, default: () => new Set() }, // plats en rupture dans le menu
   busy: { type: Boolean, default: false }, // une action est en cours sur cette commande
+    readOnly: { type: Boolean, default: false }, // consultation seule : aucun bouton d'action
 })
 
 const emit = defineEmits(['serve', 'cancel', 'remove', 'collect'])
@@ -159,7 +160,7 @@ const status = computed(() => displayStatus(props.order))
 const takeaway = computed(() => isTakeaway(props.order))
 const timer = computed(() => getTimer(props.order, props.now))
 const estimate = computed(() => estimatedMinutes(props.order))
-const cancellable = computed(() => canShowCancel(props.order))
+const cancellable = computed(() => !props.readOnly && canShowCancel(props.order))
 
 const unavailable = (item) => isUnavailable(item, props.menuOutIds)
 const notes = (item) =>
@@ -178,7 +179,7 @@ const notes = (item) =>
 .oc-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 700; }
 .oc-badge { padding: 3px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: 11.5px; font-weight: 600; }
 .oc-badge--draft { background: var(--surface-2); color: var(--text-muted); }
-.oc-badge--open { background: rgba(245, 158, 11, 0.12); color: #b45309; border-color: rgba(245, 158, 11, 0.35); }
+.oc-badge--open { background: rgba(245, 158, 11, 0.12); color: var(--gold-text); border-color: rgba(245, 158, 11, 0.35); }
 .oc-badge--in_progress { background: rgba(234, 88, 12, 0.1); color: var(--kitchen-preparing); border-color: rgba(234, 88, 12, 0.35); }
 .oc-badge--ready, .oc-badge--paid { background: rgba(5, 150, 105, 0.12); color: var(--success); border-color: rgba(5, 150, 105, 0.35); }
 .oc-badge--served { background: var(--brand-soft); color: var(--brand-text); }
@@ -192,7 +193,7 @@ const notes = (item) =>
 .oc-table { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
 .oc-takeaway {
   display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 3px 9px; border-radius: 8px;
-  background: rgba(14, 165, 233, 0.12); color: #0369a1; font-size: 12px; font-weight: 600;
+  background: var(--brand-soft); color: var(--brand-text); font-size: 12px; font-weight: 600;
 }
 .oc-sub { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -211,7 +212,7 @@ const notes = (item) =>
 .oc-ring--waiting { --ring-color: var(--kitchen-preparing); }
 .oc-ring--waiting .oc-ring-sub { color: var(--kitchen-preparing); }
 .oc-ring--cooking { --ring-color: var(--oc-amber); }
-.oc-ring--cooking .oc-ring-sub { color: #b45309; }
+.oc-ring--cooking .oc-ring-sub { color: var(--gold-text); }
 .oc-ring--late { --ring-color: var(--danger); }
 .oc-ring--late .oc-ring-val, .oc-ring--late .oc-ring-sub { color: var(--danger); animation: oc-blink 1s step-start infinite; }
 .oc-ring--green { --ring-color: var(--kitchen-ready); }
@@ -256,6 +257,6 @@ button.oc-cta { cursor: pointer; }
 .oc-cta--red-soft { background: rgba(220, 38, 38, 0.08); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.28); }
 .oc-cta--outline-danger { background: var(--surface); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.45); }
 .oc-cta--purple { background: var(--brand-soft); color: var(--brand-text); }
-.oc-cta--amber { background: rgba(245, 158, 11, 0.1); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.3); }
+.oc-cta--amber { background: rgba(245, 158, 11, 0.1); color: var(--gold-text); border: 1px solid rgba(245, 158, 11, 0.3); }
 .oc-cta--muted { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); font-weight: 500; }
 </style>

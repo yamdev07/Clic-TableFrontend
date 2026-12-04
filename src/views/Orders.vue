@@ -5,13 +5,14 @@
         <h1>Commandes de salle</h1>
         <p>Suivi des tickets de salle, progression en cuisine et demandes d'encaissement</p>
       </div>
-      <button type="button" class="or-new" @click="openNewOrder">
+                <span v-if="readOnly" class="or-readonly" data-test="read-only-badge">Lecture seule</span>
+      <button v-else type="button" class="or-new" data-test="new-order" @click="openNewOrder">
         <Plus :size="16" />
         <span>Nouvelle commande</span>
       </button>
     </header>
 
-    <OrderAlerts :alerts="alerts" @serve="onServe" @remove="onRemove" @cancel="cancelTarget = $event" />
+    <OrderAlerts v-if="!readOnly" :alerts="alerts" @serve="onServe" @remove="onRemove" @cancel="cancelTarget = $event" />
 
     <section class="or-kpis">
       <div class="or-kpi">
@@ -109,6 +110,7 @@
           :now="now"
           :menu-out-ids="menuOutSet"
           :busy="busyOrderIds.includes(order.id)"
+          :read-only="readOnly"
           @serve="onServe"
           @cancel="cancelTarget = $event"
           @remove="onRemove"
@@ -148,9 +150,10 @@
                   {{ STATUS_LABELS[displayStatus(order)] }}
                 </span>
               </td>
-              <td>
+                           <td>
+                <span v-if="readOnly" class="or-hint">—</span>
                 <button
-                  v-if="order.status === 'ready'"
+                  v-else-if="order.status === 'ready'"
                   type="button"
                   class="or-row-btn or-row-btn--primary"
                   @click="onServe(order)"
@@ -262,6 +265,7 @@ import { toast } from '@/composables/useNotif'
 import { useEcho } from '@/composables/useEcho'
 import { useAuthStore } from '@/stores/auth'
 import { useWaiterStore } from '@/stores/waiter'
+import { canActOnOrders } from '@/utils/orderAccess'
 import { formatPrice } from '@/utils/menuDisplay'
 import {
   STATUS_LABELS,
@@ -280,6 +284,8 @@ import {
 const router = useRouter()
 const authStore = useAuthStore()
 const waiterStore = useWaiterStore()
+// Le caissier consulte les commandes sans pouvoir agir dessus
+const readOnly = computed(() => !canActOnOrders(authStore.user?.role))
 const { orders, tables, paymentNumbers, loading, busyOrderIds, submittingCollection, menuOutSet } =
   storeToRefs(waiterStore)
 
@@ -444,7 +450,7 @@ onBeforeUnmount(() => {
 .or-kpi-label { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--text-muted); }
 .or-kpi-value { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .or-kpi-icon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; }
-.or-kpi-icon--open { background: rgba(245, 158, 11, 0.12); color: #b45309; }
+.or-kpi-icon--open { background: rgba(245, 158, 11, 0.12); color: var(--gold-text); }
 .or-kpi-icon--preparing { background: rgba(234, 88, 12, 0.12); color: var(--kitchen-preparing); }
 .or-kpi-icon--ready { background: rgba(21, 128, 61, 0.12); color: var(--kitchen-ready); }
 .or-kpi--day { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
@@ -493,9 +499,10 @@ onBeforeUnmount(() => {
 .or-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
 .or-muted { color: var(--text-muted); max-width: 260px; }
 .or-strong { font-weight: 700; font-variant-numeric: tabular-nums; }
-.or-takeaway { display: inline-flex; align-items: center; gap: 5px; color: #0369a1; font-weight: 600; }
+.or-readonly { padding: 7px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+.or-takeaway { display: inline-flex; align-items: center; gap: 5px; color: var(--brand-text); font-weight: 600; }
 .or-badge { padding: 3px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.or-badge--open { background: rgba(245, 158, 11, 0.12); color: #b45309; border-color: rgba(245, 158, 11, 0.35); }
+.or-badge--open { background: rgba(245, 158, 11, 0.12); color: var(--gold-text); border-color: rgba(245, 158, 11, 0.35); }
 .or-badge--in_progress { background: rgba(234, 88, 12, 0.1); color: var(--kitchen-preparing); border-color: rgba(234, 88, 12, 0.35); }
 .or-badge--ready, .or-badge--paid { background: rgba(5, 150, 105, 0.12); color: var(--success); border-color: rgba(5, 150, 105, 0.35); }
 .or-badge--served { background: var(--brand-soft); color: var(--brand-text); }
