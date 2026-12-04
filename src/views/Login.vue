@@ -188,7 +188,7 @@ const roles = [
     bg: '#fef3c7',
     color: '#92400e',
   },
-{
+  {
     name: 'Manager',
     email: 'manager@clicettable.com',
     initials: 'MG',
@@ -201,7 +201,7 @@ const roles = [
     initials: 'CS',
     bg: '#fee2e2',
     color: '#b91c1c',
-  }
+  },
 ]
 
 const setRole = (role) => {
@@ -226,9 +226,9 @@ const handleLogin = async () => {
 .login-root {
   display: flex;
   min-height: 100vh;
-  font-family: 'DM Sans', sans-serif;
-  color: #0f0f12;
-  background: #fafafa;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
   position: relative;
   overflow: hidden;
 }
@@ -244,8 +244,8 @@ const handleLogin = async () => {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--brand-text) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--brand-text) 5%, transparent) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -266,7 +266,7 @@ const handleLogin = async () => {
       rgba(10, 8, 20, 0.72) 100%
     ),
     url('https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80') center / cover no-repeat;
-  color: white;
+  color: #ffffff;
   min-height: 100vh;
 }
 
@@ -278,9 +278,9 @@ const handleLogin = async () => {
 .brand-icon {
   width: 36px;
   height: 36px;
-  background: rgba(255,255,255,0.12);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -289,12 +289,12 @@ const handleLogin = async () => {
 .brand-name {
   font-size: 18px;
   font-weight: 600;
-  color: white;
+  color: #ffffff;
   letter-spacing: -0.02em;
 }
 .brand-name em {
   font-style: normal;
-  color: #a78bfa;
+  color: var(--gold);
 }
 
 .tagline-block {
@@ -305,17 +305,17 @@ const handleLogin = async () => {
   max-width: 420px;
 }
 .tagline-block h2 {
-  font-family: 'DM Serif Display', serif;
+  font-family: var(--font-serif);
   font-size: 48px;
   line-height: 1.15;
   font-weight: 400;
-  color: white;
+  color: #ffffff;
   margin: 0 0 20px;
 }
 .tagline-block p {
   font-size: 15px;
   line-height: 1.7;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255, 255, 255, 0.72);
   margin: 0;
   font-weight: 300;
 }
@@ -325,7 +325,7 @@ const handleLogin = async () => {
   align-items: center;
   gap: 24px;
   padding-top: 32px;
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 .stat {
   display: flex;
@@ -335,19 +335,19 @@ const handleLogin = async () => {
 .stat-value {
   font-size: 20px;
   font-weight: 600;
-  color: white;
+  color: #ffffff;
   letter-spacing: -0.02em;
 }
 .stat-label {
   font-size: 12px;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 .stat-divider {
   width: 1px;
   height: 36px;
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* ── Right panel ── */
@@ -360,7 +360,7 @@ const handleLogin = async () => {
   align-items: center;
   justify-content: center;
   padding: 48px 40px;
-  background: #fafafa;
+  background: var(--bg);
 }
 
 /* ── Card ── */
@@ -375,13 +375,13 @@ const handleLogin = async () => {
 .card-header h1 {
   font-size: 26px;
   font-weight: 600;
-  color: #0f0f12;
+  color: var(--text);
   margin: 0 0 8px;
   letter-spacing: -0.03em;
 }
 .card-header p {
   font-size: 14px;
-  color: #6b6b7b;
+  color: var(--text-muted);
   margin: 0;
   line-height: 1.6;
 }
@@ -402,7 +402,7 @@ const handleLogin = async () => {
 .field-group label {
   font-size: 12px;
   font-weight: 500;
-  color: #3f3f4e;
+  color: var(--text);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -413,13 +413,13 @@ const handleLogin = async () => {
 }
 .forgot-link {
   font-size: 12px;
-  color: #7c3aed;
+  color: var(--brand-text);
   text-decoration: none;
   font-weight: 500;
   transition: opacity 0.15s;
 }
 .forgot-link:hover {
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .input-wrap {
@@ -430,29 +430,30 @@ const handleLogin = async () => {
 .input-icon {
   position: absolute;
   left: 12px;
-  color: #9b9bab;
+  color: var(--text-muted);
   pointer-events: none;
   flex-shrink: 0;
 }
 .input-wrap input {
   width: 100%;
   padding: 11px 40px 11px 38px;
-  border: 1px solid #e4e4ec;
+  border: 1px solid var(--border);
   border-radius: 10px;
   font-size: 14px;
-  font-family: 'DM Sans', sans-serif;
-  color: #0f0f12;
-  background: white;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--surface);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
   box-sizing: border-box;
 }
 .input-wrap input::placeholder {
-  color: #b5b5c5;
+  color: var(--text-muted);
+  opacity: 0.7;
 }
 .input-wrap input:focus {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+  border-color: var(--brand-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-text) 16%, transparent);
 }
 .toggle-pw {
   position: absolute;
@@ -460,14 +461,14 @@ const handleLogin = async () => {
   background: none;
   border: none;
   cursor: pointer;
-  color: #9b9bab;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   padding: 0;
   transition: color 0.15s;
 }
 .toggle-pw:hover {
-  color: #3f3f4e;
+  color: var(--text);
 }
 
 .error-msg {
@@ -475,9 +476,9 @@ const handleLogin = async () => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: 8px;
   padding: 10px 12px;
   margin: 0;
@@ -486,13 +487,13 @@ const handleLogin = async () => {
 .submit-btn {
   width: 100%;
   padding: 12px;
-  background: #7c3aed;
-  color: white;
+  background: var(--brand-button);
+  color: var(--sidebar-text-active);
   border: none;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: background 0.15s, transform 0.1s;
@@ -502,7 +503,7 @@ const handleLogin = async () => {
   height: 44px;
 }
 .submit-btn:hover:not(:disabled) {
-  background: #6d28d9;
+  background: var(--brand-hover);
 }
 .submit-btn:active:not(:disabled) {
   transform: scale(0.98);
@@ -522,7 +523,7 @@ const handleLogin = async () => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: white;
+  background: var(--sidebar-text-active);
   animation: dot-bounce 1.2s infinite ease-in-out;
 }
 .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
@@ -534,12 +535,12 @@ const handleLogin = async () => {
 
 .signup-link {
   font-size: 13px;
-  color: #6b6b7b;
+  color: var(--text-muted);
   text-align: center;
   margin: -12px 0 24px;
 }
 .signup-link a {
-  color: #7c3aed;
+  color: var(--brand-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -561,11 +562,11 @@ const handleLogin = async () => {
 .demo-line {
   flex: 1;
   height: 1px;
-  background: #e4e4ec;
+  background: var(--border);
 }
 .demo-label span {
   font-size: 11px;
-  color: #9b9bab;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -582,21 +583,21 @@ const handleLogin = async () => {
   gap: 12px;
   width: 100%;
   padding: 10px 12px;
-  background: white;
-  border: 1px solid #e4e4ec;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s, background 0.15s;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
 }
 .role-btn:hover {
-  background: #f5f5ff;
-  border-color: #c4b5fd;
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--brand-text) 40%, var(--border));
 }
 .role-btn.active {
-  background: #f5f3ff;
-  border-color: #7c3aed;
+  background: var(--brand-soft);
+  border-color: var(--brand-text);
 }
 
 .role-avatar {
@@ -619,14 +620,14 @@ const handleLogin = async () => {
 .role-name {
   font-size: 13px;
   font-weight: 500;
-  color: #0f0f12;
+  color: var(--text);
 }
 .role-email {
   font-size: 11px;
-  color: #9b9bab;
+  color: var(--text-muted);
 }
 .role-check {
-  color: #7c3aed;
+  color: var(--brand-text);
   flex-shrink: 0;
 }
 

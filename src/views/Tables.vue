@@ -570,13 +570,12 @@ export default {
 </script>
 
 <style scoped>
-
 /* ── Root ── */
 .tables-root {
   min-height: 100vh;
-  font-family: 'DM Sans', sans-serif;
-  background: #f4f4f6;
-  color: #0f0f12;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* ── Main ── */
@@ -599,14 +598,14 @@ export default {
 .page-title {
   font-size: 22px;
   font-weight: 600;
-  color: #0f0f12;
+  color: var(--text);
   letter-spacing: -0.03em;
   margin: 0 0 4px;
 }
 
 .page-sub {
   font-size: 13px;
-  color: #9b9bab;
+  color: var(--text-muted);
   margin: 0;
   display: flex;
   align-items: center;
@@ -615,8 +614,8 @@ export default {
 
 .occ-pill {
   display: inline-block;
-  background: #fee2e2;
-  color: #991b1b;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
   font-size: 11px;
   font-weight: 500;
   padding: 2px 8px;
@@ -627,6 +626,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .btn-ghost {
@@ -634,21 +634,21 @@ export default {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: white;
-  border: 1px solid #e4e4ec;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #6b6b7b;
+  color: var(--text-muted);
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   transition: all 0.15s;
 }
 
 .btn-ghost:hover {
-  border-color: #c4b5fd;
-  color: #7c3aed;
-  background: #f5f3ff;
+  border-color: color-mix(in srgb, var(--brand-text) 40%, var(--border));
+  color: var(--brand-text);
+  background: var(--brand-soft);
 }
 
 .btn-drag {
@@ -656,30 +656,32 @@ export default {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: #0f0f12;
-  border: 1px solid #0f0f12;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: white;
+  color: var(--text);
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   transition: all 0.15s;
 }
 
 .btn-drag:hover {
-  background: #2a2a35;
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, var(--border));
 }
 
 .btn-drag.active {
-  background: #7c3aed;
-  border-color: #7c3aed;
+  background: var(--brand-button);
+  border-color: var(--brand-button);
+  color: var(--sidebar-text-active);
   animation: pulse-btn 1.8s ease-in-out infinite;
 }
 
 @keyframes pulse-btn {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.4); }
-  50% { box-shadow: 0 0 0 6px rgba(124,58,237,0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-button) 40%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-button) 0%, transparent); }
 }
 
 /* ── Floor plan — parquet chaud ── */
@@ -760,18 +762,11 @@ export default {
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/*
- * TABLE RONDE (≤ 4 personnes)
- * Bordure en bois sombre → nappe crème en arrière-plan CSS multicouche
- * Couche 1 (devant) : nappe ovale crème avec liseré ambré
- * Couche 2 (derrière): grain de bois radial chaud
- */
 .table-surface.round {
   width: 78px;
   height: 78px;
   border-radius: 50%;
   background:
-    /* Nappe crème avec liseré */
     radial-gradient(
       circle at center,
       #fffdf8 0%,
@@ -780,7 +775,6 @@ export default {
       rgba(160, 108, 48, 0.55) 91%,
       transparent 100%
     ) center / 62px 62px no-repeat,
-    /* Bois : grain radial chaud */
     radial-gradient(
       ellipse at 38% 30%,
       #eca874 0%,
@@ -799,23 +793,17 @@ export default {
     inset 0 -3px 8px rgba(0, 0, 0, 0.5);
 }
 
-/*
- * TABLE RECTANGULAIRE (> 4 personnes)
- * Même principe : nappe centrale + bois en fond
- */
 .table-surface.rect {
   width: 98px;
   height: 58px;
   border-radius: 9px;
   background:
-    /* Nappe crème */
     linear-gradient(
       160deg,
       #fffdf8 0%,
       #f6e9d2 60%,
       #ecd4a8 90%
     ) center / 76px 38px no-repeat,
-    /* Bois : grain linéaire */
     linear-gradient(
       148deg,
       #d8966e 0%,
@@ -834,7 +822,6 @@ export default {
     inset 0 -3px 8px rgba(0, 0, 0, 0.5);
 }
 
-/* Numéro de table — texte sombre lisible sur la nappe crème */
 .table-num {
   font-size: 16px;
   font-weight: 700;
@@ -865,14 +852,6 @@ export default {
     inset 0 1px 0 rgba(255, 180, 80, 0.1);
 }
 
-/*
- * Chaque chaise : gradient 2 zones
- *   zone "dossier" (côté extérieur, sombre) ≈ 38%
- *   zone "assise"  (côté table, caramel chaud)
- * Les border-radius asymétriques renforcent l'orientation
- */
-
-/* Chaise en haut — dossier vers le haut */
 .c-top {
   width: 30px;
   height: 22px;
@@ -886,7 +865,6 @@ export default {
   border-radius: 6px 6px 4px 4px;
 }
 
-/* Chaise en bas — dossier vers le bas */
 .c-bottom {
   width: 30px;
   height: 22px;
@@ -900,7 +878,6 @@ export default {
   border-radius: 4px 4px 6px 6px;
 }
 
-/* Chaise à gauche — dossier vers la gauche */
 .c-left {
   width: 22px;
   height: 30px;
@@ -914,7 +891,6 @@ export default {
   border-radius: 6px 4px 4px 6px;
 }
 
-/* Chaise à droite — dossier vers la droite */
 .c-right {
   width: 22px;
   height: 30px;
@@ -1001,7 +977,7 @@ export default {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.55);
+  background: color-mix(in srgb, var(--sidebar-bg) 72%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1010,12 +986,14 @@ export default {
 }
 
 .modal-card {
-  background: white;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 28px;
   width: 90%;
   max-width: 380px;
-  box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+  box-shadow: 0 24px 48px color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
 }
 
 .modal-header {
@@ -1030,14 +1008,14 @@ export default {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #9b9bab;
+  color: var(--text-muted);
   margin: 0 0 4px;
 }
 
 .modal-title {
   font-size: 22px;
   font-weight: 600;
-  color: #0f0f12;
+  color: var(--text);
   letter-spacing: -0.03em;
   margin: 0;
 }
@@ -1046,7 +1024,7 @@ export default {
   background: none;
   border: none;
   cursor: pointer;
-  color: #9b9bab;
+  color: var(--text-muted);
   padding: 4px;
   border-radius: 6px;
   display: flex;
@@ -1055,8 +1033,8 @@ export default {
 }
 
 .modal-close:hover {
-  background: #f0f0f5;
-  color: #3f3f4e;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .modal-info-grid {
@@ -1070,8 +1048,8 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  background: #fafafc;
-  border: 1px solid #f0f0f5;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px;
 }
@@ -1085,17 +1063,17 @@ export default {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #9b9bab;
+  color: var(--text-muted);
 }
 
 .info-val {
   font-size: 14px;
   font-weight: 500;
-  color: #0f0f12;
+  color: var(--text);
 }
 
 .info-val.mono {
-  font-family: 'DM Sans', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .status-pill {
@@ -1107,10 +1085,10 @@ export default {
   align-self: flex-start;
 }
 
-.status-pill.free { background: #dcfce7; color: #166534; }
-.status-pill.occupied { background: #fee2e2; color: #991b1b; }
-.status-pill.reserved { background: #fef3c7; color: #92400e; }
-.status-pill.dirty { background: #dbeafe; color: #1e40af; }
+.status-pill.free { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.status-pill.occupied { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.status-pill.reserved { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-text); }
+.status-pill.dirty { background: color-mix(in srgb, var(--brand-button) 15%, transparent); color: var(--brand-text); }
 
 .modal-actions {
   display: flex;
@@ -1125,7 +1103,7 @@ export default {
   border-radius: 9px;
   font-size: 13.5px;
   font-weight: 500;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1134,18 +1112,18 @@ export default {
   transition: all 0.15s;
 }
 
-.action-btn.primary { background: #0f0f12; color: white; }
-.action-btn.primary:hover { background: #2a2a35; }
-.action-btn.secondary { background: #ede9fe; color: #6d28d9; }
-.action-btn.secondary:hover { background: #ddd6fe; }
-.action-btn.warning { background: #fef3c7; color: #92400e; }
-.action-btn.warning:hover { background: #fde68a; }
+.action-btn.primary { background: var(--brand-button); color: var(--sidebar-text-active); }
+.action-btn.primary:hover { background: var(--brand-hover); }
+.action-btn.secondary { background: var(--brand-soft); color: var(--brand-text); }
+.action-btn.secondary:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--brand-button) 20%); }
+.action-btn.warning { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-text); }
+.action-btn.warning:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 .action-btn.ghost {
-  background: none;
-  border: 1px solid #e4e4ec;
-  color: #6b6b7b;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
-.action-btn.ghost:hover { background: #f4f4f6; }
+.action-btn.ghost:hover { background: var(--surface-2); color: var(--text); }
 
 /* ═══════════════════════════════════════
    COMPTOIR
@@ -1230,7 +1208,6 @@ export default {
   overflow: hidden;
 }
 
-/* Reflet brillant sur le dessus */
 .counter-surface::before {
   content: '';
   position: absolute;
@@ -1246,7 +1223,6 @@ export default {
   pointer-events: none;
 }
 
-/* Bord avant du comptoir (profil) */
 .counter-edge {
   position: absolute;
   bottom: 0;
@@ -1257,7 +1233,6 @@ export default {
   border-radius: 0 0 10px 10px;
 }
 
-/* Contenu intérieur */
 .counter-inner {
   position: absolute;
   inset: 0;
@@ -1270,7 +1245,7 @@ export default {
 }
 
 .counter-label {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
   color: rgba(255, 220, 170, 0.9);
@@ -1284,7 +1259,6 @@ export default {
   flex-shrink: 0;
 }
 
-/* Drag handle positionné en haut à droite du comptoir */
 .comptoir-handle {
   position: absolute;
   top: 16px;
@@ -1312,20 +1286,20 @@ export default {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  background: var(--brand-button);
   border: none;
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: white;
+  color: var(--sidebar-text-active);
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   transition: all 0.15s;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand-button) 35%, transparent);
 }
 .btn-config:hover {
-  background: linear-gradient(135deg, #6d28d9, #5b21b6);
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.5);
+  background: var(--brand-hover);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-button) 50%, transparent);
   transform: translateY(-1px);
 }
 
@@ -1351,7 +1325,7 @@ export default {
   gap: 6px;
   font-size: 11.5px;
   color: rgba(255,255,255,0.65);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   white-space: nowrap;
 }
 .ldot {
@@ -1367,14 +1341,16 @@ export default {
 
 /* ── Config card (modale large) ── */
 .config-card {
-  background: white;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 18px;
   padding: 28px;
   width: 90%;
   max-width: 520px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -1384,7 +1360,7 @@ export default {
   margin: 20px 0 0;
 }
 .config-section + .config-section {
-  border-top: 1px solid #f0f0f5;
+  border-top: 1px solid var(--border);
   padding-top: 20px;
 }
 
@@ -1399,7 +1375,7 @@ export default {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: #9b9bab;
+  color: var(--text-muted);
   margin: 0 0 14px;
 }
 .config-section-head .config-section-label {
@@ -1412,8 +1388,8 @@ export default {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 14px;
-  background: #fafafc;
-  border: 1px solid #f0f0f5;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
   margin-bottom: 8px;
 }
@@ -1425,11 +1401,11 @@ export default {
 .config-row-label span {
   font-size: 13.5px;
   font-weight: 500;
-  color: #0f0f12;
+  color: var(--text);
 }
 .config-row-label small {
   font-size: 11.5px;
-  color: #9b9bab;
+  color: var(--text-muted);
 }
 
 /* ── Stepper ── */
@@ -1437,7 +1413,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 0;
-  border: 1px solid #e4e4ec;
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
@@ -1445,33 +1421,33 @@ export default {
 .stepper-btn {
   width: 32px;
   height: 32px;
-  background: #f4f4f6;
+  background: var(--surface-2);
   border: none;
   font-size: 17px;
   font-weight: 400;
-  color: #3f3f4e;
+  color: var(--text);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   transition: background 0.1s;
   line-height: 1;
 }
-.stepper-btn:hover { background: #e4e4ec; }
+.stepper-btn:hover { background: var(--surface); }
 .stepper-input {
   width: 52px;
   height: 32px;
   border: none;
-  border-left: 1px solid #e4e4ec;
-  border-right: 1px solid #e4e4ec;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   text-align: center;
   font-size: 14px;
   font-weight: 600;
-  color: #0f0f12;
-  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  font-family: var(--font-sans);
   outline: none;
-  background: white;
+  background: var(--surface);
 }
 .stepper-input::-webkit-inner-spin-button,
 .stepper-input::-webkit-outer-spin-button { -webkit-appearance: none; }
@@ -1485,64 +1461,64 @@ export default {
   justify-content: center;
   font-size: 13px;
   font-weight: 600;
-  color: #0f0f12;
-  background: white;
-  border-left: 1px solid #e4e4ec;
-  border-right: 1px solid #e4e4ec;
+  color: var(--text);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
 }
 
 /* ── Liste tables ── */
 .btn-apply-all {
   font-size: 11.5px;
   font-weight: 500;
-  color: #7c3aed;
-  background: #f5f3ff;
-  border: 1px solid #ddd6fe;
+  color: var(--brand-text);
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 30%, transparent);
   border-radius: 6px;
   padding: 4px 10px;
   cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   transition: all 0.12s;
 }
-.btn-apply-all:hover { background: #ede9fe; }
+.btn-apply-all:hover { background: color-mix(in srgb, var(--brand-soft) 75%, var(--brand-button) 25%); }
 
 .config-table-list {
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid #f0f0f5;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  overflow: hidden;
-  overflow-y: auto;
+  background: var(--surface);
 }
 .config-table-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 9px 14px;
-  border-bottom: 1px solid #f5f5f8;
+  border-bottom: 1px solid var(--border);
   transition: background 0.1s;
 }
 .config-table-row:last-child { border-bottom: none; }
-.config-table-row:hover { background: #fafafc; }
+.config-table-row:hover { background: var(--surface-2); }
 
 .config-table-num {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #3f3f4e;
+  color: var(--text);
 }
 .table-num-badge {
   width: 24px;
   height: 24px;
-  background: #f0f0f5;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
   font-weight: 600;
-  color: #6b6b7b;
+  color: var(--text-muted);
 }
 
 /* ── Avertissement ── */
@@ -1551,11 +1527,11 @@ export default {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: #fef9c3;
-  border: 1px solid #fde68a;
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
   border-radius: 8px;
   font-size: 12.5px;
-  color: #92400e;
+  color: var(--gold-text);
   margin-top: 16px;
 }
 

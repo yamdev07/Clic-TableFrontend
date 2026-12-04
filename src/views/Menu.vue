@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
 .mv-title-row h1 { margin: 0; font-family: var(--font-serif); font-size: 30px; font-weight: 400; }
 .mv-badge { padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .mv-badge--manage { background: var(--brand-soft); color: var(--brand-text); }
-.mv-badge--report { background: rgba(245, 158, 11, 0.12); color: #b45309; border-color: rgba(245, 158, 11, 0.25); }
+.mv-badge--report { background: color-mix(in srgb, var(--gold) 15%, transparent); color: var(--gold-text); border-color: color-mix(in srgb, var(--gold) 30%, transparent); }
 .mv-badge--view { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
 .mv-sub { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); max-width: 640px; }
 .mv-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -291,14 +291,14 @@ onBeforeUnmount(() => {
 .mv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
 .mv-extras {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; cursor: pointer;
-  border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border)); border-radius: 12px; background: var(--surface);
   color: var(--text); font: inherit; font-size: 12px; font-weight: 600;
 }
 .mv-extras:hover { background: var(--surface-2); }
-.mv-extras svg { color: #d97706; }
+.mv-extras svg { color: var(--gold-text); }
 .mv-new {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer;
-  border: 0; border-radius: 12px; background: var(--brand-button); color: #fff; font: inherit; font-size: 12px; font-weight: 600;
+  border: 0; border-radius: 12px; background: var(--brand-button); color: var(--sidebar-text-active); font: inherit; font-size: 12px; font-weight: 600;
 }
 .mv-new:hover { background: var(--brand-hover); }
 .mv-toolbar {
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
   color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600;
 }
 .mv-tab:hover, .mv-filter:hover { color: var(--text); background: var(--surface-2); }
-.mv-tab.is-active { color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--brand); border-radius: 8px 8px 0 0; }
+.mv-tab.is-active { color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--brand-text); border-radius: 8px 8px 0 0; }
 .mv-filter.is-active { background: var(--brand-soft); color: var(--brand-text); }
 .mv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; align-items: start; }
 .mv-empty {
