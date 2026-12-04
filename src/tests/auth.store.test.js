@@ -265,4 +265,16 @@ describe('Auth Store', () => {
     expect(result.errors.email[0]).toBe('Déjà utilisé')
     expect(store.token).toBeNull()
   })
+    it('le gérant accède au journal d’activité, le caissier et le serveur non', () => {
+    const store = useAuthStore()
+
+    store.user = { role: 'manager' }
+    expect(store.canAccess('Logs')).toBe(true)
+
+    store.user = { role: 'cashier' }
+    expect(store.canAccess('Logs')).toBe(false)
+
+    store.user = { role: 'waiter' }
+    expect(store.canAccess('Logs')).toBe(false)
+  })
 })

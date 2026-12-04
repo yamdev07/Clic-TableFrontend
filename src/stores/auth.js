@@ -15,7 +15,7 @@ const ROLE_LABELS = {
 const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
   admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
-  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments'],
+  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Logs'],
   waiter: ['Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
   cashier: ['Payments', 'Orders', 'Menu'],
