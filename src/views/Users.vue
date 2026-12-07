@@ -189,6 +189,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+import { hasOtherManager, roleError } from '@/utils/userRoles'
 
 const authStore = useAuthStore()
 
@@ -221,11 +222,7 @@ const formError = ref('')
 
 const form = ref({ name: '', email: '', role: 'waiter', password: '' })
 
-const hasExistingManager = computed(() =>
-  users.value.some(
-    u => u.role === 'manager' && u.is_active && u.id !== editingUser.value?.id
-  )
-)
+const hasExistingManager = computed(() => hasOtherManager(users.value, editingUser.value))
 
 const isRoleDisabled = (roleValue) => {
   if (roleValue === 'manager') return hasExistingManager.value
@@ -288,8 +285,9 @@ const saveUser = async () => {
   if (!form.value.name.trim()) { formError.value = 'Le nom est requis'; return }
   if (!editingUser.value && !form.value.email.trim()) { formError.value = 'L\'email est requis'; return }
   if (!editingUser.value && !form.value.password) { formError.value = 'Le mot de passe est requis'; return }
-  if (form.value.role === 'admin' || isRoleDisabled(form.value.role)) {
-    formError.value = 'Ce rôle n\'est pas disponible'
+   const roleProblem = roleError(form.value.role, { editing: editingUser.value, users: users.value })
+  if (roleProblem) {
+    formError.value = roleProblem
     return
   }
 
