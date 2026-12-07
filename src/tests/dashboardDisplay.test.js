@@ -125,6 +125,12 @@ describe('salesBars', () => {
   it('accepte l’absence de données', () => {
     expect(salesBars(null)).toEqual([])
   })
+
+  it('un seul jour écoulé : pas de « meilleur jour »', () => {
+    const bars = salesBars({ labels: ['Lun', 'Mar'], values: [12000, null] })
+
+    expect(bars[0]).toMatchObject({ value: 12000, height: 100, peak: false })
+  })
 })
 
 describe('defaultSelectedIndex', () => {
@@ -152,6 +158,12 @@ describe('selectedDay', () => {
 
   it('un jour à venir n’a ni valeur ni comparaison', () => {
     expect(selectedDay(sales, 2)).toMatchObject({ future: true, value: '', comparison: null, comparisonLabel: '' })
+  })
+
+  it('un seul jour écoulé : ni pic ni comparaison à la moyenne', () => {
+    const one = { labels: ['Lun', 'Mar'], values: [12000, null], average: 12000 }
+
+    expect(selectedDay(one, 0)).toMatchObject({ value: '12 000 F CFA', peak: false, comparison: null, comparisonLabel: '' })
   })
 
   it('le mois nomme le jour par son numéro', () => {
@@ -192,10 +204,16 @@ describe('salesSummary et trendInfo', () => {
 
 describe('serviceInfo', () => {
   it('durée moyenne et part des plats prêts en moins de 15 minutes', () => {
-    expect(serviceInfo({ avg_wait_minutes: 18, ready_under_15_pct: 88 })).toEqual({
-      empty: false, value: '18 min', fast: '88 %', percent: 88,
+       expect(serviceInfo({ avg_wait_minutes: 18, ready_under_15_pct: 88 })).toEqual({
+      empty: false, value: '18 min', fast: '88 %', percent: 100,
     })
-    expect(serviceInfo({ avg_wait_minutes: 9, ready_under_15_pct: 88.5 }).fast).toBe('88,5 %')
+    expect(serviceInfo({ avg_wait_minutes: 9, ready_under_15_pct: 88.5 })).toMatchObject({ fast: '88,5 %', percent: 60 })
+  })
+
+  it('moins d’une minute en moyenne : « < 1 min », arc vide', () => {
+    expect(serviceInfo({ avg_wait_minutes: 0, ready_under_15_pct: 100 })).toEqual({
+      empty: false, value: '< 1 min', fast: '100 %', percent: 0,
+    })
   })
 
   it('aucun plat prêt aujourd’hui : état vide, pas de zéro inventé', () => {

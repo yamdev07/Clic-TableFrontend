@@ -202,6 +202,13 @@ describe('écran Tableau de bord', () => {
     expect(find(wrapper, 'empty-service').text()).toContain('Aucun plat préparé aujourd’hui')
     expect(find(wrapper, 'service-minutes').exists()).toBe(false)
   })
+  it('moins d’une minute de préparation : « < 1 min »', async () => {
+    respond({ overrides: { service: { avg_wait_minutes: 0, ready_under_15_pct: 100 } } })
+    await mountAs()
+
+    expect(find(wrapper, 'service-minutes').text()).toBe('< 1 min')
+    expect(find(wrapper, 'service-fast').text()).toBe('100 %')
+  })
 
   it('meilleures ventes : rang, nom, quantité et chiffre d’affaires', async () => {
     await mountAs()

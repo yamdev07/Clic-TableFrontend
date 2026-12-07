@@ -50,6 +50,9 @@ const COMPARISONS = {
   equal: 'Égal à la moyenne',
 }
 
+// Même seuil que le backend (clé ready_under_15_pct)
+const SERVICE_THRESHOLD_MINUTES = 15
+
 const count = (value) => Number(value) || 0
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
 const cleanSpaces = (text) => text.replace(/[\u202f\u00a0]/g, ' ')
@@ -133,7 +136,8 @@ export function salesBars(sales) {
   const values = sales?.values ?? []
   const present = values.filter((v) => !isMissing(v)).map(Number)
   const max = present.length ? Math.max(...present) : 0
-  const peakIndex = max > 0 ? values.findIndex((v) => !isMissing(v) && Number(v) === max) : -1
+  // Avec un seul jour écoulé, « meilleur jour » ne veut rien dire : pas de pic
+  const peakIndex = max > 0 && present.length > 1 ? values.findIndex((v) => !isMissing(v) && Number(v) === max) : -1
 
   return labels.map((label, index) => {
     const raw = values[index]
@@ -165,8 +169,10 @@ export function selectedDay(sales, index, period = 'week') {
   if (!bar) return null
 
   const average = count(sales?.average)
+  const elapsed = (sales?.values ?? []).filter((v) => !isMissing(v)).length
   let comparison = null
-  if (!bar.future && average > 0) {
+  // Avec un seul jour écoulé, le jour égale la moyenne par définition : pas de comparaison
+  if (!bar.future && average > 0 && elapsed > 1) {
     comparison = bar.value > average ? 'above' : bar.value < average ? 'below' : 'equal'
   }
 
@@ -202,12 +208,15 @@ export function serviceInfo(service) {
   const minutes = service?.avg_wait_minutes
   if (isMissing(minutes)) return { empty: true, value: '', fast: '', percent: 0 }
 
-  const percent = Math.min(100, Math.max(0, count(service.ready_under_15_pct)))
+   const average = count(minutes)
+  const fastPct = Math.min(100, Math.max(0, count(service.ready_under_15_pct)))
   return {
     empty: false,
-    value: `${count(minutes)} min`,
-    fast: `${cleanSpaces(pctFormat.format(percent))} %`,
-    percent,
+    // La moyenne est arrondie à la minute : 0 veut dire moins de 30 secondes
+    value: average === 0 ? '< 1 min' : `${average} min`,
+    fast: `${cleanSpaces(pctFormat.format(fastPct))} %`,
+    // Remplissage de l'arc : durée moyenne rapportée au seuil (arc plein = 15 min ou plus)
+    percent: Math.min(100, Math.round((average / SERVICE_THRESHOLD_MINUTES) * 100)),
   }
 }
 
