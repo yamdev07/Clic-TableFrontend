@@ -204,7 +204,9 @@
 
         <footer class="zm-foot">
           <p v-if="shown?.closed" class="zm-ok" data-test="archived-note">Rapport Z N° {{ shown.sequenceNumber }} archivé</p>
-          <p v-else class="zm-muted">La validation fige définitivement la période comptable (une clôture par jour).</p>
+        <p v-else class="zm-muted">
+  La validation fige la clôture de cette date (1 clôture par jour) ; la période suivante restera ouverte jusqu'à sa clôture à partir du lendemain.
+</p>
           <div class="zm-foot-btns">
             <button type="button" class="zm-btn" @click="$emit('close')">Fermer</button>
             <button
