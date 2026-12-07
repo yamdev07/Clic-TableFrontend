@@ -1,15 +1,10 @@
 import api from '@/services/api'
 
 export const dashboardService = {
-  // { tables, occupiedTables, activeOrders, todayRevenue, todayOrders }
-  async fetchStats() {
-    const res = await api.get('/stats')
+  // period : 'week' (lundi au dimanche) ou 'month' (jour par jour)
+  // { period, cards, sales, service, best_sellers, activity, recent_orders }
+  async fetchDashboard(period = 'week') {
+    const res = await api.get('/dashboard', { params: { period } })
     return res.data
-  },
-
-  async fetchRecentOrders(limit = 10) {
-    const res = await api.get('/orders', { params: { per_page: limit } })
-    const body = res.data
-    return Array.isArray(body) ? body : (body?.data ?? [])
   },
 }
