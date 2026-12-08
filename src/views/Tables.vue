@@ -583,8 +583,9 @@ for (let i = sorted.length; i < target; i++) {
         await this.loadTables()
         this.showConfig = false
         toast.success('Configuration appliquée', { description: `${target} table${target > 1 ? 's' : ''} configurée${target > 1 ? 's' : ''}` })
-      } catch (error) {
-        toast.error('Erreur configuration', { description: error.response?.data?.message || 'Impossible d\'appliquer la configuration' })
+           } catch {
+        // api.js affiche déjà l'erreur. On recharge pour montrer l'état réel après un échec en cours de route.
+        await this.loadTables()
       } finally {
         this.configLoading = false
       }

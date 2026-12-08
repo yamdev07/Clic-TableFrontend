@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Tables from '@/views/Tables.vue'
 import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/composables/useNotif'
 
 vi.mock('@/services/api', () => ({
   default: {
@@ -211,5 +212,41 @@ describe('écran Plan des tables : droits selon le rôle', () => {
     await vi.advanceTimersByTimeAsync(60000)
     expect(api.get).toHaveBeenCalledTimes(1)
   })
+
 })
+describe('écran Plan des tables : configuration', () => {
+  let wrapper
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.get.mockResolvedValue({
+      data: [{ id: 't1', number: '1', capacity: 4, status: 'free', x_position: 50, y_position: 50, current_order: null }],
+    })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it("un échec d'application n'ajoute pas de toast d'erreur en plus de celui d'api.js", async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role: 'admin' }
+    wrapper = mount(Tables, {
+      global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } },
+    })
+    await flushPromises()
+
+    api.put.mockRejectedValueOnce({ response: { status: 422, data: { message: 'Invalide' } } })
+    await wrapper.find('[data-test="config-button"]').trigger('click')
+    await wrapper.find('.action-btn.primary').trigger('click')
+    await flushPromises()
+
+    expect(api.put).toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
 })
