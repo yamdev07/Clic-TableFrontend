@@ -513,7 +513,8 @@ export default {
 
     // ── Comptoir drag ──
        startDragComptoir(event) {
-      if (!this.canManageFloor || !this.dragMode) return
+          if (!this.canManageFloor || !this.dragMode) return
+      event.preventDefault()
       event.stopPropagation()
       this.draggingComptoir = true
       this.comptoirDragStartX = event.clientX - this.comptoir.x

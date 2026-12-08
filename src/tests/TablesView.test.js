@@ -105,4 +105,12 @@ describe('écran Plan des tables : droits selon le rôle', () => {
     await wrapper.findAll('[data-test="table-item"]')[0].trigger('mousedown', { clientX: 60, clientY: 60 })
     expect(wrapper.vm.draggingTable).toBeNull()
   })
+    it('le glisser du comptoir empêche la sélection par défaut du navigateur', async () => {
+    await mountAs('admin')
+    await wrapper.setData({ dragMode: true })
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 60, clientY: 560 })
+    wrapper.find('.comptoir').element.dispatchEvent(event)
+    expect(wrapper.vm.draggingComptoir).toBe(true)
+    expect(event.defaultPrevented).toBe(true)
+  })
 })
