@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import Tables from '@/views/Tables.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/composables/useNotif'
+import tablesSource from '@/views/Tables.vue?raw'
 
 vi.mock('@/services/api', () => ({
   default: {
@@ -248,5 +249,31 @@ describe('écran Plan des tables : configuration', () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 })
+describe('écran Plan des tables : couleurs de statut', () => {
+  const style = tablesSource.slice(tablesSource.indexOf('<style scoped>')).toLowerCase()
 
+  it('aucune couleur de statut en dur dans le style', () => {
+    for (const code of [
+      '#22d37a', '#ff4848', '#ffcc00', '#4da8ff',
+      '34, 211, 122', '255, 70', '255, 72', '255, 204', '77, 166', '77, 168',
+    ]) {
+      expect(style, code).not.toContain(code)
+    }
+  })
+
+  it('le point, la légende et le halo utilisent les variables du thème', () => {
+      const block = (selector) => {
+      const match = style.match(new RegExp(`${selector.replace(/\./g, '\\.')}\\s*\\{[^}]*\\}`))
+      expect(match, `sélecteur introuvable : ${selector}`).not.toBeNull()
+      return match[0]
+    }
+    for (const [name, variable] of [
+      ['free', '--success'], ['occupied', '--danger'], ['reserved', '--gold'], ['dirty', '--silver'],
+    ]) {
+           expect(block(`.status-dot.${name}`), `status-dot ${name}`).toContain(`var(${variable})`)
+      expect(block(`.ldot.${name}`), `ldot ${name}`).toContain(`var(${variable})`)
+      expect(block(`.table-item.${name}`), `halo ${name}`).toContain(`var(${variable})`)
+    }
+  })
+})
 })

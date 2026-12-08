@@ -759,10 +759,10 @@ for (let i = sorted.length; i < target; i++) {
 .table-item.dragging  { cursor: grabbing; z-index: 100; }
 
 /* Halo coloré selon le statut */
-.table-item.free     { filter: drop-shadow(0 0 10px rgba(34, 211, 122, 0.18)); }
-.table-item.occupied { filter: drop-shadow(0 0 14px rgba(255, 70,  70,  0.30)); }
-.table-item.reserved { filter: drop-shadow(0 0 14px rgba(255, 204,  0,  0.25)); }
-.table-item.dirty    { filter: drop-shadow(0 0 14px rgba(77, 166, 255, 0.25)); }
+.table-item.free     { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--success) 18%, transparent)); }
+.table-item.occupied { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--danger) 30%, transparent)); }
+.table-item.reserved { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 25%, transparent)); }
+.table-item.dirty    { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--silver) 25%, transparent)); }
 .table-item.dragging { filter: brightness(1.2) drop-shadow(0 8px 24px rgba(0,0,0,0.7)) !important; }
 .table-item.drag-collision { filter: brightness(1.1) drop-shadow(0 0 18px rgba(255, 60, 60, 0.9)) !important; }
 
@@ -972,22 +972,21 @@ for (let i = sorted.length; i < target; i++) {
 }
 
 .status-dot.free {
-  background: #22d37a;
-  box-shadow: 0 0 0 2px rgba(34, 211, 122, 0.3), 0 0 9px rgba(34, 211, 122, 0.7);
+  background: var(--success);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 30%, transparent), 0 0 9px color-mix(in srgb, var(--success) 70%, transparent);
 }
 .status-dot.occupied {
-  background: #ff4848;
-  box-shadow: 0 0 0 2px rgba(255, 72, 72, 0.3), 0 0 9px rgba(255, 72, 72, 0.7);
+  background: var(--danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 30%, transparent), 0 0 9px color-mix(in srgb, var(--danger) 70%, transparent);
 }
 .status-dot.reserved {
-  background: #ffcc00;
-  box-shadow: 0 0 0 2px rgba(255, 204, 0, 0.3), 0 0 9px rgba(255, 204, 0, 0.7);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent), 0 0 9px color-mix(in srgb, var(--gold) 70%, transparent);
 }
 .status-dot.dirty {
-  background: #4da8ff;
-  box-shadow: 0 0 0 2px rgba(77, 168, 255, 0.3), 0 0 9px rgba(77, 168, 255, 0.7);
+  background: var(--silver);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--silver) 30%, transparent), 0 0 9px color-mix(in srgb, var(--silver) 70%, transparent);
 }
-
 /* ── Drag handle ── */
 .drag-handle {
   position: absolute;
@@ -1359,10 +1358,10 @@ for (let i = sorted.length; i < target; i++) {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.ldot.free     { background: #22d37a; box-shadow: 0 0 5px rgba(34,211,122,0.7); }
-.ldot.occupied { background: #ff4848; box-shadow: 0 0 5px rgba(255,72,72,0.7); }
-.ldot.reserved { background: #ffcc00; box-shadow: 0 0 5px rgba(255,204,0,0.7); }
-.ldot.dirty    { background: #4da8ff; box-shadow: 0 0 5px rgba(77,168,255,0.7); }
+.ldot.free     { background: var(--success); box-shadow: 0 0 5px color-mix(in srgb, var(--success) 70%, transparent); }
+.ldot.occupied { background: var(--danger);  box-shadow: 0 0 5px color-mix(in srgb, var(--danger) 70%, transparent); }
+.ldot.reserved { background: var(--gold);    box-shadow: 0 0 5px color-mix(in srgb, var(--gold) 70%, transparent); }
+.ldot.dirty    { background: var(--silver);  box-shadow: 0 0 5px color-mix(in srgb, var(--silver) 70%, transparent); }
 
 /* ── Config card (modale large) ── */
 .config-card {
