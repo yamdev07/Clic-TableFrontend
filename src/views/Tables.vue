@@ -21,7 +21,10 @@
             </svg>
             Actualiser
           </button>
-                    <button
+                      <button v-if="canManageFloor" data-test="new-space-button" class="btn-ghost" @click="openNewSpace">
+            + Créer un espace
+          </button>
+          <button
             v-if="canManageFloor"
             data-test="move-button"
             class="btn-drag"
@@ -46,6 +49,20 @@
            <p v-if="isReadOnly" data-test="readonly-note" class="readonly-note">
         Consultation seule · Encaissement uniquement dans Paiements &amp; Caisse
       </p>
+
+         <div v-if="!loading && spaces.length" class="space-bar" data-test="space-bar">
+        <span class="space-label">Espaces :</span>
+        <button
+          v-for="s in spaces"
+          :key="s.name"
+          data-test="space-tab"
+          class="space-tab"
+          :class="{ active: currentSpace === s.name }"
+          @click="selectSpace(s.name)"
+        >
+          {{ s.name }} <span class="space-count">{{ s.count }}</span>
+        </button>
+      </div>
 
       <!-- Skeleton chargement -->
       <div v-if="loading" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;padding:24px;">
@@ -97,7 +114,7 @@
           </div>
 
           <div
-            v-for="table in tables"
+                       v-for="table in visibleTables"
                        :key="table.id"
             data-test="table-item"
             class="table-item"
@@ -205,6 +222,58 @@
       <div v-else class="detail-empty">Cliquez sur une table pour voir son détail</div>
     </div>
 
+       <!-- ── Modale création d'un espace ── -->
+    <Transition name="modal">
+      <div v-if="showNewSpace" class="modal-overlay" @click="closeNewSpace">
+        <div class="config-card" @click.stop>
+          <div class="modal-header">
+            <div>
+              <p class="modal-eyebrow">Salle de restaurant</p>
+              <h2 class="modal-title">Créer un nouvel espace</h2>
+            </div>
+            <button class="modal-close" @click="closeNewSpace">×</button>
+          </div>
+
+          <div class="config-section">
+            <p class="config-section-label">Nom de l'espace</p>
+            <input
+              data-test="space-name-input"
+              class="space-input"
+              type="text"
+              maxlength="60"
+              v-model="newSpaceName"
+              placeholder="ex : Jardin du restaurant, Terrasse..."
+            />
+          </div>
+
+          <div class="config-section">
+            <p class="config-section-label">Suggestions rapides</p>
+            <div class="space-suggestions">
+              <button
+                v-for="s in spaceSuggestions"
+                :key="s"
+                data-test="space-suggestion"
+                class="btn-apply-all"
+                @click="newSpaceName = s"
+              >{{ s }}</button>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <p class="config-section-label">Nombre de tables initiales</p>
+            <input data-test="space-count-input" class="space-input" type="number" min="1" max="30" v-model.number="newSpaceCount" />
+          </div>
+
+          <div class="modal-actions">
+            <button data-test="space-submit" class="action-btn primary" :disabled="!canCreateSpace" @click="createSpace">
+              {{ spaceLoading ? 'Création en cours…' : "Créer l'espace" }}
+            </button>
+            <button class="action-btn ghost" @click="closeNewSpace">Annuler</button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <!-- ── Modale configuration des tables ── -->
     <Transition name="modal">
       <div v-if="showConfig" class="modal-overlay" @click="closeConfig">
@@ -310,7 +379,13 @@ export default {
     return {
           tables: [],
       loading: true, // vrai seulement jusqu'au premier chargement
-          selectedTableId: null,
+              selectedTableId: null,
+      activeSpace: null,
+      showNewSpace: false,
+      newSpaceName: '',
+      newSpaceCount: 8,
+      spaceLoading: false,
+      spaceSuggestions: ['Terrasse', 'Jardin du restaurant', 'Salle principale', 'Rooftop VIP', 'Véranda Panoramique'],
       statusOptions: [
         { value: 'free', label: 'Libre' },
         { value: 'occupied', label: 'Occupée' },
@@ -365,6 +440,25 @@ export default {
     canChangeStatus() {
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
+        // Espaces dans l'ordre d'apparition, avec leur nombre de tables
+    spaces() {
+      const counts = new Map()
+      for (const t of this.tables) {
+        const name = this.spaceOf(t)
+        counts.set(name, (counts.get(name) ?? 0) + 1)
+      }
+      return [...counts].map(([name, count]) => ({ name, count }))
+    },
+    currentSpace() {
+      return this.spaces.some((s) => s.name === this.activeSpace) ? this.activeSpace : (this.spaces[0]?.name ?? null)
+    },
+    visibleTables() {
+      return this.tables.filter((t) => this.spaceOf(t) === this.currentSpace)
+    },
+    canCreateSpace() {
+      const count = Number(this.newSpaceCount)
+      return !this.spaceLoading && this.newSpaceName.trim() !== '' && Number.isInteger(count) && count >= 1 && count <= 30
+    },
     occupiedCount() {
       return this.tables.filter(t => t.status === 'occupied').length
     },
@@ -416,6 +510,37 @@ export default {
       if (!this.canManageFloor) return
             this.dragMode = !this.dragMode
       this.selectedTableId = null
+    },
+        spaceOf(table) {
+      return table.space || 'Salle principale'
+    },
+    selectSpace(name) {
+      this.activeSpace = name
+      this.selectedTableId = null
+    },
+    openNewSpace() {
+      if (!this.canManageFloor) return
+      this.newSpaceName = ''
+      this.newSpaceCount = 8
+      this.showNewSpace = true
+    },
+    closeNewSpace() {
+      this.showNewSpace = false
+    },
+    async createSpace() {
+      if (!this.canManageFloor || !this.canCreateSpace) return
+      const name = this.newSpaceName.trim()
+      this.spaceLoading = true
+      try {
+        await api.post('/tables/spaces', { name, table_count: Number(this.newSpaceCount) })
+        await this.loadTables()
+        this.selectSpace(name)
+        this.showNewSpace = false
+      } catch {
+        // api.js affiche déjà l'erreur
+      } finally {
+        this.spaceLoading = false
+      }
     },
       selectTable(table) {
       this.selectedTableId = this.selectedTableId === table.id ? null : table.id
@@ -521,7 +646,8 @@ export default {
       const MARGIN = 8 // minimum gap between tables
       const step = SIZE + MARGIN
       for (const other of this.tables) {
-        if (other.id === movingTable.id) continue
+              if (other.id === movingTable.id) continue
+        if (this.spaceOf(other) !== this.spaceOf(movingTable)) continue
         const dx = Math.abs(movingTable.x_position - other.x_position)
         const dy = Math.abs(movingTable.y_position - other.y_position)
         if (dx < step && dy < step) return true
@@ -1594,6 +1720,37 @@ for (let i = sorted.length; i < target; i++) {
 .table-item.selected .table-surface { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 820px) { .detail-wrap { padding: 0 16px 20px; } }
 .order-total { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+/* ── Espaces ── */
+.space-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.space-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.space-tab {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.space-tab.active { background: var(--brand-soft); border-color: var(--brand-button); color: var(--brand-text); font-weight: 600; }
+.space-count {
+  font-size: 11px; padding: 1px 8px; border-radius: 99px;
+  background: var(--surface-2); color: var(--text-muted);
+}
+.space-tab.active .space-count { background: var(--brand-button); color: var(--sidebar-text-active); }
+.space-input {
+  width: 100%; box-sizing: border-box;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.space-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
   margin: 0;

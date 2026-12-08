@@ -12,6 +12,7 @@ vi.mock('@/services/api', () => ({
     get: vi.fn(),
     put: vi.fn(),
     patch: vi.fn(),
+    post: vi.fn(),
     interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
   },
 }))
@@ -463,6 +464,107 @@ describe('écran Plan des tables : CSS', () => {
     for (const selector of ['.modal-overlay', '.modal-header', '.modal-actions', '.modal-close', '.config-card']) {
       expect(style, selector).toContain(selector)
     }
+  })
+})
+describe('écran Plan des tables : espaces', () => {
+  let wrapper
+
+  const mk = (id, number, space, x) => ({
+    id, number, capacity: 4, status: 'free', x_position: x, y_position: 50, rotation: 0, current_order: null, space,
+  })
+  const data = [mk('t1', '1', 'Salle principale', 50), mk('t2', '2', 'Salle principale', 200), mk('t3', '3', 'Terrasse', 50)]
+
+  const mountAs = async (role = 'admin') => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role }
+    wrapper = mount(Tables, { global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } } })
+    await flushPromises()
+  }
+  const tabs = () => wrapper.findAll('[data-test="space-tab"]')
+  const items = () => wrapper.findAll('[data-test="table-item"]')
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.get.mockResolvedValue({ data })
+    api.post.mockResolvedValue({ data: {} })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it("un onglet par espace avec son nombre de tables", async () => {
+    await mountAs()
+    expect(tabs()).toHaveLength(2)
+    expect(tabs()[0].text()).toContain('Salle principale')
+    expect(tabs()[0].text()).toContain('2')
+    expect(tabs()[1].text()).toContain('Terrasse')
+    expect(tabs()[1].text()).toContain('1')
+  })
+
+  it("le plan n'affiche que les tables de l'espace choisi", async () => {
+    await mountAs()
+    expect(items()).toHaveLength(2)
+    await tabs()[1].trigger('click')
+    expect(items()).toHaveLength(1)
+    expect(items()[0].find('.table-num').text()).toBe('3')
+  })
+
+  it("changer d'espace désélectionne la table", async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Table 1')
+    await tabs()[1].trigger('click')
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Cliquez sur une table')
+  })
+
+  it('une table sans espace est classée dans la salle principale', async () => {
+    api.get.mockResolvedValue({ data: [{ ...data[0], space: undefined }] })
+    await mountAs()
+    expect(tabs()).toHaveLength(1)
+    expect(tabs()[0].text()).toContain('Salle principale')
+  })
+
+  it('le bouton « Créer un espace » est réservé à l\'admin et au gérant', async () => {
+    for (const [role, allowed] of [['admin', true], ['manager', true], ['waiter', false], ['cashier', false]]) {
+      await mountAs(role)
+      expect(wrapper.find('[data-test="new-space-button"]').exists(), role).toBe(allowed)
+      wrapper.unmount()
+    }
+  })
+
+  it('créer un espace envoie le nom et le nombre, puis affiche le nouvel espace', async () => {
+    await mountAs()
+    await wrapper.find('[data-test="new-space-button"]').trigger('click')
+    await wrapper.find('[data-test="space-name-input"]').setValue('Jardin')
+    await wrapper.find('[data-test="space-count-input"]').setValue(2)
+
+    api.get.mockResolvedValue({ data: [...data, mk('t4', '4', 'Jardin', 40), mk('t5', '5', 'Jardin', 185)] })
+    await wrapper.find('[data-test="space-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith('/tables/spaces', { name: 'Jardin', table_count: 2 })
+    expect(tabs()).toHaveLength(3)
+    expect(items()).toHaveLength(2)
+    expect(wrapper.find('[data-test="space-name-input"]').exists()).toBe(false)
+  })
+
+  it('une suggestion remplit le nom, un nom vide bloque la création', async () => {
+    await mountAs()
+    await wrapper.find('[data-test="new-space-button"]').trigger('click')
+    expect(wrapper.find('[data-test="space-submit"]').attributes('disabled')).toBeDefined()
+    await wrapper.findAll('[data-test="space-suggestion"]')[0].trigger('click')
+    expect(wrapper.find('[data-test="space-name-input"]').element.value).not.toBe('')
+    expect(wrapper.find('[data-test="space-submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it("la collision ignore les tables d'un autre espace", async () => {
+    await mountAs()
+    const base = { x_position: 50, y_position: 50 }
+    expect(wrapper.vm.hasCollision({ id: 'tx', space: 'Terrasse', ...base, x_position: 200 })).toBe(false)
+    expect(wrapper.vm.hasCollision({ id: 'tx', space: 'Salle principale', ...base })).toBe(true)
   })
 })
 })
