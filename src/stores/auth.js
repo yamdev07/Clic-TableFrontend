@@ -18,7 +18,7 @@ const ROLE_PERMISSIONS = {
   manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Logs'],
   waiter: ['Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
-  cashier: ['Payments', 'Orders', 'Menu'],
+   cashier: ['Payments', 'Orders', 'Tables', 'Menu'],
 }
 
 const ROLE_HOME = {
