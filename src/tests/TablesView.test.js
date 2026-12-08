@@ -162,4 +162,54 @@ describe('écran Plan des tables : droits selon le rôle', () => {
       expect(wrapper.text()).toContain('Libérer la table')
     })
   })
+  describe('écran Plan des tables : chargement', () => {
+  let wrapper
+
+  const mountAs = async (role = 'admin') => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role }
+    wrapper = mount(Tables, {
+      global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } },
+    })
+    await flushPromises()
+  }
+
+  const table = { id: 't1', number: '1', capacity: 4, status: 'free', x_position: 50, y_position: 50, current_order: null }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    localStorage.clear()
+    api.get.mockResolvedValue({ data: [table] })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  it('« Actualiser » ne vide pas le plan pendant le rechargement', async () => {
+    await mountAs()
+    expect(wrapper.findAll('[data-test="table-item"]')).toHaveLength(1)
+
+    let release
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { release = resolve }))
+    await wrapper.find('.btn-ghost').trigger('click')
+
+    expect(wrapper.findAll('[data-test="table-item"]')).toHaveLength(1)
+
+    release({ data: [table] })
+    await flushPromises()
+    expect(wrapper.findAll('[data-test="table-item"]')).toHaveLength(1)
+  })
+
+  it('aucun rechargement automatique après 30 secondes', async () => {
+    await mountAs()
+    expect(api.get).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+})
 })

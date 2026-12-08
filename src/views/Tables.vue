@@ -316,8 +316,8 @@ export default {
   data() {
     const savedComptoir = JSON.parse(localStorage.getItem('comptoir_position') || 'null')
     return {
-      tables: [],
-      loading: true,
+          tables: [],
+      loading: true, // vrai seulement jusqu'au premier chargement
       selectedTable: null,
       dragMode: false,
       draggingTable: null,
@@ -378,19 +378,16 @@ export default {
     },
   },
   mounted() {
-    this.loadTables()
-    this.interval = setInterval(this.loadTables, 30000)
+       this.loadTables()
     window.addEventListener('mousemove', this.onDrag)
     window.addEventListener('mouseup', this.stopDrag)
   },
   beforeUnmount() {
-    clearInterval(this.interval)
-    window.removeEventListener('mousemove', this.onDrag)
+       window.removeEventListener('mousemove', this.onDrag)
     window.removeEventListener('mouseup', this.stopDrag)
   },
   methods: {
-    async loadTables() {
-      this.loading = true
+      async loadTables() {
       try {
         const response = await api.get('/tables')
         this.tables = response.data
