@@ -21,7 +21,9 @@
             </svg>
             Actualiser
           </button>
-          <button
+                    <button
+            v-if="canManageFloor"
+            data-test="move-button"
             class="btn-drag"
             :class="{ active: dragMode }"
             @click="toggleDragMode"
@@ -31,7 +33,7 @@
             </svg>
             {{ dragMode ? 'Terminer déplacement' : 'Déplacer tables' }}
           </button>
-          <button class="btn-config" @click="openConfig">
+                  <button v-if="canManageFloor" data-test="config-button" class="btn-config" @click="openConfig">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2"/>
@@ -40,6 +42,10 @@
           </button>
         </div>
       </div>
+
+           <p v-if="isReadOnly" data-test="readonly-note" class="readonly-note">
+        Consultation seule · Encaissement uniquement dans Paiements &amp; Caisse
+      </p>
 
       <!-- Skeleton chargement -->
       <div v-if="loading" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;padding:24px;">
@@ -92,7 +98,8 @@
 
           <div
             v-for="table in tables"
-            :key="table.id"
+                       :key="table.id"
+            data-test="table-item"
             class="table-item"
             :class="[table.status, { dragging: draggingTable === table.id, 'drag-mode': dragMode, 'drag-collision': draggingTable === table.id && table._collision }]"
             :style="{ left: table.x_position + 'px', top: table.y_position + 'px' }"
@@ -261,7 +268,8 @@
             </div>
           </div>
 
-          <div class="modal-actions">
+                   <div class="modal-actions">
+            <template v-if="!isReadOnly">
             <button v-if="selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -287,6 +295,7 @@
               </svg>
               Marquer propre
             </button>
+                       </template>
             <button @click="closeModal" class="action-btn ghost">Fermer</button>
           </div>
         </div>
@@ -298,9 +307,13 @@
 <script>
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
+import { useAuthStore } from '@/stores/auth'
 
 export default {
   name: 'TablesView',
+  setup() {
+    return { authStore: useAuthStore() }
+  },
   data() {
     const savedComptoir = JSON.parse(localStorage.getItem('comptoir_position') || 'null')
     return {
@@ -328,7 +341,16 @@ export default {
       },
     }
   },
-  computed: {
+   computed: {
+    // Déplacer et configurer : admin et gérant (le backend refuse les autres rôles)
+    canManageFloor() {
+      const role = this.authStore.user?.role
+      return role === 'admin' || role === 'manager'
+    },
+    // Le caissier consulte le plan sans agir dessus
+    isReadOnly() {
+      return this.authStore.user?.role === 'cashier'
+    },
     occupiedCount() {
       return this.tables.filter(t => t.status === 'occupied').length
     },
@@ -379,7 +401,8 @@ export default {
         this.loading = false
       }
     },
-    toggleDragMode() {
+        toggleDragMode() {
+      if (!this.canManageFloor) return
       this.dragMode = !this.dragMode
       this.selectedTable = null
     },
@@ -413,15 +436,16 @@ export default {
         console.error('Erreur libération table', error)
       }
     },
-    openOrder(table) {
+       openOrder(table) {
+      if (this.isReadOnly) return
       if (table.status === 'free') this.$router.push(`/orders/new/${table.id}`)
       else if (table.status === 'occupied') this.$router.push('/orders')
     },
     getStatusLabel(status) {
       return { free: 'Libre', occupied: 'Occupée', reserved: 'Réservée', dirty: 'À nettoyer' }[status] || status
     },
-    startDrag(event, table) {
-      if (!this.dragMode) return
+      startDrag(event, table) {
+      if (!this.canManageFloor || !this.dragMode) return
       event.preventDefault()
       this.draggingTable = table.id
       this.dragStartX = event.clientX - table.x_position
@@ -488,9 +512,8 @@ export default {
     },
 
     // ── Comptoir drag ──
-    startDragComptoir(event) {
-      if (!this.dragMode) return
-      event.preventDefault()
+       startDragComptoir(event) {
+      if (!this.canManageFloor || !this.dragMode) return
       event.stopPropagation()
       this.draggingComptoir = true
       this.comptoirDragStartX = event.clientX - this.comptoir.x
@@ -1533,6 +1556,17 @@ for (let i = sorted.length; i < target; i++) {
   font-size: 12.5px;
   color: var(--gold-text);
   margin-top: 16px;
+}
+/* ── Consultation seule (caissier) ── */
+.readonly-note {
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 /* ── Responsive ── */
