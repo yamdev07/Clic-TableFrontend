@@ -78,15 +78,13 @@ describe('écran Plan des tables : droits selon le rôle', () => {
     expect(find(wrapper, 'config-button').exists()).toBe(false)
   })
 
-  it("le détail d'une table n'offre au caissier que « Fermer »", async () => {
+   it("le détail d'une table n'offre au caissier aucune action", async () => {
     await mountAs('cashier')
     await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
     expect(wrapper.text()).toContain('Table 1')
     expect(wrapper.text()).not.toContain('Nouvelle commande')
-    expect(wrapper.text()).toContain('Fermer')
-
-    await wrapper.findAll('[data-test="table-item"]')[1].trigger('click')
-    expect(wrapper.text()).not.toContain('Marquer propre')
+    expect(wrapper.findAll('[data-test^="status-"]')).toHaveLength(0)
+    expect(find(wrapper, 'rotate-button').exists()).toBe(false)
   })
 
   it('le serveur garde les actions du détail', async () => {
@@ -152,16 +150,18 @@ describe('écran Plan des tables : droits selon le rôle', () => {
       expect(wrapper.text()).toContain('ORD-20261208-HKYGNM')
     })
 
-    it('« Libérer la table » est absent quand une commande est en cours', async () => {
+        it('les statuts sont bloqués quand une commande est en cours', async () => {
       await mountAs('admin')
       await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
-      expect(wrapper.text()).not.toContain('Libérer la table')
+      for (const s of ['free', 'occupied', 'reserved', 'dirty']) {
+        expect(find(wrapper, `status-${s}`).attributes('disabled'), s).toBeDefined()
+      }
     })
 
-    it('« Libérer la table » reste proposé pour une table occupée sans commande', async () => {
+    it('une table occupée sans commande peut être libérée', async () => {
       await mountAs('admin')
       await wrapper.findAll('[data-test="table-item"]')[1].trigger('click')
-      expect(wrapper.text()).toContain('Libérer la table')
+      expect(find(wrapper, 'status-free').attributes('disabled')).toBeUndefined()
     })
   })
   describe('écran Plan des tables : chargement', () => {
@@ -335,6 +335,103 @@ describe('écran Plan des tables : rotation', () => {
     await wrapper.find('[data-test="rotate-button"]').trigger('click')
     await flushPromises()
     expect(api.patch).toHaveBeenCalledWith('/tables/t2/rotate', { rotation: 0 })
+  })
+})
+describe('écran Plan des tables : panneau de détail', () => {
+  let wrapper
+
+  const base = { capacity: 4, rotation: 0, y_position: 50, current_order: null }
+  const free = { ...base, id: 't1', number: '1', status: 'free', x_position: 50 }
+  const dirty = { ...base, id: 't2', number: '2', status: 'dirty', x_position: 200 }
+  const busy = {
+    ...base, id: 't3', number: '3', status: 'occupied', x_position: 350, current_order_id: 'o1',
+    current_order: { id: 'o1', order_number: 'ORD-1-ABC', items: [{ id: 'i1', item_name: 'Pastels au Thon', quantity: 2 }] },
+  }
+
+  const mountAs = async (role = 'admin') => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role }
+    wrapper = mount(Tables, { global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } } })
+    await flushPromises()
+  }
+  const items = () => wrapper.findAll('[data-test="table-item"]')
+  const status = (s) => wrapper.find(`[data-test="status-${s}"]`)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.get.mockResolvedValue({ data: [free, dirty, busy] })
+    api.patch.mockResolvedValue({ data: {} })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it("sans sélection le panneau invite à cliquer, et un clic n'ouvre aucune modale", async () => {
+    await mountAs()
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Cliquez sur une table')
+    await items()[0].trigger('click')
+    expect(wrapper.find('.modal-overlay').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Table 1')
+  })
+
+  it('recliquer sur la même table la désélectionne', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await items()[0].trigger('click')
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Cliquez sur une table')
+  })
+
+  it('affiche les plats de la commande en cours', async () => {
+    await mountAs()
+    await items()[2].trigger('click')
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('2x Pastels au Thon')
+  })
+
+  it("« Occupée » n'est jamais cliquable, « Réservée » envoie le statut puis recharge", async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    expect(status('occupied').attributes('disabled')).toBeDefined()
+    await status('reserved').trigger('click')
+    await flushPromises()
+    expect(api.patch).toHaveBeenCalledWith('/tables/t1/status', { status: 'reserved' })
+    expect(api.get).toHaveBeenCalledTimes(2)
+  })
+
+  it('une table à nettoyer repasse libre', async () => {
+    await mountAs()
+    await items()[1].trigger('click')
+    await status('free').trigger('click')
+    await flushPromises()
+    expect(api.patch).toHaveBeenCalledWith('/tables/t2/status', { status: 'free' })
+  })
+
+  it('admin, gérant et serveur ont les statuts, pas le caissier', async () => {
+    for (const [role, allowed] of [['admin', true], ['manager', true], ['waiter', true], ['cashier', false]]) {
+      await mountAs(role)
+      await items()[0].trigger('click')
+      expect(status('free').exists(), role).toBe(allowed)
+      wrapper.unmount()
+    }
+  })
+
+  it('le panneau se vide en mode déplacement', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await wrapper.setData({ dragMode: true })
+    expect(wrapper.find('.detail-card').exists()).toBe(false)
+  })
+
+  it('la sélection survit au rechargement', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    api.get.mockResolvedValue({ data: [{ ...free, status: 'reserved' }, dirty, busy] })
+    await wrapper.find('.btn-ghost').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Table 1')
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Réservée')
   })
 })
 })

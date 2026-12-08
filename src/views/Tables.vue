@@ -101,7 +101,7 @@
                        :key="table.id"
             data-test="table-item"
             class="table-item"
-            :class="[table.status, { dragging: draggingTable === table.id, 'drag-mode': dragMode, 'drag-collision': draggingTable === table.id && table._collision }]"
+            :class="[table.status, { selected: selectedTableId === table.id, dragging: draggingTable === table.id, 'drag-mode': dragMode, 'drag-collision': draggingTable === table.id && table._collision }]"
             :style="{ left: table.x_position + 'px', top: table.y_position + 'px' }"
             @mousedown="startDrag($event, table)"
             @click="!dragMode && selectTable(table)"
@@ -149,6 +149,59 @@
           </div>
         </div>
       </div>
+    </div>
+
+      <!-- ── Panneau de détail de la table (fixe, sous le plan) ── -->
+    <div class="detail-wrap" data-test="detail-panel">
+      <div v-if="selectedTable && !dragMode" class="detail-card">
+        <div class="detail-head">
+          <div>
+            <p class="modal-eyebrow">Détails</p>
+            <h2 class="modal-title">Table {{ selectedTable.number }}</h2>
+          </div>
+          <span class="status-pill" :class="selectedTable.status">{{ getStatusLabel(selectedTable.status) }}</span>
+        </div>
+
+        <div class="detail-grid">
+          <div class="info-cell">
+            <span class="info-label">Capacité</span>
+            <span class="info-val">{{ selectedTable.capacity }} personnes</span>
+          </div>
+          <div v-if="selectedTable.current_order" class="info-cell">
+            <span class="info-label">Commande en cours</span>
+            <span class="info-val mono">#{{ selectedTable.current_order.order_number }}</span>
+            <ul class="order-items">
+              <li v-for="item in selectedTable.current_order.items || []" :key="item.id">{{ item.quantity }}x {{ item.item_name }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <template v-if="canChangeStatus">
+          <div class="status-grid">
+            <button
+              v-for="s in statusOptions"
+              :key="s.value"
+              :data-test="`status-${s.value}`"
+              class="status-btn"
+              :class="{ active: selectedTable.status === s.value }"
+              :disabled="isStatusDisabled(s.value)"
+              @click="setStatus(s.value)"
+            >
+              <span class="ldot" :class="s.value"></span>{{ s.label }}
+            </button>
+          </div>
+          <p v-if="selectedTable.current_order" class="detail-note">
+            Commande en cours : les statuts sont bloqués tant que la table est occupée par une commande.
+          </p>
+        </template>
+
+        <div class="detail-actions">
+          <button v-if="!isReadOnly && selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">Nouvelle commande</button>
+          <button v-if="!isReadOnly && selectedTable.status === 'occupied'" @click="viewOrder" class="action-btn secondary">Voir commandes</button>
+          <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">Pivoter 90°</button>
+        </div>
+      </div>
+      <div v-else class="detail-empty">Cliquez sur une table pour voir son détail</div>
     </div>
 
     <!-- ── Modale configuration des tables ── -->
@@ -238,74 +291,6 @@
         </div>
       </div>
     </Transition>
-
-    <!-- ── Modal détail table ── -->
-    <Transition name="modal">
-      <div v-if="selectedTable && !dragMode" class="modal-overlay" @click="closeModal">
-        <div class="modal-card" @click.stop>
-          <div class="modal-header">
-            <div>
-              <p class="modal-eyebrow">Détails</p>
-              <h2 class="modal-title">Table {{ selectedTable.number }}</h2>
-            </div>
-            <button class="modal-close" @click="closeModal">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="modal-info-grid">
-            <div class="info-cell">
-              <span class="info-label">Statut</span>
-              <span class="status-pill" :class="selectedTable.status">{{ getStatusLabel(selectedTable.status) }}</span>
-            </div>
-            <div class="info-cell">
-              <span class="info-label">Capacité</span>
-              <span class="info-val">{{ selectedTable.capacity }} personnes</span>
-            </div>
-                        <div v-if="selectedTable.current_order" class="info-cell full">
-              <span class="info-label">Commande en cours</span>
-              <span class="info-val mono">#{{ selectedTable.current_order.order_number }}</span>
-            </div>
-          </div>
-
-                   <div class="modal-actions">
-            <template v-if="!isReadOnly">
-            <button v-if="selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              Nouvelle commande
-            </button>
-            <button v-if="selectedTable.status === 'occupied'" @click="viewOrder" class="action-btn secondary">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" stroke="currentColor" stroke-width="1.5"/>
-                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
-              </svg>
-              Voir commandes
-            </button>
-            <button v-if="selectedTable.status === 'occupied' && !selectedTable.current_order" @click="forceFreeTabe" class="action-btn warning">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              Libérer la table
-            </button>
-            <button v-if="selectedTable.status === 'dirty'" @click="cleanTable" class="action-btn warning">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                <path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              Marquer propre
-            </button>
-                       </template>
-                       <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">
-              Pivoter 90°
-            </button>
-            <button @click="closeModal" class="action-btn ghost">Fermer</button>
-          </div>
-        </div>
-      </div>
-    </Transition>
   </div>
 </template>
 
@@ -324,7 +309,13 @@ export default {
     return {
           tables: [],
       loading: true, // vrai seulement jusqu'au premier chargement
-      selectedTable: null,
+          selectedTableId: null,
+      statusOptions: [
+        { value: 'free', label: 'Libre' },
+        { value: 'occupied', label: 'Occupée' },
+        { value: 'reserved', label: 'Réservée' },
+        { value: 'dirty', label: 'À nettoyer' },
+      ],
       dragMode: false,
       draggingTable: null,
       dragStartX: 0,
@@ -358,6 +349,15 @@ export default {
     },
         // Pivoter : admin, gérant et serveur (le backend refuse les autres rôles)
     canRotate() {
+
+      return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
+    },
+        // La table sélectionnée suit les rechargements (on garde l'identifiant, pas l'objet)
+    selectedTable() {
+      return this.tables.find((t) => t.id === this.selectedTableId) ?? null
+    },
+    // Changer le statut : admin, gérant et serveur (le backend refuse les autres rôles)
+    canChangeStatus() {
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
     occupiedCount() {
@@ -409,14 +409,11 @@ export default {
     },
         toggleDragMode() {
       if (!this.canManageFloor) return
-      this.dragMode = !this.dragMode
-      this.selectedTable = null
+            this.dragMode = !this.dragMode
+      this.selectedTableId = null
     },
-    selectTable(table) {
-      this.selectedTable = table
-    },
-    closeModal() {
-      this.selectedTable = null
+      selectTable(table) {
+      this.selectedTableId = this.selectedTableId === table.id ? null : table.id
     },
     newOrder() {
       this.$router.push(`/orders/new/${this.selectedTable.id}`)
@@ -424,22 +421,18 @@ export default {
     viewOrder() {
       this.$router.push('/orders')
     },
-    async cleanTable() {
-      try {
-        await api.patch(`/tables/${this.selectedTable.id}/status`, { status: 'free' })
-        await this.loadTables()
-        this.closeModal()
-      } catch (error) {
-        console.error('Erreur nettoyage', error)
-      }
+        // Occupée n'est jamais choisi à la main, et rien ne change quand une commande est en cours
+    isStatusDisabled(status) {
+      return !this.canChangeStatus || !!this.selectedTable?.current_order || status === 'occupied'
     },
-    async forceFreeTabe() {
+    async setStatus(status) {
+      const table = this.selectedTable
+      if (!table || this.isStatusDisabled(status) || status === table.status) return
       try {
-        await api.patch(`/tables/${this.selectedTable.id}/status`, { status: 'free' })
+        await api.patch(`/tables/${table.id}/status`, { status })
         await this.loadTables()
-        this.closeModal()
-      } catch (error) {
-        console.error('Erreur libération table', error)
+      } catch {
+        // api.js affiche déjà l'erreur
       }
     },
         async rotateTable() {
@@ -448,7 +441,6 @@ export default {
       try {
         await api.patch(`/tables/${this.selectedTable.id}/rotate`, { rotation })
         await this.loadTables()
-        this.selectedTable = this.tables.find((t) => t.id === this.selectedTable.id) ?? null
       } catch {
         // api.js affiche déjà l'erreur
       }
@@ -1585,6 +1577,39 @@ for (let i = sorted.length; i < target; i++) {
   inset: 0;
   transition: transform 0.3s ease;
 }
+/* ── Panneau de détail fixe ── */
+.detail-wrap { padding: 0 36px 32px; }
+.detail-card,
+.detail-empty {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+.detail-empty { text-align: center; font-size: 13px; color: var(--text-muted); }
+.detail-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.order-items { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--text); }
+.status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.status-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.status-btn.active { border-color: var(--brand-button); background: var(--brand-soft); color: var(--brand-text); font-weight: 600; }
+.status-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.detail-note { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+.detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.detail-actions .action-btn { width: auto; padding: 10px 18px; }
+.table-item.selected .table-surface { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 820px) { .detail-wrap { padding: 0 16px 20px; } }
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
   margin: 0;
