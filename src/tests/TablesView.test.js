@@ -434,4 +434,19 @@ describe('écran Plan des tables : panneau de détail', () => {
     expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Réservée')
   })
 })
+describe('écran Plan des tables : CSS', () => {
+  const style = tablesSource.slice(tablesSource.indexOf('<style scoped>'))
+
+  it("l'ancienne modale de détail ne laisse aucune règle orpheline", () => {
+    for (const selector of ['.modal-card', '.modal-info-grid', '.info-cell.full', '.action-btn.warning']) {
+      expect(style, selector).not.toContain(selector)
+    }
+  })
+
+  it('les classes encore utilisées par la configuration restent définies', () => {
+    for (const selector of ['.modal-overlay', '.modal-header', '.modal-actions', '.modal-close', '.config-card']) {
+      expect(style, selector).toContain(selector)
+    }
+  })
+})
 })

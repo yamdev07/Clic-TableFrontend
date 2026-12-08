@@ -1022,17 +1022,6 @@ for (let i = sorted.length; i < target; i++) {
   backdrop-filter: blur(4px);
 }
 
-.modal-card {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 28px;
-  width: 90%;
-  max-width: 380px;
-  box-shadow: 0 24px 48px color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
-}
-
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -1074,12 +1063,6 @@ for (let i = sorted.length; i < target; i++) {
   color: var(--text);
 }
 
-.modal-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 24px;
-}
 
 .info-cell {
   display: flex;
@@ -1091,9 +1074,6 @@ for (let i = sorted.length; i < target; i++) {
   padding: 12px 14px;
 }
 
-.info-cell.full {
-  grid-column: 1 / -1;
-}
 
 .info-label {
   font-size: 10px;
@@ -1153,8 +1133,6 @@ for (let i = sorted.length; i < target; i++) {
 .action-btn.primary:hover { background: var(--brand-hover); }
 .action-btn.secondary { background: var(--brand-soft); color: var(--brand-text); }
 .action-btn.secondary:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--brand-button) 20%); }
-.action-btn.warning { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-text); }
-.action-btn.warning:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 .action-btn.ghost {
   background: var(--surface);
   border: 1px solid var(--border);
