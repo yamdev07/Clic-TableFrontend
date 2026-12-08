@@ -276,4 +276,65 @@ describe('écran Plan des tables : couleurs de statut', () => {
     }
   })
 })
+describe('écran Plan des tables : rotation', () => {
+  let wrapper
+
+  const base = { capacity: 6, status: 'free', x_position: 50, y_position: 50, current_order: null }
+  const flat = { ...base, id: 't1', number: '1', rotation: 0 }
+  const turned = { ...base, id: 't2', number: '2', rotation: 90, x_position: 200 }
+
+  const mountAs = async (role) => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role }
+    wrapper = mount(Tables, {
+      global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } },
+    })
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.get.mockResolvedValue({ data: [flat, turned] })
+    api.patch.mockResolvedValue({ data: {} })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it('une table à 90° est pivotée dans le plan, une table à 0° ne l\'est pas', async () => {
+    await mountAs('admin')
+    const items = wrapper.findAll('[data-test="table-item"]')
+    expect(items[0].find('.table-body').attributes('style') || '').not.toContain('rotate')
+    expect(items[1].find('.table-body').attributes('style')).toContain('rotate(90deg)')
+  })
+
+  it('admin, gérant et serveur peuvent pivoter, pas le caissier', async () => {
+    for (const [role, allowed] of [['admin', true], ['manager', true], ['waiter', true], ['cashier', false]]) {
+      await mountAs(role)
+      await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
+      expect(wrapper.find('[data-test="rotate-button"]').exists(), role).toBe(allowed)
+      wrapper.unmount()
+    }
+  })
+
+  it('pivoter envoie 90 depuis 0, puis recharge le plan', async () => {
+    await mountAs('waiter')
+    await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
+    await wrapper.find('[data-test="rotate-button"]').trigger('click')
+    await flushPromises()
+    expect(api.patch).toHaveBeenCalledWith('/tables/t1/rotate', { rotation: 90 })
+    expect(api.get).toHaveBeenCalledTimes(2)
+  })
+
+  it('pivoter depuis 90 renvoie 0', async () => {
+    await mountAs('admin')
+    await wrapper.findAll('[data-test="table-item"]')[1].trigger('click')
+    await wrapper.find('[data-test="rotate-button"]').trigger('click')
+    await flushPromises()
+    expect(api.patch).toHaveBeenCalledWith('/tables/t2/rotate', { rotation: 0 })
+  })
+})
 })

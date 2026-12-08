@@ -107,6 +107,7 @@
             @click="!dragMode && selectTable(table)"
             @dblclick="!dragMode && openOrder(table)"
           >
+                       <div class="table-body" :style="table.rotation ? { transform: `rotate(${table.rotation}deg)` } : null">
             <!-- Table surface -->
             <div
               class="table-surface"
@@ -128,6 +129,8 @@
                 <div class="chair c-bottom-right"></div>
               </template>
             </div>
+
+           </div>
 
             <!-- Status dot -->
             <div class="status-dot" :class="table.status"></div>
@@ -295,6 +298,9 @@
               Marquer propre
             </button>
                        </template>
+                       <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">
+              Pivoter 90°
+            </button>
             <button @click="closeModal" class="action-btn ghost">Fermer</button>
           </div>
         </div>
@@ -349,6 +355,10 @@ export default {
     // Le caissier consulte le plan sans agir dessus
     isReadOnly() {
       return this.authStore.user?.role === 'cashier'
+    },
+        // Pivoter : admin, gérant et serveur (le backend refuse les autres rôles)
+    canRotate() {
+      return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
     occupiedCount() {
       return this.tables.filter(t => t.status === 'occupied').length
@@ -430,6 +440,17 @@ export default {
         this.closeModal()
       } catch (error) {
         console.error('Erreur libération table', error)
+      }
+    },
+        async rotateTable() {
+      if (!this.canRotate || !this.selectedTable) return
+      const rotation = this.selectedTable.rotation === 90 ? 0 : 90
+      try {
+        await api.patch(`/tables/${this.selectedTable.id}/rotate`, { rotation })
+        await this.loadTables()
+        this.selectedTable = this.tables.find((t) => t.id === this.selectedTable.id) ?? null
+      } catch {
+        // api.js affiche déjà l'erreur
       }
     },
        openOrder(table) {
@@ -1557,6 +1578,12 @@ for (let i = sorted.length; i < target; i++) {
   font-size: 12.5px;
   color: var(--gold-text);
   margin-top: 16px;
+}
+/* ── Rotation : surface et chaises tournent ensemble ── */
+.table-body {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.3s ease;
 }
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
