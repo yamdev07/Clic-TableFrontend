@@ -131,11 +131,16 @@ describe('écran Plan des tables : droits selon le rôle', () => {
       api.get.mockResolvedValue({ data: [withOrder, withoutOrder] })
     })
 
-    it("l'étiquette de la commande s'affiche sur la table qui en a une", async () => {
+      it("l'étiquette affiche le code court de la commande, le détail le numéro complet", async () => {
       await mountAs('admin')
       const items = wrapper.findAll('[data-test="table-item"]')
-      expect(items[0].text()).toContain('ORD-20261208-HKYGNM')
+      const tag = items[0].find('.table-order-tag')
+      expect(tag.text()).toBe('#HKYGNM')
+      expect(items[0].text()).not.toContain('ORD-20261208')
       expect(items[1].find('.table-order-tag').exists()).toBe(false)
+
+      await items[0].trigger('click')
+      expect(wrapper.find('.info-val.mono').text()).toBe('#ORD-20261208-HKYGNM')
     })
 
     it('le détail affiche la commande en cours', async () => {

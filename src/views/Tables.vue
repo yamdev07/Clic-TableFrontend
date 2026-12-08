@@ -113,7 +113,7 @@
               :class="{ round: table.capacity <= 4, rect: table.capacity > 4 }"
             >
               <span class="table-num">{{ table.number }}</span>
-              <span v-if="table.current_order" class="table-order-tag">#{{ table.current_order.order_number }}</span>            </div>
+                          <span v-if="table.current_order" class="table-order-tag">#{{ shortOrderCode(table.current_order.order_number) }}</span>          </div>
 
             <!-- Chairs -->
             <div class="chairs-wrap">
@@ -439,6 +439,10 @@ export default {
       if (this.isReadOnly) return
       if (table.status === 'free') this.$router.push(`/orders/new/${table.id}`)
       else if (table.status === 'occupied') this.$router.push('/orders')
+    },
+      // « ORD-20261208-HKYGNM » → « HKYGNM » : le numéro complet ne tient pas sur la table
+    shortOrderCode(orderNumber) {
+      return String(orderNumber ?? '').split('-').pop()
     },
     getStatusLabel(status) {
       return { free: 'Libre', occupied: 'Occupée', reserved: 'Réservée', dirty: 'À nettoyer' }[status] || status
