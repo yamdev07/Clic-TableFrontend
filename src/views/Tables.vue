@@ -113,8 +113,7 @@
               :class="{ round: table.capacity <= 4, rect: table.capacity > 4 }"
             >
               <span class="table-num">{{ table.number }}</span>
-              <span v-if="table.currentOrder" class="table-order-tag">#{{ table.currentOrder.order_number }}</span>
-            </div>
+              <span v-if="table.current_order" class="table-order-tag">#{{ table.current_order.order_number }}</span>            </div>
 
             <!-- Chairs -->
             <div class="chairs-wrap">
@@ -262,9 +261,9 @@
               <span class="info-label">Capacité</span>
               <span class="info-val">{{ selectedTable.capacity }} personnes</span>
             </div>
-            <div v-if="selectedTable.currentOrder" class="info-cell full">
+                        <div v-if="selectedTable.current_order" class="info-cell full">
               <span class="info-label">Commande en cours</span>
-              <span class="info-val mono">#{{ selectedTable.currentOrder.order_number }}</span>
+              <span class="info-val mono">#{{ selectedTable.current_order.order_number }}</span>
             </div>
           </div>
 
@@ -283,7 +282,7 @@
               </svg>
               Voir commandes
             </button>
-            <button v-if="selectedTable.status === 'occupied' && !selectedTable.currentOrder" @click="forceFreeTabe" class="action-btn warning">
+            <button v-if="selectedTable.status === 'occupied' && !selectedTable.current_order" @click="forceFreeTabe" class="action-btn warning">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>

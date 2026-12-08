@@ -113,4 +113,48 @@ describe('écran Plan des tables : droits selon le rôle', () => {
     expect(wrapper.vm.draggingComptoir).toBe(true)
     expect(event.defaultPrevented).toBe(true)
   })
+    describe('commande en cours (clé current_order du backend)', () => {
+    const withOrder = {
+      id: 't3', number: '2', capacity: 4, status: 'occupied',
+      x_position: 200, y_position: 50,
+      current_order_id: 'o1',
+      current_order: { id: 'o1', order_number: 'ORD-20261208-HKYGNM' },
+    }
+    const withoutOrder = {
+      id: 't4', number: '3', capacity: 4, status: 'occupied',
+      x_position: 350, y_position: 50,
+      current_order_id: null,
+      current_order: null,
+    }
+
+    beforeEach(() => {
+      api.get.mockResolvedValue({ data: [withOrder, withoutOrder] })
+    })
+
+    it("l'étiquette de la commande s'affiche sur la table qui en a une", async () => {
+      await mountAs('admin')
+      const items = wrapper.findAll('[data-test="table-item"]')
+      expect(items[0].text()).toContain('ORD-20261208-HKYGNM')
+      expect(items[1].find('.table-order-tag').exists()).toBe(false)
+    })
+
+    it('le détail affiche la commande en cours', async () => {
+      await mountAs('admin')
+      await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
+      expect(wrapper.text()).toContain('Commande en cours')
+      expect(wrapper.text()).toContain('ORD-20261208-HKYGNM')
+    })
+
+    it('« Libérer la table » est absent quand une commande est en cours', async () => {
+      await mountAs('admin')
+      await wrapper.findAll('[data-test="table-item"]')[0].trigger('click')
+      expect(wrapper.text()).not.toContain('Libérer la table')
+    })
+
+    it('« Libérer la table » reste proposé pour une table occupée sans commande', async () => {
+      await mountAs('admin')
+      await wrapper.findAll('[data-test="table-item"]')[1].trigger('click')
+      expect(wrapper.text()).toContain('Libérer la table')
+    })
+  })
 })
