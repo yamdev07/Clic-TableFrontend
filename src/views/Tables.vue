@@ -173,6 +173,7 @@
             <ul class="order-items">
               <li v-for="item in selectedTable.current_order.items || []" :key="item.id">{{ item.quantity }}x {{ item.item_name }}</li>
             </ul>
+                        <span v-if="orderTotal" data-test="order-total" class="order-total">Total {{ orderTotal }}</span>
           </div>
         </div>
 
@@ -298,7 +299,7 @@
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
-
+import { formatMoney } from '@/utils/cashDisplay'
 export default {
   name: 'TablesView',
   setup() {
@@ -355,6 +356,10 @@ export default {
         // La table sélectionnée suit les rechargements (on garde l'identifiant, pas l'objet)
     selectedTable() {
       return this.tables.find((t) => t.id === this.selectedTableId) ?? null
+    },
+        // Total tel que le backend le renvoie (vide s'il est absent)
+    orderTotal() {
+      return formatMoney(this.selectedTable?.current_order?.total)
     },
     // Changer le statut : admin, gérant et serveur (le backend refuse les autres rôles)
     canChangeStatus() {
@@ -1588,6 +1593,7 @@ for (let i = sorted.length; i < target; i++) {
 .detail-actions .action-btn { width: auto; padding: 10px 18px; }
 .table-item.selected .table-surface { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 820px) { .detail-wrap { padding: 0 16px 20px; } }
+.order-total { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
   margin: 0;

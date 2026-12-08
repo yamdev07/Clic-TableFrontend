@@ -5,6 +5,7 @@ import Tables from '@/views/Tables.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/composables/useNotif'
 import tablesSource from '@/views/Tables.vue?raw'
+import { formatMoney } from '@/utils/cashDisplay'
 
 vi.mock('@/services/api', () => ({
   default: {
@@ -432,6 +433,21 @@ describe('écran Plan des tables : panneau de détail', () => {
     await flushPromises()
     expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Table 1')
     expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Réservée')
+  })
+    it('affiche le total de la commande en cours', async () => {
+    api.get.mockResolvedValue({
+      data: [{ ...busy, current_order: { ...busy.current_order, total: 6765 } }],
+    })
+    await mountAs()
+    await items()[0].trigger('click')
+    expect(formatMoney(6765)).not.toBe('')
+    expect(wrapper.find('[data-test="order-total"]').text()).toContain(formatMoney(6765))
+  })
+
+  it("n'affiche aucun total quand le backend n'en renvoie pas", async () => {
+    await mountAs()
+    await items()[2].trigger('click')
+    expect(wrapper.find('[data-test="order-total"]').exists()).toBe(false)
   })
 })
 describe('écran Plan des tables : CSS', () => {
