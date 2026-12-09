@@ -217,6 +217,20 @@
           <button v-if="!isReadOnly && selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">Nouvelle commande</button>
           <button v-if="!isReadOnly && selectedTable.status === 'occupied'" @click="viewOrder" class="action-btn secondary">Voir commandes</button>
           <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">Pivoter 90°</button>
+                    <template v-if="canDelete">
+            <button
+              v-if="!confirmingDelete"
+              data-test="delete-button"
+              class="action-btn danger"
+              :disabled="!isDeletable"
+              @click="confirmingDelete = true"
+            >{{ isDeletable ? 'Supprimer la table' : 'Table non libre (non supprimable)' }}</button>
+            <template v-else>
+              <span class="detail-note">Supprimer définitivement la table {{ selectedTable.number }} ?</span>
+              <button data-test="delete-confirm" class="action-btn danger" @click="deleteTable">Confirmer la suppression</button>
+              <button data-test="delete-cancel" class="action-btn ghost" @click="confirmingDelete = false">Annuler</button>
+            </template>
+          </template>
         </div>
       </div>
       <div v-else class="detail-empty">Cliquez sur une table pour voir son détail</div>
@@ -381,7 +395,8 @@ export default {
           tables: [],
       loading: true, // vrai seulement jusqu'au premier chargement
               selectedTableId: null,
-      activeSpace: null,
+          activeSpace: null,
+      confirmingDelete: false,
       showNewSpace: false,
       newSpaceName: '',
       newSpaceCount: 8,
@@ -441,6 +456,13 @@ export default {
     canChangeStatus() {
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
+        // Supprimer : admin et gérant, et seulement une table libre sans commande
+    canDelete() {
+      return this.canManageFloor
+    },
+    isDeletable() {
+      return !!this.selectedTable && this.selectedTable.status === 'free' && !this.selectedTable.current_order
+    },
         // Espaces dans l'ordre d'apparition, avec leur nombre de tables
     spaces() {
       const counts = new Map()
@@ -475,6 +497,9 @@ export default {
     },
   },
   watch: {
+        selectedTableId() {
+      this.confirmingDelete = false
+    },
     'configForm.tableCount'(newVal) {
       const target = Math.max(1, Math.min(50, parseInt(newVal) || 1))
       if (this.configForm.tableCount !== target) {
@@ -545,6 +570,19 @@ export default {
         // api.js affiche déjà l'erreur
       } finally {
         this.spaceLoading = false
+      }
+    },
+        async deleteTable() {
+      const table = this.selectedTable
+      if (!this.canDelete || !table || !this.isDeletable) return
+      try {
+        await api.delete(`/tables/${table.id}`)
+        this.selectedTableId = null
+        await this.loadTables()
+      } catch {
+        // api.js affiche déjà l'erreur
+      } finally {
+        this.confirmingDelete = false
       }
     },
       selectTable(table) {
@@ -1725,6 +1763,10 @@ export default {
   font-family: var(--font-sans);
 }
 .space-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* ── Suppression d'une table ── */
+.action-btn.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.action-btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
   margin: 0;

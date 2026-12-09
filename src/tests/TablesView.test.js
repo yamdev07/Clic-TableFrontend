@@ -11,8 +11,10 @@ vi.mock('@/services/api', () => ({
   default: {
     get: vi.fn(),
     put: vi.fn(),
-    patch: vi.fn(),
     post: vi.fn(),
+    delete: vi.fn(),
+    patch: vi.fn(),
+
     interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
   },
 }))
@@ -660,6 +662,109 @@ describe("écran Plan des tables : configuration d'un espace", () => {
     await submit().trigger('click')
     await flushPromises()
     expect(api.put).toHaveBeenCalledWith('/tables/spaces/config', { space: 'Terrasse', tables: [{ capacity: 4 }] })
+  })
+})
+describe('écran Plan des tables : suppression', () => {
+  let wrapper
+
+  const mk = (id, number, extra = {}) => ({
+    id, number, capacity: 4, status: 'free', x_position: 50, y_position: 50, rotation: 0, current_order: null, space: 'Salle principale', ...extra,
+  })
+  const free = mk('t1', '1')
+  const reserved = mk('t2', '2', { status: 'reserved', x_position: 200 })
+  const busy = mk('t3', '3', { status: 'occupied', x_position: 350, current_order: { id: 'o1', order_number: 'ORD-1-ABC', items: [] } })
+
+  const mountAs = async (role = 'admin') => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role }
+    wrapper = mount(Tables, { global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } } })
+    await flushPromises()
+  }
+  const items = () => wrapper.findAll('[data-test="table-item"]')
+  const del = () => wrapper.find('[data-test="delete-button"]')
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.get.mockResolvedValue({ data: [free, reserved, busy] })
+    api.delete.mockResolvedValue({ data: null })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it('le bouton est réservé à l\'admin et au gérant', async () => {
+    for (const [role, allowed] of [['admin', true], ['manager', true], ['waiter', false], ['cashier', false]]) {
+      await mountAs(role)
+      await items()[0].trigger('click')
+      expect(del().exists(), role).toBe(allowed)
+      wrapper.unmount()
+    }
+  })
+
+  it("le bouton n'est actif que pour une table libre sans commande", async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    expect(del().attributes('disabled')).toBeUndefined()
+    await items()[1].trigger('click')
+    expect(del().attributes('disabled')).toBeDefined()
+    await items()[2].trigger('click')
+    expect(del().attributes('disabled')).toBeDefined()
+  })
+
+  it('une confirmation est demandée avant de supprimer', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await del().trigger('click')
+    expect(api.delete).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="delete-confirm"]').exists()).toBe(true)
+  })
+
+  it('annuler ne supprime rien', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await del().trigger('click')
+    await wrapper.find('[data-test="delete-cancel"]').trigger('click')
+    expect(api.delete).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="delete-confirm"]').exists()).toBe(false)
+  })
+
+  it('confirmer supprime la table, recharge le plan et vide le panneau', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await del().trigger('click')
+    api.get.mockResolvedValue({ data: [reserved, busy] })
+    await wrapper.find('[data-test="delete-confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(api.delete).toHaveBeenCalledWith('/tables/t1')
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(items()).toHaveLength(2)
+    expect(wrapper.find('[data-test="detail-panel"]').text()).toContain('Cliquez sur une table')
+  })
+
+  it('changer de table remet la confirmation à zéro', async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await del().trigger('click')
+    await items()[1].trigger('click')
+    await items()[0].trigger('click')
+    expect(wrapper.find('[data-test="delete-confirm"]').exists()).toBe(false)
+  })
+
+  it("un refus du backend garde la table et n'ajoute pas de toast", async () => {
+    await mountAs()
+    await items()[0].trigger('click')
+    await del().trigger('click')
+    api.delete.mockRejectedValueOnce({ response: { status: 422, data: { message: 'Refusé' } } })
+    await wrapper.find('[data-test="delete-confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(items()).toHaveLength(3)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="delete-confirm"]').exists()).toBe(false)
   })
 })
 })
