@@ -567,4 +567,99 @@ describe('écran Plan des tables : espaces', () => {
     expect(wrapper.vm.hasCollision({ id: 'tx', space: 'Salle principale', ...base })).toBe(true)
   })
 })
+describe("écran Plan des tables : configuration d'un espace", () => {
+  let wrapper
+
+  const mk = (id, number, space, extra = {}) => ({
+    id, number, capacity: 4, status: 'free', x_position: 50, y_position: 50, rotation: 0, current_order: null, space, ...extra,
+  })
+  const data = [
+    mk('t1', '1', 'Salle principale'),
+    mk('t2', '2', 'Salle principale'),
+    mk('t3', '3', 'Terrasse'),
+    mk('t4', '4', 'Terrasse'),
+  ]
+
+  const open = async (tables = data) => {
+    api.get.mockResolvedValue({ data: tables })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 'u1', name: 'Awa', role: 'admin' }
+    wrapper = mount(Tables, { global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } } })
+    await flushPromises()
+    await wrapper.findAll('[data-test="space-tab"]')[1].trigger('click')
+    await wrapper.find('[data-test="config-button"]').trigger('click')
+    await flushPromises()
+  }
+  const rows = () => wrapper.findAll('.config-table-row')
+  const submit = () => wrapper.find('.config-card .action-btn.primary')
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    api.put.mockResolvedValue({ data: {} })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  it("la fenêtre liste les tables de l'espace affiché avec leurs vrais numéros", async () => {
+    await open()
+    expect(rows()).toHaveLength(2)
+    expect(rows()[0].text()).toContain('Table 3')
+    expect(rows()[1].text()).toContain('Table 4')
+    expect(wrapper.find('.config-card').text()).not.toContain('Table 1')
+    expect(wrapper.find('.config-card').text()).toContain('Terrasse')
+  })
+
+  it('appliquer envoie un seul appel avec l\'espace et les capacités', async () => {
+    await open()
+    await rows()[0].findAll('.stepper-btn')[1].trigger('click')
+    await submit().trigger('click')
+    await flushPromises()
+
+    expect(api.put).toHaveBeenCalledTimes(1)
+    expect(api.put).toHaveBeenCalledWith('/tables/spaces/config', {
+      space: 'Terrasse',
+      tables: [{ capacity: 5 }, { capacity: 4 }],
+    })
+    expect(api.post).not.toHaveBeenCalled()
+    expect(wrapper.find('.config-card').exists()).toBe(false)
+  })
+
+  it('ajouter une table crée une ligne « Nouvelle table » envoyée au backend', async () => {
+    await open()
+    await wrapper.findAll('.config-card .stepper-btn')[1].trigger('click')
+    await flushPromises()
+    expect(rows()).toHaveLength(3)
+    expect(rows()[2].text()).toContain('Nouvelle table')
+
+    await submit().trigger('click')
+    await flushPromises()
+    expect(api.put.mock.calls[0][1].tables).toHaveLength(3)
+  })
+
+  it("retirer une table qui n'est pas libre bloque l'application", async () => {
+    await open([data[0], data[1], data[2], mk('t4', '4', 'Terrasse', { status: 'reserved' })])
+    await wrapper.findAll('.config-card .stepper-btn')[0].trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.config-warning').exists()).toBe(true)
+    expect(submit().attributes('disabled')).toBeDefined()
+    await submit().trigger('click')
+    expect(api.put).not.toHaveBeenCalled()
+  })
+
+  it('retirer une table libre est permis', async () => {
+    await open()
+    await wrapper.findAll('.config-card .stepper-btn')[0].trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.config-warning').exists()).toBe(false)
+    await submit().trigger('click')
+    await flushPromises()
+    expect(api.put).toHaveBeenCalledWith('/tables/spaces/config', { space: 'Terrasse', tables: [{ capacity: 4 }] })
+  })
+})
 })

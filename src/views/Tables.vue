@@ -280,7 +280,7 @@
         <div class="config-card" @click.stop>
           <div class="modal-header">
             <div>
-              <p class="modal-eyebrow">Salle de restaurant</p>
+                          <p class="modal-eyebrow">{{ currentSpace }}</p>
               <h2 class="modal-title">Configuration des tables</h2>
             </div>
             <button class="modal-close" @click="closeConfig">
@@ -328,8 +328,8 @@
             <div class="config-table-list">
               <div v-for="(t, i) in configForm.tables" :key="i" class="config-table-row">
                 <div class="config-table-num">
-                  <span class="table-num-badge">{{ i + 1 }}</span>
-                  <span>Table {{ i + 1 }}</span>
+                                   <span class="table-num-badge">{{ t.number ?? '+' }}</span>
+                  <span>{{ t.number ? 'Table ' + t.number : 'Nouvelle table' }}</span>
                 </div>
                 <div class="stepper small">
                   <button class="stepper-btn" @click="t.capacity = Math.max(1, t.capacity - 1)">−</button>
@@ -340,17 +340,18 @@
             </div>
           </div>
 
-          <!-- Avertissement tables occupées -->
-          <div v-if="occupiedExcessCount > 0" class="config-warning">
+
+                    <!-- Réduction impossible tant qu'une table à retirer n'est pas libre -->
+          <div v-if="configBlocked > 0" class="config-warning">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="currentColor" stroke-width="2"/>
               <path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            {{ occupiedExcessCount }} table{{ occupiedExcessCount > 1 ? 's' : '' }} occupée{{ occupiedExcessCount > 1 ? 's' : '' }} ne seront pas supprimées
+            Réduction impossible : {{ configBlocked }} table{{ configBlocked > 1 ? 's' : '' }} à retirer ne {{ configBlocked > 1 ? 'sont' : 'est' }} pas libre{{ configBlocked > 1 ? 's' : '' }}
           </div>
 
           <div class="modal-actions">
-            <button class="action-btn primary" @click="applyConfig" :disabled="configLoading">
+            <button class="action-btn primary" @click="applyConfig" :disabled="configLoading || configBlocked > 0">
               <svg v-if="!configLoading" width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
@@ -462,11 +463,15 @@ export default {
     occupiedCount() {
       return this.tables.filter(t => t.status === 'occupied').length
     },
-    occupiedExcessCount() {
-      const target = this.configForm.tableCount
-      if (!this.tables.length || this.tables.length <= target) return 0
-      const sorted = [...this.tables].sort((a, b) => a.number - b.number)
-      return sorted.slice(target).filter(t => t.status !== 'free').length
+       // Tables de l'espace affiché, dans l'ordre des numéros
+    spaceTablesSorted() {
+      return [...this.visibleTables].sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0))
+    },
+    // Tables à retirer qui ne sont pas libres : le backend refuserait toute la réduction
+    configBlocked() {
+      return this.spaceTablesSorted
+        .slice(this.configForm.tableCount)
+        .filter((t) => t.status !== 'free' || t.current_order).length
     },
   },
   watch: {
@@ -479,7 +484,7 @@ export default {
       const current = this.configForm.tables.length
       if (target > current) {
         for (let i = current; i < target; i++) {
-          this.configForm.tables.push({ capacity: this.configForm.defaultCapacity })
+                   this.configForm.tables.push({ capacity: this.configForm.defaultCapacity, number: null })
         }
       } else {
         this.configForm.tables = this.configForm.tables.slice(0, target)
@@ -666,15 +671,12 @@ export default {
     },
 
     // ── Configuration des tables ──
-    openConfig() {
-      const sorted = [...this.tables].sort((a, b) => a.number - b.number)
-      this.configForm.tableCount = sorted.length || 5
-      this.configForm.defaultCapacity = sorted.length > 0
-        ? Math.round(sorted.reduce((s, t) => s + t.capacity, 0) / sorted.length)
-        : 4
-      this.configForm.tables = sorted.length > 0
-        ? sorted.map(t => ({ capacity: t.capacity }))
-        : Array(5).fill(null).map(() => ({ capacity: 4 }))
+       openConfig() {
+      if (!this.canManageFloor || !this.currentSpace) return
+      const sorted = this.spaceTablesSorted
+      this.configForm.tableCount = sorted.length
+      this.configForm.defaultCapacity = Math.round(sorted.reduce((s, t) => s + t.capacity, 0) / sorted.length)
+      this.configForm.tables = sorted.map((t) => ({ capacity: t.capacity, number: t.number }))
       this.showConfig = true
     },
     closeConfig() {
@@ -689,46 +691,18 @@ export default {
         this.configForm.tableCount = target
         return
       }
+      if (this.configBlocked > 0 || !this.currentSpace) return
       this.configLoading = true
       try {
-        const sorted = [...this.tables].sort((a, b) => a.number - b.number)
-
-        // Supprimer les tables en excès (seulement si libres)
-        if (sorted.length > target) {
-          const excess = sorted.slice(target)
-          for (const t of excess) {
-            if (t.status === 'free') await api.delete(`/tables/${t.id}`)
-          }
-        }
-
-        // Mettre à jour les tables existantes
-        const updateCount = Math.min(target, sorted.length)
-        for (let i = 0; i < updateCount; i++) {
-          await api.put(`/tables/${sorted[i].id}`, {
-            number: sorted[i].number,
-            capacity: this.configForm.tables[i].capacity,
-            x_position: sorted[i].x_position,
-            y_position: sorted[i].y_position,
-          })
-        }
-
-       // Créer les nouvelles tables
-for (let i = sorted.length; i < target; i++) {
-  const col = i % 6
-  const row = Math.floor(i / 6)
-  await api.post('/tables', {
-    number: String(i + 1),
-    capacity: this.configForm.tables[i].capacity,
-    x_position: 40 + col * 145,
-    y_position: 40 + row * 145,
-  })
-}
-
+        await api.put('/tables/spaces/config', {
+          space: this.currentSpace,
+          tables: this.configForm.tables.map((t) => ({ capacity: t.capacity })),
+        })
         await this.loadTables()
         this.showConfig = false
         toast.success('Configuration appliquée', { description: `${target} table${target > 1 ? 's' : ''} configurée${target > 1 ? 's' : ''}` })
-           } catch {
-        // api.js affiche déjà l'erreur. On recharge pour montrer l'état réel après un échec en cours de route.
+      } catch {
+        // api.js affiche déjà l'erreur. On recharge pour montrer l'état réel.
         await this.loadTables()
       } finally {
         this.configLoading = false
