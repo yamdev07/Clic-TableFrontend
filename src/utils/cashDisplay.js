@@ -75,7 +75,9 @@ export function channelOf(method, operator) {
 // Une commande sans table est une commande à emporter.
 export function placeLabel(table) {
   const number = table?.number
-  return isBlank(number) || String(number).trim() === '' ? 'À emporter' : `Table ${number}`
+  if (isBlank(number) || String(number).trim() === '') return 'À emporter'
+  const space = isBlank(table?.space) ? '' : String(table.space).trim()
+  return space ? `Table ${number} · ${space}` : `Table ${number}`
 }
 
 // « 29/10/2026 à 10:07 » dans le fuseau du restaurant. Renvoie '' si la date est absente ou invalide.
@@ -173,7 +175,7 @@ function paidCard(row) {
     ordersCount: Number(row.orders_count ?? 1),
     orderId: firstOrder?.order_id ?? null,
     orderNumber: firstOrder?.order_number ? `#${firstOrder.order_number}` : '',
-    tableLabel: placeLabel({ number: row.table_number }),
+       tableLabel: placeLabel({ number: row.table_number, space: row.table_space }),
     serverName: row.waiter_name ?? '',
     dateLabel: formatDateTime(row.order_created_at),
     paidAtLabel: formatClock(row.created_at),
@@ -479,7 +481,7 @@ export function sessionReportView(report, restaurantName = '') {
     payments: (report.cash_payments ?? []).map((p) => ({
       id: p.id,
       orderNumber: `#${p.order_number}`,
-      place: placeLabel({ number: p.table_number }),
+           place: placeLabel({ number: p.table_number, space: p.table_space }),
       cashier: p.cashier ?? '',
       at: formatDateTime(p.paid_at),
       amount: formatMoney(p.amount),
