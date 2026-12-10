@@ -256,7 +256,7 @@ export function activityRows(entries, limit = 10) {
 export function recentOrderRows(orders, limit = 5) {
   return (orders ?? []).slice(0, limit).map((order) => {
     const status = STATUSES[order.status] ?? { label: order.status, tone: 'soft' }
-    const place = placeLabel({ number: order.table_number })
+       const place = placeLabel({ number: order.table_number, space: order.table_space })
     return {
       id: order.id,
       number: `#${order.order_number}`,

@@ -54,7 +54,9 @@ const props = defineProps({
 const emit = defineEmits(['confirm', 'cancel'])
 
 const place = computed(() =>
-  isTakeaway(props.order) ? 'Commande à emporter' : `Table ${props.order.table.number}`,
+  isTakeaway(props.order)
+    ? 'Commande à emporter'
+    : `Table ${props.order.table.number}${props.order.table.space ? ' · ' + props.order.table.space : ''}`,
 )
 const started = computed(() => hasStartedItem(props.order))
 const pillTone = (item) => (isStruck(item) ? 'red' : item.kitchen_status === 'pending' ? 'amber' : 'green')

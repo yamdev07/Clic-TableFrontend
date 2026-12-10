@@ -137,7 +137,7 @@
               <td>
                 <span v-if="isTakeaway(order)" class="or-takeaway"><ShoppingBag :size="13" /> À emporter</span>
                 <span v-else>
-                  <strong>Table {{ order.table.number }}</strong
+                                    <strong>Table {{ order.table.number }}<template v-if="order.table.space"> · {{ order.table.space }}</template></strong
                   ><template v-if="order.guest_count"> · {{ order.guest_count }} pers.</template>
                 </span>
               </td>

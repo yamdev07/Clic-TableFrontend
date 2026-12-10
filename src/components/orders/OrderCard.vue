@@ -8,7 +8,7 @@
     <div class="oc-meta">
       <div class="oc-meta-info">
         <span v-if="takeaway" class="oc-takeaway"><ShoppingBag :size="13" /> À emporter</span>
-        <strong v-else class="oc-table"><Grid2X2 :size="14" /> Table {{ order.table.number }}</strong>
+        <strong v-else class="oc-table"><Grid2X2 :size="14" /> Table {{ order.table.number }}<template v-if="order.table.space"> · {{ order.table.space }}</template></strong>
         <span v-if="takeaway" class="oc-sub"><Users :size="13" /> À emporter (Comptoir)</span>
         <span v-else-if="order.guest_count" class="oc-sub">
           <Users :size="13" /> {{ order.guest_count }} personnes à table

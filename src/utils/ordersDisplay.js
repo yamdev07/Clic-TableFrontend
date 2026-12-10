@@ -32,7 +32,11 @@ export function displayStatus(order) {
 
 export const isStruck = (item) => Boolean(item?.out_of_stock_at)
 export const isTakeaway = (order) => order?.type === 'takeaway' || !order?.table
-export const placeLabel = (order) => (isTakeaway(order) ? 'À emporter' : `Table ${order.table.number}`)
+export const placeLabel = (order) => {
+  if (isTakeaway(order)) return 'À emporter'
+  const space = order.table.space ? String(order.table.space).trim() : ''
+  return space ? `Table ${order.table.number} · ${space}` : `Table ${order.table.number}`
+}
 
 const STARTED = ['cooking', 'ready', 'served']
 

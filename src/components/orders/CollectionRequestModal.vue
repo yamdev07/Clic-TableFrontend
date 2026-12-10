@@ -12,7 +12,7 @@
           </div>
           <div class="cr-title-row">
             <h2 class="cr-title">
-              Demande d'encaissement · {{ order.table?.number ? `Table ${order.table.number}` : 'Comptoir' }}
+              Demande d'encaissement · {{ order.table?.number ? `Table ${order.table.number}${order.table.space ? ' · ' + order.table.space : ''}` : 'Comptoir' }}
             </h2>
             <button type="button" class="cr-close" aria-label="Fermer" @click="$emit('close')">✕</button>
           </div>
