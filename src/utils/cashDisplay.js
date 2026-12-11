@@ -314,15 +314,23 @@ const NO_SESSION_MESSAGE =
 const AMBIGUOUS_SESSION_MESSAGE =
   'Plusieurs sessions de caisse sont ouvertes : ouvrez une session à votre nom pour encaisser en espèces.'
 
-// Session à laquelle un encaissement en espèces sera rattaché. Même règle que le backend :
-// 1) la session ouverte par la personne qui encaisse ; 2) sinon l'unique session ouverte ;
-// 3) plusieurs sessions sans que l'une soit la sienne : refus. Aucune session : refus seulement
-// si le restaurant l'exige (requireOpenSession, null tant qu'il est inconnu).
-export function cashSessionTarget(registers = [], userId = null, requireOpenSession = null) {
+export function cashSessionTarget(registers = [], userId = null, requireOpenSession = null, onlyOwn = false) {
   const open = registers
     .filter((register) => register.open_session)
     .map((register) => ({ register, session: register.open_session }))
   const mine = userId ? open.filter((entry) => entry.session.opened_by?.id === userId) : []
+
+  // Caissière : seule sa propre session compte (le backend refuse sinon, quand le restaurant l'exige)
+  if (onlyOwn && mine.length === 0 && open.length > 0) {
+    const blocked = requireOpenSession === true
+    return {
+      state: 'none',
+      label: '',
+      blocked,
+      message: blocked ? 'Ouvrez votre propre session de caisse pour encaisser.' : '',
+    }
+  }
+
   const chosen = mine.length === 1 ? mine[0] : open.length === 1 ? open[0] : null
 
   if (chosen) {
