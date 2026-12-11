@@ -21,7 +21,7 @@
             </svg>
             Actualiser
           </button>
-                      <button v-if="canManageFloor" data-test="new-space-button" class="btn-ghost" @click="openNewSpace">
+          <button v-if="canManageFloor" data-test="new-space-button" class="btn-ghost" @click="openNewSpace">
             + Créer un espace
           </button>
           <button
@@ -36,7 +36,7 @@
             </svg>
             {{ dragMode ? 'Terminer déplacement' : 'Déplacer tables' }}
           </button>
-                  <button v-if="canManageFloor" data-test="config-button" class="btn-config" @click="openConfig">
+          <button v-if="canManageFloor" data-test="config-button" class="btn-config" @click="openConfig">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2"/>
@@ -46,11 +46,11 @@
         </div>
       </div>
 
-           <p v-if="isReadOnly" data-test="readonly-note" class="readonly-note">
+      <p v-if="isReadOnly" data-test="readonly-note" class="readonly-note">
         Consultation seule · Encaissement uniquement dans Paiements &amp; Caisse
       </p>
 
-         <div v-if="!loading && spaces.length" class="space-bar" data-test="space-bar">
+      <div v-if="!loading && spaces.length" class="space-bar" data-test="space-bar">
         <span class="space-label">Espaces :</span>
         <button
           v-for="s in spaces"
@@ -114,8 +114,8 @@
           </div>
 
           <div
-                       v-for="table in visibleTables"
-                       :key="table.id"
+            v-for="table in visibleTables"
+            :key="table.id"
             data-test="table-item"
             class="table-item"
             :class="[table.status, { selected: selectedTableId === table.id, dragging: draggingTable === table.id, 'drag-mode': dragMode, 'drag-collision': draggingTable === table.id && table._collision }]"
@@ -124,30 +124,26 @@
             @click="!dragMode && selectTable(table)"
             @dblclick="!dragMode && openOrder(table)"
           >
-                       <div class="table-body" :style="table.rotation ? { transform: `rotate(${table.rotation}deg)` } : null">
-            <!-- Table surface -->
-            <div
-              class="table-surface"
-              :class="{ round: table.capacity <= 4, rect: table.capacity > 4 }"
-            >
-              <span class="table-num">{{ table.number }}</span>
-                          <span v-if="table.current_order" class="table-order-tag">#{{ shortOrderCode(table.current_order.order_number) }}</span>          </div>
+            <div class="table-body" :style="table.rotation ? { transform: `rotate(${table.rotation}deg)` } : null">
+              <!-- Table surface -->
+              <div
+                class="table-surface"
+                :class="{ round: table.capacity <= 4, rect: table.capacity > 4 }"
+              >
+                <span class="table-num">{{ table.number }}</span>
+                <span v-if="table.current_order" class="table-order-tag">#{{ shortOrderCode(table.current_order.order_number) }}</span>
+              </div>
 
-            <!-- Chairs -->
-            <div class="chairs-wrap">
-              <div class="chair c-top"></div>
-              <div class="chair c-bottom"></div>
-              <div class="chair c-left"></div>
-              <div class="chair c-right"></div>
-              <template v-if="table.capacity > 4">
-                <div class="chair c-top-left"></div>
-                <div class="chair c-top-right"></div>
-                <div class="chair c-bottom-left"></div>
-                <div class="chair c-bottom-right"></div>
-              </template>
+              <!-- Chairs -->
+              <div class="chairs-wrap">
+                <div
+                  v-for="chair in getChairPositions(table.capacity, table.capacity > 4)"
+                  :key="chair.key"
+                  class="chair"
+                  :style="chair.style"
+                ></div>
+              </div>
             </div>
-
-           </div>
 
             <!-- Status dot -->
             <div class="status-dot" :class="table.status"></div>
@@ -168,7 +164,7 @@
       </div>
     </div>
 
-      <!-- ── Panneau de détail de la table (fixe, sous le plan) ── -->
+    <!-- ── Panneau de détail de la table (fixe, sous le plan) ── -->
     <div class="detail-wrap" data-test="detail-panel">
       <div v-if="selectedTable && !dragMode" class="detail-card">
         <div class="detail-head">
@@ -190,7 +186,7 @@
             <ul class="order-items">
               <li v-for="item in selectedTable.current_order.items || []" :key="item.id">{{ item.quantity }}x {{ item.item_name }}</li>
             </ul>
-                        <span v-if="orderTotal" data-test="order-total" class="order-total">Total {{ orderTotal }}</span>
+            <span v-if="orderTotal" data-test="order-total" class="order-total">Total {{ orderTotal }}</span>
           </div>
         </div>
 
@@ -217,7 +213,7 @@
           <button v-if="!isReadOnly && selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">Nouvelle commande</button>
           <button v-if="!isReadOnly && selectedTable.status === 'occupied'" @click="viewOrder" class="action-btn secondary">Voir commandes</button>
           <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">Pivoter 90°</button>
-                    <template v-if="canDelete">
+          <template v-if="canDelete">
             <button
               v-if="!confirmingDelete"
               data-test="delete-button"
@@ -236,7 +232,7 @@
       <div v-else class="detail-empty">Cliquez sur une table pour voir son détail</div>
     </div>
 
-       <!-- ── Modale création d'un espace ── -->
+    <!-- ── Modale création d'un espace ── -->
     <Transition name="modal">
       <div v-if="showNewSpace" class="modal-overlay" @click="closeNewSpace">
         <div class="config-card" @click.stop>
@@ -294,7 +290,7 @@
         <div class="config-card" @click.stop>
           <div class="modal-header">
             <div>
-                          <p class="modal-eyebrow">{{ currentSpace }}</p>
+              <p class="modal-eyebrow">{{ currentSpace }}</p>
               <h2 class="modal-title">Configuration des tables</h2>
             </div>
             <button class="modal-close" @click="closeConfig">
@@ -342,7 +338,7 @@
             <div class="config-table-list">
               <div v-for="(t, i) in configForm.tables" :key="i" class="config-table-row">
                 <div class="config-table-num">
-                                   <span class="table-num-badge">{{ t.number ?? '+' }}</span>
+                  <span class="table-num-badge">{{ t.number ?? '+' }}</span>
                   <span>{{ t.number ? 'Table ' + t.number : 'Nouvelle table' }}</span>
                 </div>
                 <div class="stepper small">
@@ -354,8 +350,7 @@
             </div>
           </div>
 
-
-                    <!-- Réduction impossible tant qu'une table à retirer n'est pas libre -->
+          <!-- Réduction impossible tant qu'une table à retirer n'est pas libre -->
           <div v-if="configBlocked > 0" class="config-warning">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="currentColor" stroke-width="2"/>
@@ -384,6 +379,7 @@ import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
 import { formatMoney } from '@/utils/cashDisplay'
+
 export default {
   name: 'TablesView',
   setup() {
@@ -392,10 +388,10 @@ export default {
   data() {
     const savedComptoir = JSON.parse(localStorage.getItem('comptoir_position') || 'null')
     return {
-          tables: [],
-      loading: true, // vrai seulement jusqu'au premier chargement
-              selectedTableId: null,
-          activeSpace: null,
+      tables: [],
+      loading: true,
+      selectedTableId: null,
+      activeSpace: null,
       confirmingDelete: false,
       showNewSpace: false,
       newSpaceName: '',
@@ -414,12 +410,10 @@ export default {
       dragStartY: 0,
       dragOriginalX: 0,
       dragOriginalY: 0,
-      // Comptoir
       comptoir: savedComptoir || { x: 40, y: 520 },
       draggingComptoir: false,
       comptoirDragStartX: 0,
       comptoirDragStartY: 0,
-      // Modal de configuration
       showConfig: false,
       configLoading: false,
       configForm: {
@@ -429,41 +423,32 @@ export default {
       },
     }
   },
-   computed: {
-    // Déplacer et configurer : admin et gérant (le backend refuse les autres rôles)
+  computed: {
     canManageFloor() {
       const role = this.authStore.user?.role
       return role === 'admin' || role === 'manager'
     },
-    // Le caissier consulte le plan sans agir dessus
     isReadOnly() {
       return this.authStore.user?.role === 'cashier'
     },
-        // Pivoter : admin, gérant et serveur (le backend refuse les autres rôles)
     canRotate() {
-
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
-        // La table sélectionnée suit les rechargements (on garde l'identifiant, pas l'objet)
     selectedTable() {
       return this.tables.find((t) => t.id === this.selectedTableId) ?? null
     },
-        // Total tel que le backend le renvoie (vide s'il est absent)
     orderTotal() {
       return formatMoney(this.selectedTable?.current_order?.total)
     },
-    // Changer le statut : admin, gérant et serveur (le backend refuse les autres rôles)
     canChangeStatus() {
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
-        // Supprimer : admin et gérant, et seulement une table libre sans commande
     canDelete() {
       return this.canManageFloor
     },
     isDeletable() {
       return !!this.selectedTable && this.selectedTable.status === 'free' && !this.selectedTable.current_order
     },
-        // Espaces dans l'ordre d'apparition, avec leur nombre de tables
     spaces() {
       const counts = new Map()
       for (const t of this.tables) {
@@ -485,11 +470,9 @@ export default {
     occupiedCount() {
       return this.tables.filter(t => t.status === 'occupied').length
     },
-       // Tables de l'espace affiché, dans l'ordre des numéros
     spaceTablesSorted() {
       return [...this.visibleTables].sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0))
     },
-    // Tables à retirer qui ne sont pas libres : le backend refuserait toute la réduction
     configBlocked() {
       return this.spaceTablesSorted
         .slice(this.configForm.tableCount)
@@ -497,19 +480,19 @@ export default {
     },
   },
   watch: {
-        selectedTableId() {
+    selectedTableId() {
       this.confirmingDelete = false
     },
     'configForm.tableCount'(newVal) {
       const target = Math.max(1, Math.min(50, parseInt(newVal) || 1))
       if (this.configForm.tableCount !== target) {
         this.configForm.tableCount = target
-        return // the watcher will re-trigger with the clamped value
+        return
       }
       const current = this.configForm.tables.length
       if (target > current) {
         for (let i = current; i < target; i++) {
-                   this.configForm.tables.push({ capacity: this.configForm.defaultCapacity, number: null })
+          this.configForm.tables.push({ capacity: this.configForm.defaultCapacity, number: null })
         }
       } else {
         this.configForm.tables = this.configForm.tables.slice(0, target)
@@ -517,16 +500,16 @@ export default {
     },
   },
   mounted() {
-       this.loadTables()
+    this.loadTables()
     window.addEventListener('mousemove', this.onDrag)
     window.addEventListener('mouseup', this.stopDrag)
   },
   beforeUnmount() {
-       window.removeEventListener('mousemove', this.onDrag)
+    window.removeEventListener('mousemove', this.onDrag)
     window.removeEventListener('mouseup', this.stopDrag)
   },
   methods: {
-      async loadTables() {
+    async loadTables() {
       try {
         const response = await api.get('/tables')
         this.tables = response.data
@@ -536,12 +519,12 @@ export default {
         this.loading = false
       }
     },
-        toggleDragMode() {
+    toggleDragMode() {
       if (!this.canManageFloor) return
-            this.dragMode = !this.dragMode
+      this.dragMode = !this.dragMode
       this.selectedTableId = null
     },
-        spaceOf(table) {
+    spaceOf(table) {
       return table.space || 'Salle principale'
     },
     selectSpace(name) {
@@ -572,7 +555,7 @@ export default {
         this.spaceLoading = false
       }
     },
-        async deleteTable() {
+    async deleteTable() {
       const table = this.selectedTable
       if (!this.canDelete || !table || !this.isDeletable) return
       try {
@@ -585,7 +568,7 @@ export default {
         this.confirmingDelete = false
       }
     },
-      selectTable(table) {
+    selectTable(table) {
       this.selectedTableId = this.selectedTableId === table.id ? null : table.id
     },
     newOrder() {
@@ -594,7 +577,6 @@ export default {
     viewOrder() {
       this.$router.push('/orders')
     },
-        // Occupée n'est jamais choisi à la main, et rien ne change quand une commande est en cours
     isStatusDisabled(status) {
       return !this.canChangeStatus || !!this.selectedTable?.current_order || status === 'occupied'
     },
@@ -608,7 +590,7 @@ export default {
         // api.js affiche déjà l'erreur
       }
     },
-        async rotateTable() {
+    async rotateTable() {
       if (!this.canRotate || !this.selectedTable) return
       const rotation = this.selectedTable.rotation === 90 ? 0 : 90
       try {
@@ -618,19 +600,44 @@ export default {
         // api.js affiche déjà l'erreur
       }
     },
-       openOrder(table) {
+    openOrder(table) {
       if (this.isReadOnly) return
       if (table.status === 'free') this.$router.push(`/orders/new/${table.id}`)
       else if (table.status === 'occupied') this.$router.push('/orders')
     },
-      // « ORD-20261208-HKYGNM » → « HKYGNM » : le numéro complet ne tient pas sur la table
     shortOrderCode(orderNumber) {
       return String(orderNumber ?? '').split('-').pop()
+    },
+    getChairPositions(capacity, isRect = false) {
+      const count = Math.max(0, Math.min(20, Number.parseInt(capacity, 10) || 0))
+      if (count === 0) return []
+
+      const center = 55
+      const radius = isRect ? 46 : 42
+      const size = count <= 4 ? 16 : count <= 8 ? 14 : 11
+
+      return Array.from({ length: count }, (_, idx) => {
+        const angleDeg = -90 + (360 / count) * idx
+        const angleRad = (angleDeg * Math.PI) / 180
+        const x = Number((center + radius * Math.cos(angleRad)).toFixed(2))
+        const y = Number((center + radius * Math.sin(angleRad)).toFixed(2))
+
+        return {
+          key: `chair-${count}-${idx}`,
+          style: {
+            width: `${size}px`,
+            height: `${size}px`,
+            left: `${x}px`,
+            top: `${y}px`,
+            transform: `translate(-50%, -50%) rotate(${angleDeg + 90}deg)`,
+          },
+        }
+      })
     },
     getStatusLabel(status) {
       return { free: 'Libre', occupied: 'Occupée', reserved: 'Réservée', dirty: 'À nettoyer' }[status] || status
     },
-      startDrag(event, table) {
+    startDrag(event, table) {
       if (!this.canManageFloor || !this.dragMode) return
       event.preventDefault()
       this.draggingTable = table.id
@@ -640,13 +647,11 @@ export default {
       this.dragOriginalY = table.y_position
     },
     onDrag(event) {
-      // Drag comptoir
       if (this.draggingComptoir) {
         this.comptoir.x = Math.max(0, Math.min(event.clientX - this.comptoirDragStartX, 1100))
         this.comptoir.y = Math.max(0, Math.min(event.clientY - this.comptoirDragStartY, 700))
         return
       }
-      // Drag table
       if (!this.draggingTable) return
       const table = this.tables.find(t => t.id === this.draggingTable)
       if (!table) return
@@ -655,7 +660,6 @@ export default {
       table._collision = this.hasCollision(table)
     },
     async stopDrag() {
-      // Stop comptoir drag — sauvegarder position en localStorage
       if (this.draggingComptoir) {
         this.draggingComptoir = false
         localStorage.setItem('comptoir_position', JSON.stringify({ x: this.comptoir.x, y: this.comptoir.y }))
@@ -683,13 +687,12 @@ export default {
       }
       this.draggingTable = null
     },
-
     hasCollision(movingTable) {
       const SIZE = 110
-      const MARGIN = 8 // minimum gap between tables
+      const MARGIN = 8
       const step = SIZE + MARGIN
       for (const other of this.tables) {
-              if (other.id === movingTable.id) continue
+        if (other.id === movingTable.id) continue
         if (this.spaceOf(other) !== this.spaceOf(movingTable)) continue
         const dx = Math.abs(movingTable.x_position - other.x_position)
         const dy = Math.abs(movingTable.y_position - other.y_position)
@@ -697,19 +700,15 @@ export default {
       }
       return false
     },
-
-    // ── Comptoir drag ──
-       startDragComptoir(event) {
-          if (!this.canManageFloor || !this.dragMode) return
+    startDragComptoir(event) {
+      if (!this.canManageFloor || !this.dragMode) return
       event.preventDefault()
       event.stopPropagation()
       this.draggingComptoir = true
       this.comptoirDragStartX = event.clientX - this.comptoir.x
       this.comptoirDragStartY = event.clientY - this.comptoir.y
     },
-
-    // ── Configuration des tables ──
-       openConfig() {
+    openConfig() {
       if (!this.canManageFloor || !this.currentSpace) return
       const sorted = this.spaceTablesSorted
       this.configForm.tableCount = sorted.length
@@ -738,9 +737,10 @@ export default {
         })
         await this.loadTables()
         this.showConfig = false
-        toast.success('Configuration appliquée', { description: `${target} table${target > 1 ? 's' : ''} configurée${target > 1 ? 's' : ''}` })
+        toast.success('Configuration appliquée', {
+          description: `${target} table${target > 1 ? 's' : ''} configurée${target > 1 ? 's' : ''}`,
+        })
       } catch {
-        // api.js affiche déjà l'erreur. On recharge pour montrer l'état réel.
         await this.loadTables()
       } finally {
         this.configLoading = false
@@ -872,7 +872,6 @@ export default {
   overflow: hidden;
   border: 1px solid #0e0806;
   background-color: #1a0e06;
-  /* Lattes de parquet : lignes verticales fines + vignette centrale */
   background-image:
     repeating-linear-gradient(
       90deg,
@@ -914,7 +913,6 @@ export default {
 .table-item.drag-mode { cursor: grab; }
 .table-item.dragging  { cursor: grabbing; z-index: 100; }
 
-/* Halo coloré selon le statut */
 .table-item.free     { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--success) 18%, transparent)); }
 .table-item.occupied { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--danger) 30%, transparent)); }
 .table-item.reserved { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 25%, transparent)); }
@@ -922,7 +920,6 @@ export default {
 .table-item.dragging { filter: brightness(1.2) drop-shadow(0 8px 24px rgba(0,0,0,0.7)) !important; }
 .table-item.drag-collision { filter: brightness(1.1) drop-shadow(0 0 18px rgba(255, 60, 60, 0.9)) !important; }
 
-/* Légère élévation au survol */
 .table-item:not(.drag-mode):hover .table-surface {
   filter: brightness(1.08);
   transform: translate(-50%, -50%) scale(1.05);
@@ -944,8 +941,8 @@ export default {
 }
 
 .table-surface.round {
-  width: 78px;
-  height: 78px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   background:
     radial-gradient(
@@ -955,7 +952,7 @@ export default {
       #ecd4a8 86%,
       rgba(160, 108, 48, 0.55) 91%,
       transparent 100%
-    ) center / 62px 62px no-repeat,
+    ) center / 56px 56px no-repeat,
     radial-gradient(
       ellipse at 38% 30%,
       #eca874 0%,
@@ -975,8 +972,8 @@ export default {
 }
 
 .table-surface.rect {
-  width: 98px;
-  height: 58px;
+  width: 90px;
+  height: 54px;
   border-radius: 9px;
   background:
     linear-gradient(
@@ -984,7 +981,7 @@ export default {
       #fffdf8 0%,
       #f6e9d2 60%,
       #ecd4a8 90%
-    ) center / 76px 38px no-repeat,
+    ) center / 70px 34px no-repeat,
     linear-gradient(
       148deg,
       #d8966e 0%,
@@ -1018,101 +1015,28 @@ export default {
   letter-spacing: 0.04em;
 }
 
-/* ── Chaises — vue de dessus avec dossier visible ── */
+/* ── Chaises — nombre exact selon table.capacity ── */
 .chairs-wrap {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .chair {
   position: absolute;
   border: 1.5px solid #1a0c02;
-  border-radius: 5px;
+  border-radius: 5px 5px 4px 4px;
+  background: linear-gradient(
+    180deg,
+    #251006 0%,
+    #251006 36%,
+    #7e5030 36%,
+    #a87040 100%
+  );
   box-shadow:
     0 3px 7px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 180, 80, 0.1);
-}
-
-.c-top {
-  width: 30px;
-  height: 22px;
-  top: 3px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg,
-    #251006 0%,  #251006 36%,
-    #7e5030 36%, #a87040 100%
-  );
-  border-radius: 6px 6px 4px 4px;
-}
-
-.c-bottom {
-  width: 30px;
-  height: 22px;
-  bottom: 3px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: linear-gradient(0deg,
-    #251006 0%,  #251006 36%,
-    #7e5030 36%, #a87040 100%
-  );
-  border-radius: 4px 4px 6px 6px;
-}
-
-.c-left {
-  width: 22px;
-  height: 30px;
-  left: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: linear-gradient(90deg,
-    #251006 0%,  #251006 36%,
-    #7e5030 36%, #a87040 100%
-  );
-  border-radius: 6px 4px 4px 6px;
-}
-
-.c-right {
-  width: 22px;
-  height: 30px;
-  right: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: linear-gradient(270deg,
-    #251006 0%,  #251006 36%,
-    #7e5030 36%, #a87040 100%
-  );
-  border-radius: 4px 6px 6px 4px;
-}
-
-/* Chaises de coin (tables 6+ couverts) */
-.c-top-left {
-  top: 7px; left: 7px;
-  width: 20px; height: 20px;
-  background: linear-gradient(135deg, #251006 0%, #251006 44%, #7e5030 44%, #a87040 100%);
-  border: 1.5px solid #1a0c02;
-  border-radius: 5px;
-}
-.c-top-right {
-  top: 7px; right: 7px;
-  width: 20px; height: 20px;
-  background: linear-gradient(225deg, #251006 0%, #251006 44%, #7e5030 44%, #a87040 100%);
-  border: 1.5px solid #1a0c02;
-  border-radius: 5px;
-}
-.c-bottom-left {
-  bottom: 7px; left: 7px;
-  width: 20px; height: 20px;
-  background: linear-gradient(315deg, #251006 0%, #251006 44%, #7e5030 44%, #a87040 100%);
-  border: 1.5px solid #1a0c02;
-  border-radius: 5px;
-}
-.c-bottom-right {
-  bottom: 7px; right: 7px;
-  width: 20px; height: 20px;
-  background: linear-gradient(45deg,  #251006 0%, #251006 44%, #7e5030 44%, #a87040 100%);
-  border: 1.5px solid #1a0c02;
-  border-radius: 5px;
 }
 
 /* ── Indicateur de statut — point lumineux ── */
@@ -1143,6 +1067,7 @@ export default {
   background: var(--silver);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--silver) 30%, transparent), 0 0 9px color-mix(in srgb, var(--silver) 70%, transparent);
 }
+
 /* ── Drag handle ── */
 .drag-handle {
   position: absolute;
@@ -1206,7 +1131,6 @@ export default {
   color: var(--text);
 }
 
-
 .info-cell {
   display: flex;
   flex-direction: column;
@@ -1216,7 +1140,6 @@ export default {
   border-radius: 10px;
   padding: 12px 14px;
 }
-
 
 .info-label {
   font-size: 10px;
@@ -1296,16 +1219,13 @@ export default {
   gap: 5px;
 }
 
-.comptoir.drag-mode {
-  cursor: grab;
-}
+.comptoir.drag-mode { cursor: grab; }
 .comptoir.dragging {
   cursor: grabbing;
   z-index: 20;
   filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5)) brightness(1.08);
 }
 
-/* Tabourets (bar stools) */
 .bar-stools {
   display: flex;
   gap: 12px;
@@ -1336,7 +1256,6 @@ export default {
   border-radius: 0 0 2px 2px;
 }
 
-/* Surface principale du comptoir */
 .counter-surface {
   width: 100%;
   height: 56px;
@@ -1497,7 +1416,7 @@ export default {
 .ldot.reserved { background: var(--gold);    box-shadow: 0 0 5px color-mix(in srgb, var(--gold) 70%, transparent); }
 .ldot.dirty    { background: var(--silver);  box-shadow: 0 0 5px color-mix(in srgb, var(--silver) 70%, transparent); }
 
-/* ── Config card (modale large) ── */
+/* ── Config card ── */
 .config-card {
   background: var(--surface);
   color: var(--text);
@@ -1692,12 +1611,14 @@ export default {
   color: var(--gold-text);
   margin-top: 16px;
 }
-/* ── Rotation : surface et chaises tournent ensemble ── */
+
+/* ── Rotation ── */
 .table-body {
   position: absolute;
   inset: 0;
   transition: transform 0.3s ease;
 }
+
 /* ── Panneau de détail fixe ── */
 .detail-wrap { padding: 0 36px 32px; }
 .detail-card,
@@ -1732,6 +1653,7 @@ export default {
 .table-item.selected .table-surface { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 820px) { .detail-wrap { padding: 0 16px 20px; } }
 .order-total { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+
 /* ── Espaces ── */
 .space-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .space-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
@@ -1763,10 +1685,12 @@ export default {
   font-family: var(--font-sans);
 }
 .space-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ── Suppression d'une table ── */
 .action-btn.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 .action-btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
 /* ── Consultation seule (caissier) ── */
 .readonly-note {
   margin: 0;

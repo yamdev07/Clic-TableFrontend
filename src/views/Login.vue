@@ -117,6 +117,7 @@
           <router-link to="/register">Créer mon restaurant</router-link>
         </p>
 
+        <!-- Comptes de démonstration commentés pour le déploiement
         <div v-if="isDev" class="demo-section">
           <div class="demo-label">
             <div class="demo-line"></div>
@@ -145,6 +146,7 @@
             </button>
           </div>
         </div>
+        -->
       </div>
     </div>
   </div>
@@ -158,14 +160,15 @@ import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 const authStore = useAuthStore()
 
-// Comptes de démonstration (seeder) : uniquement en développement
-const isDev = import.meta.env.DEV
+// Comptes de démonstration (seeder) : désactivés pour le déploiement
+// const isDev = false
 
-const email = ref(isDev ? 'admin@clicettable.com' : '')
-const password = ref(isDev ? 'password123' : '')
+const email = ref('')
+const password = ref('')
 const error = ref('')
 const showPassword = ref(false)
 
+/*
 const roles = [
   {
     name: 'Administrateur',
@@ -209,6 +212,7 @@ const setRole = (role) => {
   password.value = 'password123'
   error.value = ''
 }
+*/
 
 const handleLogin = async () => {
   error.value = ''
