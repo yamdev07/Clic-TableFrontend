@@ -156,6 +156,7 @@ const sessionTarget = computed(() =>
     registers.value,
     authStore.user?.id ?? null,
     loaded.value ? (summary.value.require_open_session ?? null) : null,
+    authStore.user?.role === 'cashier',
   ),
 )
 

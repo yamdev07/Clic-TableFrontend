@@ -44,7 +44,7 @@
             <button type="button" :class="{ active: tab === 'movements' }" :disabled="!openSession" data-test="tab-movements" @click="tab = 'movements'">
               Mouvements{{ movementCount === null ? '' : ` (${movementCount})` }}
             </button>
-            <button type="button" :class="{ active: tab === 'close' }" :disabled="!openSession" data-test="tab-close" @click="tab = 'close'">
+            <button type="button" :class="{ active: tab === 'close' }" :disabled="!openSession || !canCloseOpenSession" data-test="tab-close" @click="tab = 'close'">
               Clôturer &amp; Compter
             </button>
             <button type="button" :class="{ active: tab === 'reports' }" data-test="tab-reports" @click="tab = 'reports'">
@@ -116,9 +116,13 @@
               </div>
               <div class="dm-banner-actions">
                 <button type="button" class="dm-btn dm-btn--ghost" @click="tab = 'movements'">+ Apport / Retrait</button>
-                <button type="button" class="dm-btn dm-btn--dark" @click="tab = 'close'"><CashIcon name="lock" :size="14" /> Clôturer &amp; Compter</button>
+                <button type="button" class="dm-btn dm-btn--dark" :disabled="!canCloseOpenSession" data-test="banner-close" @click="tab = 'close'"><CashIcon name="lock" :size="14" /> Clôturer &amp; Compter</button>
               </div>
             </div>
+
+            <p v-if="!canCloseOpenSession" class="dm-trace" data-test="close-restricted-note">
+              Seule la personne ayant ouvert cette session (ou un gérant / administrateur) peut la clôturer.
+            </p>
 
             <div class="dm-kpis">
               <div class="dm-kpi"><small>1. Fond initial</small><strong>{{ formatMoney(openSession.opening_balance) }}</strong></div>
@@ -185,7 +189,7 @@
           </div>
 
           <!-- Clôture -->
-          <div v-else-if="tab === 'close' && openSession" class="dm-two dm-two--close">
+          <div v-else-if="tab === 'close' && openSession && canCloseOpenSession" class="dm-two dm-two--close">
             <section class="dm-card">
               <div class="dm-card-head">
                 <div>
@@ -256,7 +260,7 @@
                   <p class="dm-sub">{{ view.subtitle }}</p>
                 </div>
                 <div class="dm-actions">
-                   <button type="button" class="dm-btn dm-btn--dark" :disabled="pdfBusy" data-test="pdf" @click="downloadPdf">
+                  <button type="button" class="dm-btn dm-btn--dark" :disabled="pdfBusy" data-test="pdf" @click="downloadPdf">
                     {{ pdfBusy ? 'Génération…' : 'Exporter en PDF' }}
                   </button>
                 </div>
@@ -311,10 +315,10 @@ const props = defineProps({
   initialRegisterId: { type: String, default: null },
   restaurantName: { type: String, default: '' },
   userName: { type: String, default: '' },
+  userId: { type: [String, Number], default: null },
   userRoleLabel: { type: String, default: '' },
   canManageRegisters: { type: Boolean, default: false },
   submitting: { type: Boolean, default: false },
-  // Actions asynchrones fournies par l'écran : chacune renvoie true si elle a réussi
   handlers: { type: Object, required: true },
 })
 
@@ -344,7 +348,16 @@ const activeId = computed(() => activeRegister.value?.id ?? null)
 const openSession = computed(() => activeRegister.value?.open_session ?? null)
 const openCount = computed(() => props.registers.filter((register) => register.open_session).length)
 
-// Session dont le détail doit être affiché : celle de l'onglet Rapports, sinon la session ouverte
+const isOwnOpenSession = computed(() => {
+  if (!openSession.value || props.userId === null || props.userId === undefined || props.userId === '') return false
+  return String(openSession.value.opened_by?.id ?? '') === String(props.userId)
+})
+
+const canCloseOpenSession = computed(() => {
+  if (!openSession.value) return false
+  return props.canManageRegisters || isOwnOpenSession.value
+})
+
 const detailTarget = computed(() =>
   tab.value === 'reports'
     ? (reportId.value ?? openSession.value?.id ?? props.sessions[0]?.id ?? null)
@@ -390,11 +403,10 @@ watch(
   { immediate: true },
 )
 
-// En arrivant sur « Clôturer & Compter », le comptage part du solde théorique
 watch(
-  () => [tab.value, openSession.value?.id],
+  [() => tab.value, () => openSession.value?.id],
   ([current]) => {
-    if (current !== 'close' || !openSession.value) return
+    if (current !== 'close' || !openSession.value || !canCloseOpenSession.value) return
     counted.value = Number(openSession.value.expected_balance) || 0
     useCounter.value = false
     Object.keys(counts).forEach((key) => delete counts[key])
@@ -448,7 +460,7 @@ const submitMovement = async () => {
 
 const submitClose = async () => {
   const session = openSession.value
-  if (!session || props.submitting) return
+  if (!session || !canCloseOpenSession.value || props.submitting) return
   const ok = await props.handlers.closeSession(session.id, {
     closing_balance: Number(counted.value) || 0,
     closing_note: closingNote.value.trim() || null,
@@ -458,6 +470,7 @@ const submitClose = async () => {
     tab.value = 'reports'
   }
 }
+
 const downloadPdf = async () => {
   const targetId = detailTarget.value ?? props.detail?.session_id
   const code = props.detail?.code ?? props.sessions.find((s) => s.id === targetId)?.code
@@ -470,6 +483,7 @@ const downloadPdf = async () => {
     pdfBusy.value = false
   }
 }
+
 const submitNewRegister = async () => {
   if (!newName.value.trim() || props.submitting) return
   const ok = await props.handlers.createRegister({
