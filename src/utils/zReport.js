@@ -147,7 +147,7 @@ export function zReportView(report) {
       return {
         orderNumber: `#${ticket.order_number}`,
         time: formatDateTime(ticket.paid_at),
-        place: placeLabel({ number: ticket.table_number }),
+              place: placeLabel({ number: ticket.table_number, space: ticket.table_space }),
         waiter: ticket.waiter_name ?? '',
         payment: unique(payments.map((p) => methodLabel(p.method, p.operator))).join(' + ') || '—',
         reference: unique(payments.map((p) => p.reference)).join(', ') || '—',
