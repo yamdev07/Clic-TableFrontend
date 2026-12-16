@@ -299,4 +299,19 @@ const confirm = () => {
 .vc-btn--primary { background: var(--brand-button); color: #fff; border: 0; }
 .vc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 @media (max-width: 560px) { .vc-modes { grid-template-columns: 1fr; } .vc-hero { flex-direction: column; align-items: flex-start; } .vc-hero-meta { text-align: left; } }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .vc-overlay { padding: 0; place-items: stretch; }
+  .vc-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .vc-head { padding: 14px 14px 8px; }
+  .vc-head h2 { font-size: 18px; }
+  .vc-close { min-width: 44px; min-height: 44px; }
+  .vc-body { padding: 8px 14px 14px; }
+  .vc-hero { padding: 14px; }
+  .vc-hero-amount { font-size: 24px; }
+  .vc-input { font-size: 16px; }
+  .vc-quick { min-height: 44px; }
+  .vc-foot { position: sticky; bottom: 0; flex-direction: column-reverse; gap: 8px; padding: 12px 14px; background: var(--surface); }
+  .vc-btn { width: 100%; min-height: 44px; }
+}
 </style>

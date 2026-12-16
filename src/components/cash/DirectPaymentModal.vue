@@ -211,4 +211,18 @@ const confirm = () => {
 .dp-btn--ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .dp-btn--primary { background: var(--brand-button); color: #fff; border: 0; }
 .dp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .dp-overlay { padding: 0; place-items: stretch; }
+  .dp-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .dp-head { padding: 14px; }
+  .dp-close { min-width: 44px; min-height: 44px; }
+  .dp-body { padding: 14px; }
+  .dp-choices--3 { grid-template-columns: 1fr; }
+  .dp-choice { min-height: 44px; }
+  .dp-input { font-size: 16px; }
+  .dp-quick { min-height: 44px; }
+  .dp-foot { position: sticky; bottom: 0; flex-direction: column-reverse; gap: 8px; padding: 12px 14px; background: var(--surface); }
+  .dp-btn { width: 100%; min-height: 44px; }
+}
 </style>

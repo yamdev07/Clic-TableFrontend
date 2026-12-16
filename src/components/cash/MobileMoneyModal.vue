@@ -226,4 +226,21 @@ const remove = async (id) => {
 .mm-empty { margin: 0; padding: 16px; text-align: center; font-size: 13px; color: var(--text-muted); }
 .mm-footer { display: flex; justify-content: flex-end; padding: 14px 24px 20px; border-top: 1px solid var(--border); }
 @media (max-width: 540px) { .mm-ops { grid-template-columns: 1fr; } }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .mm-overlay { padding: 0; place-items: stretch; }
+  .mm-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .mm-header { padding: 14px; }
+  .mm-title-row h2 { font-size: 18px; }
+  .mm-close { min-width: 44px; min-height: 44px; }
+  .mm-body { padding: 14px; }
+  .mm-input { font-size: 16px; }
+  .mm-op { min-height: 44px; }
+  .mm-card-main { flex-wrap: wrap; }
+  .mm-card-right { width: 100%; justify-content: space-between; }
+  .mm-toggle { min-height: 44px; flex: 1; }
+  .mm-del { width: 44px; height: 44px; }
+  .mm-btn-light, .mm-btn-dark, .mm-btn-danger { min-height: 44px; }
+  .mm-footer { padding: 12px 14px; }
+}
 </style>
