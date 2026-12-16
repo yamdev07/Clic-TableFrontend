@@ -353,4 +353,31 @@ const exportPdf = () => {
 .zm-ok { font-size: 12px; font-weight: 700; color: var(--success); }
 .zm-foot-btns { display: flex; gap: 8px; }
 @media (max-width: 860px) { .zm-totals, .zm-two { grid-template-columns: 1fr; } }
+/* ── Téléphone : la fenêtre prend tout l'écran ── */
+@media (max-width: 720px) {
+  .zm-overlay { padding: 0; place-items: stretch; }
+  .zm-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .zm-head { padding: 12px 14px; }
+  .zm-head h2 { font-size: 16px; }
+  .zm-tools { width: 100%; }
+  .zm-tabs { width: 100%; }
+  .zm-tabs button { flex: 1; white-space: normal; text-align: center; min-height: 40px; }
+  .zm-btn { min-height: 44px; }
+  .zm-x { min-width: 44px; min-height: 44px; }
+  .zm-body { padding: 14px; }
+  .zm-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .zm-total { padding: 12px; }
+  .zm-total strong { font-size: 16px; }
+  .zm-meta { text-align: left; width: 100%; }
+  .zm-card { padding: 14px; }
+  .zm-card h4 { flex-direction: column; }
+  .zm-table { min-width: 640px; }
+  .zm-hrow { flex-direction: column; align-items: flex-start; }
+  .zm-hrow-right { text-align: left; }
+  .zm-history-head { flex-direction: column; align-items: flex-start; }
+  .zm-ticket { padding: 16px; }
+  .zm-foot { padding: 12px 14px; }
+  .zm-foot-btns { width: 100%; }
+  .zm-foot-btns .zm-btn { flex: 1; }
+}
 </style>

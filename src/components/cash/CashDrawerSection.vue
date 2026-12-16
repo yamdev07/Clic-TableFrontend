@@ -117,4 +117,10 @@ defineEmits(['manage', 'open-register'])
 .cd-out { color: var(--danger); }
 .cd-open-link { color: var(--brand-text); font-weight: 600; }
 .cd-empty { margin: 0; padding: 12px; text-align: center; font-size: 13px; color: var(--text-muted); }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .cd-panel { padding: 14px; }
+  .cd-manage { width: 100%; justify-content: center; white-space: normal; text-align: center; min-height: 44px; }
+  .cd-grid { grid-template-columns: 1fr; }
+}
 </style>

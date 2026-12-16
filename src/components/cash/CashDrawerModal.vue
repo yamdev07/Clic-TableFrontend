@@ -612,4 +612,23 @@ const submitNewRegister = async () => {
 .is-surplus { color: var(--gold-text); }
 .is-violet { color: var(--brand-text); }
 @media (max-width: 860px) { .dm-kpis, .dm-two, .dm-two--close, .dm-two--reports { grid-template-columns: 1fr; } .dm-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ── Téléphone : la fenêtre prend tout l'écran ── */
+@media (max-width: 720px) {
+  .dm-overlay { padding: 0; place-items: stretch; }
+  .dm-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .dm-head { padding: 12px 14px; }
+  .dm-head h2 { font-size: 16px; }
+  .dm-x { min-width: 44px; min-height: 44px; }
+  .dm-bar { padding: 10px 14px; }
+  .dm-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .dm-tabs button { white-space: normal; text-align: center; min-height: 44px; }
+  .dm-reg, .dm-chip { min-height: 44px; }
+  .dm-new { padding: 12px 14px; }
+  .dm-body { padding: 14px; }
+  .dm-card { padding: 14px; }
+  .dm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dm-banner-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
+  .dm-btn { min-height: 44px; }
+  .dm-sessions { max-height: none; }
+}
 </style>

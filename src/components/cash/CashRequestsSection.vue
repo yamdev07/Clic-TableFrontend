@@ -120,4 +120,10 @@ defineEmits(['validate'])
 .cr-btn--locked { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 0.85; }
 .cr-btn:disabled { opacity: 0.6; }
 .cr-empty { margin: 0; padding: 24px; text-align: center; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .cr-panel { padding: 14px; }
+  .cr-grid { grid-template-columns: 1fr; }
+  .cr-btn { min-height: 44px; }
+}
 </style>
