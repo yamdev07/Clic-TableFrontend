@@ -208,4 +208,23 @@ function submit() {
   .sm-search { width: 100%; }
   .sm-foot { flex-direction: column; align-items: stretch; }
 }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .sm-overlay { padding: 0; align-items: stretch; }
+  .sm { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .sm-head { padding: 14px; }
+  .sm-head-text h2 { font-size: 16px; }
+  .sm-close { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .sm-body { padding: 14px; gap: 16px; }
+  .sm-create { padding: 12px; }
+  .sm-field--name, .sm-field--price { flex: 1 1 100%; }
+  .sm-field input { min-height: 44px; font-size: 16px; }
+  .sm-add { width: 100%; justify-content: center; height: 48px; }
+  .sm-search { height: 44px; }
+  .sm-search input { font-size: 16px; }
+  .sm-item { padding: 10px 12px; gap: 10px; }
+  .sm-trash { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .sm-foot { padding: 12px 14px; }
+  .sm-btn { min-height: 44px; }
+}
 </style>
