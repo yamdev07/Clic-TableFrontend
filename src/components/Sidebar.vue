@@ -1,5 +1,5 @@
 <template>
-  <aside class="sidebar">
+  <aside class="sidebar" :class="{ 'sidebar--open': open }">
     <!-- Brand -->
     <router-link to="/" class="sidebar-brand">
       <div class="brand-logo">
@@ -195,6 +195,9 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+defineProps({
+  open: { type: Boolean, default: false },
+})
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -526,5 +529,27 @@ onBeforeUnmount(() => {
 .logout-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+}
+/* ── Téléphone / petite tablette : barre latérale en tiroir ── */
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  .sidebar.sidebar--open {
+    transform: translateX(0);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .nav-item {
+    min-height: 44px;
+  }
 }
 </style>

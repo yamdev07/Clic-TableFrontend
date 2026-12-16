@@ -3,7 +3,19 @@
     <!-- Barre de progression navigation -->
     <div class="nav-progress-bar" :class="{ visible: navLoader.loading.value }" :style="{ width: navLoader.progress.value + '%' }"></div>
 
-    <Sidebar v-if="showSidebar" />
+   <button
+  v-if="showSidebar"
+  class="menu-toggle"
+  type="button"
+  aria-label="Ouvrir le menu"
+  @click="menuOpen = true"
+>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </svg>
+</button>
+<div v-if="showSidebar && menuOpen" class="menu-overlay" @click="menuOpen = false"></div>
+<Sidebar v-if="showSidebar" :open="menuOpen" />
     <div class="main-content" :class="{ 'full-width': !showSidebar }">
       <router-view v-slot="{ Component }">
         <Transition name="page" mode="out-in">
@@ -16,7 +28,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Notification from '@/components/Notification.vue'
 import Sidebar from '@/components/Sidebar.vue'
@@ -26,6 +38,15 @@ import { useNavLoader } from '@/composables/useNavLoader'
 const route = useRoute()
 const authStore = useAuthStore()
 const navLoader = useNavLoader()
+const menuOpen = ref(false)
+
+// Le menu se ferme tout seul quand on change de page
+watch(
+  () => route.path,
+  () => {
+    menuOpen.value = false
+  },
+)
 
 // Pas de sidebar restaurant sur les pages publiques ni sur l'espace plateforme
 const showSidebar = computed(
@@ -96,5 +117,42 @@ body {
 .page-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+/* ── Menu tiroir (téléphone) ── */
+.menu-toggle,
+.menu-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 998;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: #5b21b6;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  }
+
+  .menu-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .main-content {
+    padding-top: 64px;
+  }
 }
 </style>
