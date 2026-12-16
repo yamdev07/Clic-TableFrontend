@@ -259,4 +259,10 @@ button.oc-cta { cursor: pointer; }
 .oc-cta--purple { background: var(--brand-soft); color: var(--brand-text); }
 .oc-cta--amber { background: rgba(245, 158, 11, 0.1); color: var(--gold-text); border: 1px solid rgba(245, 158, 11, 0.3); }
 .oc-cta--muted { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); font-weight: 500; }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .oc { padding: 14px; }
+  .oc-cta { min-height: 44px; }
+  .oc-trash { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+}
 </style>

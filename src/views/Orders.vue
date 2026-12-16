@@ -545,4 +545,27 @@ onBeforeUnmount(() => {
   .orders-view { padding: 20px 16px; }
   .or-kpis, .or-grid { grid-template-columns: 1fr; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .orders-view { padding: 12px 12px 32px; }
+  .or-header { flex-direction: column; align-items: stretch; }
+  .or-header h1 { font-size: 22px; }
+  .or-new { width: 100%; justify-content: center; min-height: 44px; }
+  .or-kpi { padding: 14px; }
+  .or-panel { padding: 14px; }
+  .or-controls { width: 100%; }
+  .or-search { flex: 1; min-height: 44px; }
+  .or-search input { width: 100%; font-size: 16px; }
+  .or-toggle button { min-width: 44px; min-height: 44px; justify-content: center; align-items: center; }
+  .or-chip { min-height: 44px; }
+  .or-row-btn { min-height: 44px; }
+  .or-table { min-width: 760px; }
+
+  .or-overlay { padding: 0; place-items: stretch; }
+  .or-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; overflow-y: auto; }
+  .or-close { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .or-tables { grid-template-columns: repeat(3, 1fr); }
+  .or-table-btn { min-height: 56px; }
+  .or-btn { min-height: 44px; flex: 1; }
+}
 </style>
