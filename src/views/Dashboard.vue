@@ -478,6 +478,20 @@ onMounted(() => load())
   .db-view { padding: 20px 16px 40px; }
   .db-kpis { grid-template-columns: 1fr; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .db-view { padding: 12px 12px 40px; gap: 16px; }
+  .db-head h1 { font-size: 22px; }
+  .db-head-right { width: 100%; }
+  .db-updated { width: 100%; }
+  .db-refresh, .db-btn { flex: 1; justify-content: center; min-height: 44px; }
+  .db-card { padding: 14px; }
+  .db-card-head--pad { padding: 14px; }
+  .db-tabs button { min-height: 40px; padding: 6px 18px; }
+  .db-rank-money { min-width: 0; }
+  .db-eye { width: 44px; height: 44px; }
+  .db-table th, .db-table td { padding: 10px 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .is-spinning { animation: none; }
   .db-gauge-bar, .db-bar-fill, .db-bar-short { transition: none; }
