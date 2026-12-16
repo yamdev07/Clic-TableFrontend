@@ -1765,4 +1765,42 @@ onMounted(async () => {
     position: static;
   }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .pos-page { padding: 12px 12px 32px; }
+  .page-title { font-size: 20px; }
+  .topbar-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .ghost-btn { min-height: 44px; justify-content: center; }
+  .cat-pill { min-height: 44px; }
+  .search-input { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; }
+  .dishes-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .dish-media { height: 100px; }
+  .plus-btn { width: 40px; height: 40px; font-size: 18px; }
+  .ticket-col { padding: 12px; }
+  .service-row { grid-template-columns: 1fr; }
+  .field-select, .field-readonly { min-height: 44px; font-size: 16px; }
+  .guests-controls { flex-direction: column; align-items: stretch; }
+  .guest-num-btn { height: 44px; }
+  .guest-stepper { justify-content: space-between; }
+  .guest-stepper button { width: 48px; height: 44px; }
+  .ticket-list { max-height: none; }
+  .qty-mini { width: 40px; height: 40px; }
+  .icon-trash { min-width: 44px; min-height: 44px; }
+  .note-btn { min-height: 44px; }
+  .inline-note-input { min-height: 44px; font-size: 16px; }
+  .submit-pos-btn { min-height: 48px; font-size: 13.5px; }
+
+  .modal-backdrop { padding: 0; align-items: stretch; }
+  .modal-card { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .modal-head { flex-wrap: wrap; padding: 12px; }
+  .modal-qty-stepper button { width: 40px; height: 40px; }
+  .modal-close { min-width: 44px; min-height: 44px; }
+  .modal-body { padding: 12px; }
+  .spice-grid { grid-template-columns: 1fr; }
+  .spice-btn, .option-row { min-height: 44px; }
+  .modal-foot { flex-direction: column-reverse; align-items: stretch; }
+  .modal-foot-right { flex-direction: column; align-items: stretch; }
+  .modal-total-box { text-align: left; }
+  .cancel-modal-btn, .confirm-modal-btn { min-height: 48px; width: 100%; }
+}
 </style>
