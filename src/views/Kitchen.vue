@@ -330,4 +330,33 @@ onBeforeUnmount(() => {
 .kv-column-body { display: flex; flex-direction: column; gap: 12px; padding: 8px; min-height: 320px; }
 .kv-skeleton { padding: 12px; }
 .kv-empty { margin: 0; padding: 32px 12px; text-align: center; font-size: 12px; font-style: italic; color: var(--text-muted); }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .kitchen-view { padding: 16px 12px 32px; }
+  .kv-title-row h1 { font-size: 22px; }
+  .kv-search { flex: 1 1 100%; min-width: 0; height: 44px; }
+  .kv-stats { grid-template-columns: 1fr; gap: 10px; }
+  .kv-grid { grid-template-columns: 1fr; gap: 16px; }
+  .kv-column-body { min-height: 120px; }
+  .kv-chip, .kv-btn { min-height: 44px; }
+  .kv-toolbar-actions { width: 100%; }
+  .kv-toolbar-actions .kv-btn { flex: 1; justify-content: center; }
+}
+/* ── Téléphone : pas de barre de défilement visible, pas de bande blanche ── */
+@media (max-width: 900px) {
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .main-content {
+    background: var(--bg);
+  }
+}
 </style>
