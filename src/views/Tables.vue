@@ -212,7 +212,32 @@
         <div class="detail-actions">
           <button v-if="!isReadOnly && selectedTable.status === 'free'" @click="newOrder" class="action-btn primary">Nouvelle commande</button>
           <button v-if="!isReadOnly && selectedTable.status === 'occupied'" @click="viewOrder" class="action-btn secondary">Voir commandes</button>
-          <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">Pivoter 90°</button>
+                   <button v-if="canRotate" data-test="rotate-button" @click="rotateTable" class="action-btn secondary">Pivoter 90°</button>
+          <template v-if="canRenameTable">
+            <button
+              v-if="renamingId !== selectedTable.id"
+              data-test="rename-button"
+              class="action-btn secondary"
+              @click="startRename"
+            >Modifier N°</button>
+            <template v-else>
+              <input
+                data-test="rename-input"
+                class="space-input"
+                style="max-width: 110px"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                v-model="renameValue"
+                placeholder="1 à 999"
+                @keyup.enter="saveRename"
+                @keyup.esc="cancelRename"
+              />
+              <button data-test="rename-save" class="action-btn primary" :disabled="!renameValid || renameLoading" @click="saveRename">Enregistrer</button>
+              <button data-test="rename-cancel" class="action-btn ghost" @click="cancelRename">Annuler</button>
+              <span class="detail-note">Entier de 1 à 999, unique dans l'espace « {{ currentSpace }} ».</span>
+            </template>
+          </template>
           <template v-if="canDelete">
             <button
               v-if="!confirmingDelete"
@@ -393,6 +418,9 @@ export default {
       selectedTableId: null,
       activeSpace: null,
       confirmingDelete: false,
+      renamingId: null,
+      renameValue: '',
+      renameLoading: false,
       showNewSpace: false,
       newSpaceName: '',
       newSpaceCount: 8,
@@ -443,8 +471,14 @@ export default {
     canChangeStatus() {
       return ['admin', 'manager', 'waiter'].includes(this.authStore.user?.role)
     },
-    canDelete() {
+       canDelete() {
       return this.canManageFloor
+    },
+    canRenameTable() {
+      return this.canManageFloor
+    },
+    renameValid() {
+      return /^[1-9][0-9]{0,2}$/.test(String(this.renameValue).trim())
     },
     isDeletable() {
       return !!this.selectedTable && this.selectedTable.status === 'free' && !this.selectedTable.current_order
@@ -707,6 +741,34 @@ export default {
       this.draggingComptoir = true
       this.comptoirDragStartX = event.clientX - this.comptoir.x
       this.comptoirDragStartY = event.clientY - this.comptoir.y
+    },
+       startRename() {
+      if (!this.canRenameTable || !this.selectedTable) return
+      this.renameValue = String(this.selectedTable.number)
+      this.renamingId = this.selectedTable.id
+    },
+    cancelRename() {
+      this.renamingId = null
+      this.renameValue = ''
+    },
+    async saveRename() {
+      if (!this.canRenameTable || !this.selectedTable || !this.renameValid || this.renameLoading) return
+      const number = String(this.renameValue).trim()
+      if (number === String(this.selectedTable.number)) {
+        this.cancelRename()
+        return
+      }
+      this.renameLoading = true
+      try {
+        await api.put(`/tables/${this.selectedTable.id}`, { number })
+        await this.loadTables()
+        this.cancelRename()
+        toast.success('Numéro modifié', { description: `La table porte maintenant le numéro ${number}.` })
+      } catch {
+        // api.js affiche déjà l'erreur ; on reste en édition pour corriger
+      } finally {
+        this.renameLoading = false
+      }
     },
     openConfig() {
       if (!this.canManageFloor || !this.currentSpace) return
