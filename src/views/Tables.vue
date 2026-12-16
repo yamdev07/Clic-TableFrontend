@@ -1713,6 +1713,17 @@ export default {
 .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .detail-actions .action-btn { width: auto; padding: 10px 18px; }
 .table-item.selected .table-surface { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* ── Téléphone : le plan défile au doigt au lieu d'être coupé ── */
+@media (max-width: 900px) {
+  .floor-wrap {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .floor-plan {
+    min-width: 1150px;
+  }
+}
 @media (max-width: 820px) { .detail-wrap { padding: 0 16px 20px; } }
 .order-total { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
 
@@ -1769,5 +1780,14 @@ export default {
 @media (max-width: 820px) {
   .main { padding: 20px 16px; }
   .floor-legend { gap: 12px; padding: 6px 14px; }
+}
+/* ── Téléphone : en-tête du plan ── */
+@media (max-width: 720px) {
+  .topbar { flex-direction: column; align-items: stretch; gap: 14px; }
+  .page-sub { flex-wrap: wrap; }
+  .topbar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .topbar-actions .btn-ghost,
+  .topbar-actions .btn-drag,
+  .topbar-actions .btn-config { min-height: 44px; justify-content: center; text-align: center; }
 }
 </style>
