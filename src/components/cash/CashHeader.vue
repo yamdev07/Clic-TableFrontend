@@ -79,4 +79,11 @@ const labels = computed(() => headerLabels(props.pendingCount, props.openSession
 .ch-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .ch-gold { color: var(--gold-text); }
 .ch-gold-light { color: var(--gold); }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .ch-title-block { align-items: flex-start; }
+  .ch-head h1 { font-size: 20px; }
+  .ch-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ch-btn { min-height: 44px; justify-content: center; white-space: normal; text-align: center; }
+}
 </style>

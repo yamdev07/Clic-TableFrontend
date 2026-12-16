@@ -362,4 +362,8 @@ onBeforeUnmount(() => {
   color: var(--text);
   font-family: var(--font-sans);
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .cash-view { padding: 16px 12px 32px; gap: 14px; }
+}
 </style>
