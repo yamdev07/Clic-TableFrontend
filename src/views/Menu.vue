@@ -324,4 +324,16 @@ onBeforeUnmount(() => {
   .menu-view { padding: 20px 16px 32px; }
   .mv-search { width: 100%; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .menu-view { padding: 12px 12px 32px; }
+  .mv-title-row h1 { font-size: 24px; }
+  .mv-controls { width: 100%; }
+  .mv-search { height: 44px; }
+  .mv-search input { font-size: 16px; }
+  .mv-extras, .mv-new { flex: 1; justify-content: center; height: 44px; }
+  .mv-tabs, .mv-filters { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .mv-tab, .mv-filter { min-height: 44px; white-space: nowrap; flex-shrink: 0; }
+  .mv-grid { gap: 14px; }
+}
 </style>
