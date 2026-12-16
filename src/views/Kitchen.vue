@@ -342,21 +342,4 @@ onBeforeUnmount(() => {
   .kv-toolbar-actions { width: 100%; }
   .kv-toolbar-actions .kv-btn { flex: 1; justify-content: center; }
 }
-/* ── Téléphone : pas de barre de défilement visible, pas de bande blanche ── */
-@media (max-width: 900px) {
-  * {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  *::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-
-  .main-content {
-    background: var(--bg);
-  }
-}
 </style>
