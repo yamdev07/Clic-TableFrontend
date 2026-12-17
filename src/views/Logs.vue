@@ -260,4 +260,18 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
   .lg-row { flex-wrap: wrap; }
   .lg-time { width: 100%; padding-left: 50px; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .lg-view { padding: 12px 12px 32px; gap: 14px; }
+  .lg-title h1 { font-size: 22px; }
+  .lg-btn { width: 100%; min-height: 44px; }
+  .lg-filters-card { padding: 14px; }
+  .lg-tabs button { min-height: 44px; }
+  .lg-field select, .lg-field input { min-height: 44px; font-size: 16px; }
+  .lg-clear { min-height: 44px; }
+  .lg-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .lg-row { padding: 12px; }
+  .lg-code { overflow-wrap: anywhere; }
+  .lg-pager button { width: 44px; height: 44px; }
+}
 </style>

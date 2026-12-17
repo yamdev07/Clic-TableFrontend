@@ -202,4 +202,14 @@ function submit() {
 @media (max-width: 520px) {
   .ifm-row { grid-template-columns: 1fr; }
 }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .ifm-overlay { padding: 0; align-items: stretch; }
+  .ifm { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; padding: 14px; }
+  .ifm-close { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .ifm-field input[type='text'], .ifm-field input[type='number'], .ifm-field textarea, .ifm-field select { min-height: 44px; font-size: 16px; }
+  .ifm-file-btn { min-height: 44px; }
+  .ifm-actions { position: sticky; bottom: 0; flex-direction: column-reverse; padding: 12px 0 4px; background: var(--surface); }
+  .ifm-btn { min-height: 48px; width: 100%; justify-content: center; }
+}
 </style>

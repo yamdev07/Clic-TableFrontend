@@ -161,4 +161,14 @@ const submit = () => {
 @media (max-width: 520px) {
   .oos-reasons { grid-template-columns: 1fr; }
 }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .oos-overlay { padding: 0; align-items: stretch; }
+  .oos { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; padding: 14px; }
+  .oos-close { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .oos-reason { min-height: 48px; }
+  .oos-input { min-height: 44px; font-size: 16px; }
+  .oos-actions { position: sticky; bottom: 0; flex-direction: column-reverse; padding: 12px 0 4px; background: var(--surface); }
+  .oos-btn { min-height: 48px; width: 100%; justify-content: center; }
+}
 </style>

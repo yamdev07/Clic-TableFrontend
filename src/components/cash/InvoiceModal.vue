@@ -140,4 +140,14 @@ const view = computed(() => receiptView(props.receipt))
 .iv-status.is-paid { color: #059669; }
 .iv-status.is-preview { padding: 8px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #b45309; }
 .iv-thanks { margin: 16px 0 0; text-align: center; font-size: 11px; font-weight: 800; color: #111827; }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .iv-overlay { padding: 0; place-items: stretch; }
+  .iv-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .iv-top { flex-wrap: wrap; padding: 12px 14px; }
+  .iv-actions { flex-wrap: wrap; width: 100%; }
+  .iv-btn { flex: 1; min-height: 44px; }
+  .iv-x { min-width: 44px; min-height: 44px; }
+  .iv-scroll { padding: 12px; }
+}
 </style>

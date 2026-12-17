@@ -697,4 +697,25 @@ onMounted(loadUsers)
   .users-layout { padding: 20px 16px; }
   .role-selector { grid-template-columns: 1fr; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .users-layout { padding: 12px 12px 32px; }
+  .topbar { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 18px; }
+  .btn-primary { width: 100%; justify-content: center; min-height: 44px; }
+  .role-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .role-badge { min-width: 0; padding: 10px 12px; }
+  .users-table { min-width: 720px; }
+  .action-icon { width: 44px; height: 44px; }
+
+  .modal-overlay { align-items: stretch; }
+  .modal-card { width: 100%; max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .modal-header { padding: 14px; }
+  .modal-close { min-width: 44px; min-height: 44px; justify-content: center; }
+  .modal-body { padding: 14px; }
+  .form-group input { min-height: 44px; font-size: 16px; }
+  .toggle-pw { min-width: 44px; min-height: 44px; justify-content: center; right: 0; }
+  .role-option { min-height: 56px; }
+  .modal-footer { position: sticky; bottom: 0; flex-direction: column-reverse; gap: 8px; padding: 12px 14px; background: var(--surface); }
+  .action-btn { min-height: 48px; width: 100%; }
+}
 </style>
