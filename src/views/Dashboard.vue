@@ -25,12 +25,10 @@
     <template v-if="data">
       <section class="db-kpis">
         <article v-for="card in cards" :key="card.key" class="db-kpi" :class="`is-${card.key}`" :data-test="`kpi-${card.key}`">
-          <div class="db-kpi-top">
-            <span class="db-kpi-ico"><component :is="KPI_ICONS[card.key]" :size="20" /></span>
-            <span class="db-kpi-title">{{ card.title }}</span>
-          </div>
+          <span class="db-kpi-title">{{ card.title }}</span>
           <div class="db-kpi-value">{{ card.value }}<small v-if="card.suffix">{{ card.suffix }}</small></div>
           <p class="db-kpi-caption" :class="`tone-${card.tone}`">{{ card.caption }}</p>
+          <img class="db-kpi-img" :src="KPI_IMAGES[card.key]" alt="" width="112" height="112" loading="lazy" decoding="async" />
         </article>
       </section>
 
@@ -251,7 +249,7 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   ChefHat, Coins, CreditCard, Eye, FileClock, Grid2X2, Minus, Plus, ReceiptText,
-  RefreshCw, ShoppingBag, TrendingDown, TrendingUp, UtensilsCrossed, Users, X,
+  RefreshCw, ShoppingBag, TrendingDown, TrendingUp, UtensilsCrossed, X,
 } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { dashboardService } from '@/services/dashboardService'
@@ -259,13 +257,18 @@ import {
   activityRows, bestSellerRows, clockLabel, dashboardCards, dateLabel, defaultSelectedIndex,
   firstName, greeting, recentOrderRows, salesBars, salesSummary, selectedDay, serviceInfo,
 } from '@/utils/dashboardDisplay'
+import imgTables from '@/assets/images/dashboard/tables.jpg'
+import imgRevenue from '@/assets/images/dashboard/revenue.jpg'
+import imgOrders from '@/assets/images/dashboard/orders.jpg'
+import imgCovers from '@/assets/images/dashboard/covers.jpg'
+
+const KPI_IMAGES = { tables: imgTables, revenue: imgRevenue, orders: imgOrders, covers: imgCovers }
 
 // Aucune actualisation automatique : ouverture de l'écran, changement de période et bouton « Actualiser » seulement.
 const PERIODS = [
   { key: 'week', label: 'Semaine' },
   { key: 'month', label: 'Mois' },
 ]
-const KPI_ICONS = { tables: Grid2X2, revenue: Coins, orders: ReceiptText, covers: Users }
 const TREND_ICONS = { success: TrendingUp, danger: TrendingDown, muted: Minus }
 const FEED_ICONS = {
   order: ReceiptText, kitchen: ChefHat, cancel: X, payment: CreditCard, collection: Coins,
@@ -353,9 +356,6 @@ onMounted(() => load())
 
 .db-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .db-kpi { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 6%, transparent); }
-.db-kpi-top { display: flex; align-items: center; gap: 10px; }
-.db-kpi-ico { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: var(--brand-soft); color: var(--brand-text); }
-.db-kpi.is-revenue .db-kpi-ico { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-text); }
 .db-kpi-title { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
 .db-kpi-value { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .db-kpi.is-revenue .db-kpi-value { font-size: 24px; }
@@ -363,6 +363,9 @@ onMounted(() => load())
 .db-kpi-caption { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .db-kpi-caption.tone-success { color: var(--success); }
 .db-kpi-caption.tone-danger { color: var(--danger); }
+.db-kpi { position: relative; overflow: hidden; min-height: 128px; padding-right: 100px; }
+.db-kpi-img { position: absolute; right: -30px; bottom: -22px; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 18%, transparent); }
+.db-kpi.is-tables .db-kpi-caption::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--success); }
 
 .db-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .db-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
