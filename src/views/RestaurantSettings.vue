@@ -328,4 +328,22 @@ async function saveFiscal() {
 .rs-sim-total { padding-top: 8px; border-top: 1px solid var(--border); font-weight: 800; }
 .rs-sim-total strong { color: var(--success); }
 @media (max-width: 640px) { .rs-row { grid-template-columns: 1fr; } .rs-switch-card { flex-direction: column; align-items: flex-start; } }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .rs-view { padding: 12px 12px 32px; gap: 14px; }
+  .rs-head h1 { font-size: 22px; }
+  .rs-card { padding: 14px; }
+  .rs-field input { min-height: 44px; font-size: 16px; }
+  .rs-seg { width: 100%; }
+  .rs-seg button { flex: 1; min-height: 44px; }
+  .rs-preset { min-height: 44px; }
+  .rs-switch { width: 52px; height: 30px; }
+  .rs-switch i { width: 24px; height: 24px; }
+  .rs-switch.on i { transform: translateX(22px); }
+  .rs-switch-side { width: 100%; justify-content: space-between; }
+  .rs-section-title { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .rs-sim-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .rs-actions { justify-content: stretch; }
+  .rs-btn { width: 100%; min-height: 48px; }
+}
 </style>

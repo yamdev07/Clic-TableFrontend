@@ -462,4 +462,16 @@ td {
   color: #6b6b7b;
   border-top: 1px solid #e4e4ec;
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .platform-header { padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
+  .platform-main { padding: 12px 12px 32px; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
+  .toolbar { padding: 12px; }
+  .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .tab { min-height: 44px; white-space: nowrap; flex-shrink: 0; }
+  .search { width: 100%; min-width: 0; flex: 1 1 100%; min-height: 44px; font-size: 16px; }
+  table { min-width: 900px; }
+  .btn, .btn-ghost { min-height: 44px; }
+}
 </style>
