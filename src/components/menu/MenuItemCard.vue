@@ -219,4 +219,12 @@ const onSwitch = () => {
 .mic-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
 .mic-orders { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
 .mic-orders strong { font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .mic { padding: 12px; gap: 12px; }
+  .mic-media { height: 150px; }
+  .mic-trash { padding: 12px; }
+  .mic-foot { flex-wrap: wrap; }
+  .mic-report, .mic-restock { min-height: 44px; }
+}
 </style>

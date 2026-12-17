@@ -109,4 +109,9 @@ const names = (entry) => entry.items.map((item) => item.item_name).join(', ')
   .oa-banner { flex-direction: column; align-items: stretch; }
   .oa-actions { flex-wrap: wrap; }
 }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .oa-btn { min-height: 44px; white-space: normal; text-align: center; }
+  .oa-actions { flex-direction: column; align-items: stretch; width: 100%; }
+}
 </style>

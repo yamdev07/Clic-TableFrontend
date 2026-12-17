@@ -96,4 +96,12 @@ const pillTone = (item) => (isStruck(item) ? 'red' : item.kitchen_status === 'pe
 .com-btn--ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .com-btn--danger { background: var(--danger); color: #fff; border: 0; }
 .com-btn--danger:disabled { opacity: 0.6; cursor: default; }
+/* ── Téléphone ── */
+@media (max-width: 720px) {
+  .com-overlay { padding: 12px; }
+  .com { padding: 16px; max-height: 100%; overflow-y: auto; }
+  .com-check-head { flex-direction: column; align-items: flex-start; }
+  .com-actions { flex-direction: column-reverse; }
+  .com-btn { min-height: 48px; width: 100%; justify-content: center; }
+}
 </style>

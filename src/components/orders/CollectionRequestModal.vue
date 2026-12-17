@@ -357,4 +357,19 @@ const submit = () => {
   .cr-footer { flex-direction: column-reverse; }
   .cr-btn-cancel, .cr-btn-submit { width: 100%; }
 }
+/* ── Téléphone : plein écran ── */
+@media (max-width: 720px) {
+  .cr-overlay { padding: 0; place-items: stretch; }
+  .cr-modal { max-width: none; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; border-width: 0; }
+  .cr-header { padding: 14px; }
+  .cr-title { font-size: 18px; }
+  .cr-close { min-width: 44px; min-height: 44px; }
+  .cr-body { padding: 14px; }
+  .cr-amount-box { flex-direction: column; align-items: flex-start; }
+  .cr-amount-meta { text-align: left; }
+  .cr-method-card, .cr-operator-card { min-height: 56px; }
+  .cr-copy-btn { min-height: 44px; padding: 6px 16px; }
+  .cr-footer { position: sticky; bottom: 0; padding: 12px 14px; background: var(--surface); }
+  .cr-btn-cancel, .cr-btn-submit { min-height: 48px; }
+}
 </style>
