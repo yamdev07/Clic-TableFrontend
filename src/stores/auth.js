@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '@/services/api'
 import { resetEcho } from '@/composables/useEcho'
+import { useCashStore } from '@/stores/cash'
 
 const ROLE_LABELS = {
   super_admin: 'Plateforme',
@@ -116,6 +117,8 @@ export const useAuthStore = defineStore('auth', {
 
       // 2. Fermer la connexion temps réel de l'ancien utilisateur
       resetEcho()
+            // 2 bis. Vider les données de l'ancien utilisateur : le suivant ne doit pas les voir, même une seconde
+      useCashStore().reset()
 
       // 3. Invalider le token côté serveur, sans bloquer la déconnexion
       if (remote && token) {

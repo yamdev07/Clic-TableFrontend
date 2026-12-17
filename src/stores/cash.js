@@ -384,7 +384,11 @@ export const useCashStore = defineStore('cash', {
         this.loading = false
       }
     },
-
+        // Remet le store à zéro (déconnexion, changement de compte) : plus aucune donnée de la session précédente
+    reset() {
+      this.stopAutoRefresh()
+      this.$reset()
+    },
     // Rechargement de secours : l'écran reste à jour même si le temps réel (Reverb) est coupé
     startAutoRefresh(intervalMs = 20000) {
       this.stopAutoRefresh()
