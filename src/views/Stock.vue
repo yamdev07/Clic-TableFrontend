@@ -30,6 +30,9 @@
         @click="currentTab = tab.key"
       >
         {{ tab.label }}
+        <span v-if="tab.badge > 0" class="sv-tab-badge" :data-test="`tab-${tab.key}-badge`">
+          {{ tab.badge }} non lue{{ tab.badge > 1 ? 's' : '' }}
+        </span>
       </button>
     </nav>
 
@@ -54,6 +57,8 @@
       @consumed="movementPreset = null"
     />
 
+    <AlertsPanel v-else-if="currentTab === 'notifications'" @restock="goToMovements('restock', $event)" />
+
     <IngredientFormModal
       v-if="showForm"
       :ingredient="editing"
@@ -73,6 +78,7 @@ import { Plus } from '@lucide/vue'
 import StockDashboard from '@/components/stock/StockDashboard.vue'
 import RecipesPanel from '@/components/stock/RecipesPanel.vue'
 import MovementsPanel from '@/components/stock/MovementsPanel.vue'
+import AlertsPanel from '@/components/stock/AlertsPanel.vue'
 import IngredientFormModal from '@/components/stock/IngredientFormModal.vue'
 import { useStockStore } from '@/stores/stock'
 import { INGREDIENT_CATEGORIES, STOCK_UNITS } from '@/utils/stockDisplay'
@@ -80,14 +86,14 @@ import { INGREDIENT_CATEGORIES, STOCK_UNITS } from '@/utils/stockDisplay'
 const RELOAD_DELAY = 30000
 
 const stockStore = useStockStore()
-const { ingredients, loading, loaded, saving, busyIds } = storeToRefs(stockStore)
+const { ingredients, loading, loaded, saving, busyIds, unreadCount } = storeToRefs(stockStore)
 
-// La section des notifications s'ajoutera ici au lot suivant
-const tabs = [
+const tabs = computed(() => [
   { key: 'dashboard', label: 'Tableau de bord Stock' },
   { key: 'recipes', label: 'Gestion des recettes' },
   { key: 'movements', label: 'Ravitaillement et mouvements' },
-]
+  { key: 'notifications', label: 'Centre de notifications', badge: unreadCount.value },
+])
 const currentTab = ref('dashboard')
 const movementPreset = ref(null)
 
@@ -117,7 +123,7 @@ function closeForm() {
   editing.value = null
 }
 
-// Raccourci d'une ligne du tableau de bord : ouvre l'onglet avec l'ingrédient déjà choisi
+// Raccourci d'une ligne du tableau de bord ou d'une alerte : ouvre l'onglet avec l'ingrédient déjà choisi
 function goToMovements(mode, item) {
   movementPreset.value = { ingredientId: item.id, mode }
   currentTab.value = 'movements'
@@ -160,9 +166,10 @@ onBeforeUnmount(() => clearInterval(reloadTimer))
 .sv-new { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer; border: 0; border-radius: 12px; background: var(--brand-button); color: var(--sidebar-text-active); font: inherit; font-size: 12px; font-weight: 600; }
 .sv-new:hover { background: var(--brand-hover); }
 .sv-tabs { display: flex; gap: 4px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-.sv-tab { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.sv-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .sv-tab:hover { color: var(--text); background: var(--surface-2); }
 .sv-tab.is-active { color: var(--brand-text); background: var(--brand-soft); }
+.sv-tab-badge { padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--danger); font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
   .stock-view { padding: 20px 16px 32px; }
 }
