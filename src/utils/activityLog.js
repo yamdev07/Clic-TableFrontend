@@ -7,6 +7,7 @@ export const LOG_CATEGORIES = [
   { key: 'Commandes', label: 'Commandes', option: 'Commandes', icon: '📋', tone: 'brand' },
   { key: 'Tables', label: 'Tables', option: 'Tables', icon: '🪑', tone: 'gold' },
   { key: 'Menu', label: 'Menu', option: 'Menu & Suppléments', icon: '🍽️', tone: 'danger' },
+  { key: 'Stock', label: 'Stock', option: 'Stock & Recettes', icon: '📦', tone: 'gold' },
   { key: 'Paramètres', label: 'Paramètres', option: 'Paramètres & Fiscalité', icon: '⚙️', tone: 'muted' },
   { key: 'Connexions', label: 'Connexions', option: 'Connexions', icon: '🔑', tone: 'gold' },
   { key: 'Utilisateurs', label: 'Utilisateurs', option: 'Utilisateurs', icon: '👤', tone: 'brand' },

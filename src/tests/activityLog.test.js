@@ -45,9 +45,9 @@ describe('scopeTabs', () => {
 })
 
 describe('categoryCards', () => {
-  it('sept cartes, dans l’ordre de la maquette, avec les compteurs du backend', () => {
+   it('huit cartes, dans l’ordre du backend, avec les compteurs', () => {
     expect(categoryCards(counts).map((card) => [card.key, card.count])).toEqual([
-      ['Paiements', 5], ['Commandes', 13], ['Tables', 1], ['Menu', 2],
+      ['Paiements', 5], ['Commandes', 13], ['Tables', 1], ['Menu', 2], ['Stock', 0],
       ['Paramètres', 1], ['Connexions', 1], ['Utilisateurs', 0],
     ])
   })
@@ -61,10 +61,10 @@ describe('categoryOptions', () => {
   it('liste les catégories avec les libellés de la maquette', () => {
     expect(categoryOptions().map((option) => option.label)).toEqual([
       'Toutes les catégories', 'Paiements & Encaissements', 'Commandes', 'Tables',
-      'Menu & Suppléments', 'Paramètres & Fiscalité', 'Connexions', 'Utilisateurs',
+           'Menu & Suppléments', 'Stock & Recettes', 'Paramètres & Fiscalité', 'Connexions', 'Utilisateurs',
     ])
     expect(categoryOptions()[0].value).toBe('')
-    expect(categoryOptions()[5].value).toBe('Paramètres')
+       expect(categoryOptions()[6].value).toBe('Paramètres')
   })
 })
 

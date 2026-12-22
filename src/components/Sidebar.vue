@@ -121,7 +121,10 @@
             <path d="M12 13v8" stroke="currentColor" stroke-width="1.7" />
           </svg>
         </div>
-        <span class="nav-label">Espace Stock</span>
+              <span class="nav-label">Espace Stock</span>
+        <span v-if="stockStore.unreadCount > 0" class="nav-badge badge-accent" data-test="stock-alert-badge">
+          {{ stockStore.unreadCount }}
+        </span>
       </router-link>
       <router-link v-if="authStore.canAccess('Logs')" to="/logs" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
@@ -203,6 +206,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useStockStore } from '@/stores/stock'
 import api from '@/services/api'
 defineProps({
   open: { type: Boolean, default: false },
@@ -244,9 +248,20 @@ const logout = () => {
   router.push('/login')
 }
 
+const stockStore = useStockStore()
+
+// Alertes de stock non lues : seulement pour ceux qui ont accès à l'Espace Stock
+const loadStockAlerts = () => {
+  if (authStore.token && authStore.canAccess('Stock')) stockStore.loadUnreadCount()
+}
+
 onMounted(() => {
   loadStats()
-  statsInterval = setInterval(loadStats, 30000)
+  loadStockAlerts()
+  statsInterval = setInterval(() => {
+    loadStats()
+    loadStockAlerts()
+  }, 30000)
 })
 
 onBeforeUnmount(() => {
