@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import api from '@/services/api'
 import { resetEcho } from '@/composables/useEcho'
 import { useCashStore } from '@/stores/cash'
+import { useStockStore } from '@/stores/stock'
 
 const ROLE_LABELS = {
   super_admin: 'Plateforme',
@@ -15,8 +16,8 @@ const ROLE_LABELS = {
 // Which routes each role can access (by route name)
 const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
-  admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Users', 'Logs', 'RestaurantSettings'],
-  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Logs'],
+  admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments','Stock', 'Users', 'Logs', 'RestaurantSettings'],
+  manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Stock', 'Logs'],
   waiter: ['Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
   kitchen: ['Kitchen', 'Menu'],
    cashier: ['Payments', 'Orders', 'Tables', 'Menu'],
@@ -119,7 +120,7 @@ export const useAuthStore = defineStore('auth', {
       resetEcho()
             // 2 bis. Vider les données de l'ancien utilisateur : le suivant ne doit pas les voir, même une seconde
       useCashStore().reset()
-
+useStockStore().reset()
       // 3. Invalider le token côté serveur, sans bloquer la déconnexion
       if (remote && token) {
         api.post('/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {})

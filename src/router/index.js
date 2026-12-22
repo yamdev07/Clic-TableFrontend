@@ -71,6 +71,12 @@ const routes = [
     component: () => import('@/views/Payments.vue'),
     meta: { requiresAuth: true },
   },
+    {
+    path: '/stock',
+    name: 'Stock',
+    component: () => import('@/views/Stock.vue'),
+    meta: { requiresAuth: true },
+  },
   {
     path: '/users',
     name: 'Users',

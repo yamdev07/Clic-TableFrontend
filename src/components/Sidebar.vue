@@ -113,7 +113,16 @@
         </div>
         <span class="nav-label">Paiements &amp; Caisse</span>
       </router-link>
-
+            <router-link v-if="authStore.canAccess('Stock')" to="/stock" class="nav-item" active-class="nav-active">
+        <div class="nav-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M21 8l-9-5-9 5 9 5 9-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M3 8v8l9 5 9-5V8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M12 13v8" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </div>
+        <span class="nav-label">Espace Stock</span>
+      </router-link>
       <router-link v-if="authStore.canAccess('Logs')" to="/logs" class="nav-item" active-class="nav-active">
         <div class="nav-icon">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
