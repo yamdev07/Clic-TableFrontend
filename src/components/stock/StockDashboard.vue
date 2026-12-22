@@ -107,7 +107,13 @@
           <small v-if="linkedRecipesLabel(item)">{{ linkedRecipesLabel(item) }}</small>
         </div>
 
-        <div class="sd-actions">
+         <div class="sd-actions">
+          <button type="button" class="sd-btn sd-btn--primary" :data-test="`restock-${item.id}`" @click="emit('restock', item)">
+            Ravitailler
+          </button>
+          <button type="button" class="sd-btn" :data-test="`adjust-${item.id}`" @click="emit('adjust', item)">
+            Ajuster
+          </button>
           <button type="button" class="sd-btn" :disabled="isBusy(item.id)" :data-test="`edit-${item.id}`" @click="emit('edit', item)">
             Modifier
           </button>
@@ -142,7 +148,7 @@ const props = defineProps({
   loaded: { type: Boolean, default: false },
   busyIds: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['create', 'edit', 'delete'])
+const emit = defineEmits(['create', 'edit', 'delete', 'restock', 'adjust'])
 
 const status = ref('all')
 const category = ref('')
@@ -218,7 +224,7 @@ function resetFilters() {
 .sd-pill[data-status='low'] { color: var(--warning, #d97706); background: color-mix(in srgb, var(--warning, #d97706) 14%, transparent); border-color: color-mix(in srgb, var(--warning, #d97706) 32%, transparent); }
 .sd-pill[data-status='out'] { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
 .sd-preps { font-variant-numeric: tabular-nums; }
-.sd-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .sd-btn { min-height: 34px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); }
 .sd-btn:hover:not(:disabled) { background: var(--bg); }
 .sd-btn:disabled { opacity: 0.5; cursor: not-allowed; }

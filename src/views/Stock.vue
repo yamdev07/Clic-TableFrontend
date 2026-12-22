@@ -42,9 +42,17 @@
       @create="openCreate"
       @edit="openEdit"
       @delete="onDelete"
+      @restock="goToMovements('restock', $event)"
+      @adjust="goToMovements('adjust', $event)"
     />
 
     <RecipesPanel v-else-if="currentTab === 'recipes'" />
+
+    <MovementsPanel
+      v-else-if="currentTab === 'movements'"
+      :preset="movementPreset"
+      @consumed="movementPreset = null"
+    />
 
     <IngredientFormModal
       v-if="showForm"
@@ -64,6 +72,7 @@ import { storeToRefs } from 'pinia'
 import { Plus } from '@lucide/vue'
 import StockDashboard from '@/components/stock/StockDashboard.vue'
 import RecipesPanel from '@/components/stock/RecipesPanel.vue'
+import MovementsPanel from '@/components/stock/MovementsPanel.vue'
 import IngredientFormModal from '@/components/stock/IngredientFormModal.vue'
 import { useStockStore } from '@/stores/stock'
 import { INGREDIENT_CATEGORIES, STOCK_UNITS } from '@/utils/stockDisplay'
@@ -73,12 +82,14 @@ const RELOAD_DELAY = 30000
 const stockStore = useStockStore()
 const { ingredients, loading, loaded, saving, busyIds } = storeToRefs(stockStore)
 
-// Les sections suivantes (mouvements, alertes) s'ajoutent ici, une par lot
+// La section des notifications s'ajoutera ici au lot suivant
 const tabs = [
   { key: 'dashboard', label: 'Tableau de bord Stock' },
   { key: 'recipes', label: 'Gestion des recettes' },
+  { key: 'movements', label: 'Ravitaillement et mouvements' },
 ]
 const currentTab = ref('dashboard')
+const movementPreset = ref(null)
 
 const showForm = ref(false)
 const editing = ref(null)
@@ -104,6 +115,12 @@ function openEdit(item) {
 function closeForm() {
   showForm.value = false
   editing.value = null
+}
+
+// Raccourci d'une ligne du tableau de bord : ouvre l'onglet avec l'ingrédient déjà choisi
+function goToMovements(mode, item) {
+  movementPreset.value = { ingredientId: item.id, mode }
+  currentTab.value = 'movements'
 }
 
 // api.js affiche déjà les erreurs : la fenêtre reste ouverte pour corriger
