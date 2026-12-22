@@ -66,4 +66,19 @@ export const stockService = {
     const res = await api.post(`/stock/ingredients/${ingredientId}/adjust`, payload)
     return res.data
   },
+
+  // Alertes : { data: [alertes], counts: { active, unread, resolved } } ; status : active, unread ou resolved
+  async fetchAlerts(status = 'active') {
+    const res = await api.get('/stock/alerts', { params: { status } })
+    return res.data
+  },
+
+  async markAlertRead(alertId) {
+    await api.patch(`/stock/alerts/${alertId}/read`)
+  },
+
+  async markAllAlertsRead() {
+    const res = await api.post('/stock/alerts/read-all')
+    return res.data
+  },
 }

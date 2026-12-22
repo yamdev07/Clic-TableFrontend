@@ -4,6 +4,9 @@ import { toast } from '@/composables/useNotif'
 
 // Une réponse arrivée après une requête plus récente est ignorée
 let movementsRequest = 0
+let alertsRequest = 0
+
+const EMPTY_COUNTS = { active: 0, unread: 0, resolved: 0 }
 
 // api.js affiche déjà les erreurs de validation (422) et de droits (403) : ici on ne fait que
 // signaler le succès, et renvoyer true/false pour que l'écran sache s'il doit fermer sa fenêtre.
@@ -23,6 +26,14 @@ export const useStockStore = defineStore('stock', {
     movementsLoading: false,
     movementsLoaded: false,
     savingMovement: false,
+    alerts: [],
+    alertCounts: { ...EMPTY_COUNTS },
+    alertsFilter: 'active',
+    alertsLoading: false,
+    alertsLoaded: false,
+    busyAlertIds: [],
+    markingAllAlerts: false,
+    unreadCount: 0, // alertes non lues, pour le badge du menu
   }),
 
   getters: {
@@ -158,6 +169,66 @@ export const useStockStore = defineStore('stock', {
         return false
       } finally {
         this.savingMovement = false
+      }
+    },
+
+    // Charge la liste des alertes du filtre demandé (le dernier filtre sinon), et les compteurs
+    async loadAlerts(status) {
+      if (status) this.alertsFilter = status
+      const token = ++alertsRequest
+      if (!this.alertsLoaded) this.alertsLoading = true
+      try {
+        const body = await stockService.fetchAlerts(this.alertsFilter)
+        if (token !== alertsRequest) return false
+        this.alerts = body?.data ?? []
+        this.alertCounts = { ...EMPTY_COUNTS, ...(body?.counts ?? {}) }
+        this.unreadCount = Number(this.alertCounts.unread) || 0
+        this.alertsLoaded = true
+        return true
+      } catch {
+        return false // les alertes déjà affichées sont conservées
+      } finally {
+        if (token === alertsRequest) this.alertsLoading = false
+      }
+    },
+
+    // Seul le nombre d'alertes non lues est mis à jour : la liste affichée n'est pas touchée
+    async loadUnreadCount() {
+      try {
+        const body = await stockService.fetchAlerts('unread')
+        this.unreadCount = Number(body?.counts?.unread ?? 0) || 0
+        return true
+      } catch {
+        return false
+      }
+    },
+
+    async markAlertRead(alertId) {
+      if (this.busyAlertIds.includes(alertId)) return false
+      this.busyAlertIds = [...this.busyAlertIds, alertId]
+      try {
+        await stockService.markAlertRead(alertId)
+        await this.loadAlerts()
+        return true
+      } catch {
+        return false
+      } finally {
+        this.busyAlertIds = this.busyAlertIds.filter((id) => id !== alertId)
+      }
+    },
+
+    async markAllAlertsRead() {
+      if (this.markingAllAlerts) return false
+      this.markingAllAlerts = true
+      try {
+        await stockService.markAllAlertsRead()
+        toast.success('Toutes les alertes sont marquées comme lues')
+        await this.loadAlerts()
+        return true
+      } catch {
+        return false
+      } finally {
+        this.markingAllAlerts = false
       }
     },
 
