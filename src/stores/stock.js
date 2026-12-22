@@ -2,6 +2,9 @@ import { defineStore } from 'pinia'
 import { stockService } from '@/services/stockService'
 import { toast } from '@/composables/useNotif'
 
+// Une réponse arrivée après une requête plus récente est ignorée
+let movementsRequest = 0
+
 // api.js affiche déjà les erreurs de validation (422) et de droits (403) : ici on ne fait que
 // signaler le succès, et renvoyer true/false pour que l'écran sache s'il doit fermer sa fenêtre.
 export const useStockStore = defineStore('stock', {
@@ -14,6 +17,12 @@ export const useStockStore = defineStore('stock', {
     recipes: [],
     recipesLoaded: false,
     savingRecipeIds: [],
+    movements: [],
+    movementsMeta: { current_page: 1, last_page: 1, per_page: 30, total: 0 },
+    movementsParams: { type: '', search: '', page: 1 },
+    movementsLoading: false,
+    movementsLoaded: false,
+    savingMovement: false,
   }),
 
   getters: {
@@ -106,6 +115,49 @@ export const useStockStore = defineStore('stock', {
         return false
       } finally {
         this.savingRecipeIds = this.savingRecipeIds.filter((id) => id !== menuItemId)
+      }
+    },
+
+    // Charge une page de l'historique ; les filtres non précisés gardent leur dernière valeur.
+    async loadMovements(params = {}) {
+      this.movementsParams = { ...this.movementsParams, ...params }
+      const token = ++movementsRequest
+      if (!this.movementsLoaded) this.movementsLoading = true
+      try {
+        const body = await stockService.fetchMovements(this.movementsParams)
+        if (token !== movementsRequest) return false
+        this.movements = body?.data ?? []
+        this.movementsMeta = body?.meta ?? this.movementsMeta
+        this.movementsLoaded = true
+        return true
+      } catch {
+        return false // l'historique déjà affiché est conservé
+      } finally {
+        if (token === movementsRequest) this.movementsLoading = false
+      }
+    },
+
+    restockIngredient(ingredientId, payload) {
+      return this.recordMovement(() => stockService.restock(ingredientId, payload), 'Ravitaillement enregistré')
+    },
+
+    adjustIngredient(ingredientId, payload) {
+      return this.recordMovement(() => stockService.adjust(ingredientId, payload), 'Ajustement enregistré')
+    },
+
+    // Après un mouvement : stocks rechargés, et historique ramené à sa première page (le plus récent y figure)
+    async recordMovement(request, message) {
+      if (this.savingMovement) return false
+      this.savingMovement = true
+      try {
+        await request()
+        toast.success(message)
+        await Promise.all([this.loadIngredients(), this.loadMovements({ page: 1 })])
+        return true
+      } catch {
+        return false
+      } finally {
+        this.savingMovement = false
       }
     },
 

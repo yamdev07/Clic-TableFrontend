@@ -7,6 +7,8 @@ const unwrapList = (res) => {
   return []
 }
 
+const MOVEMENT_PARAMS = ['type', 'search', 'page', 'per_page']
+
 export const stockService = {
   async fetchIngredients() {
     const res = await api.get('/stock/ingredients')
@@ -38,6 +40,30 @@ export const stockService = {
   // Remplace la fiche du plat. Attend [{ stock_ingredient_id, quantity }] ; une liste vide supprime la fiche.
   async saveRecipe(menuItemId, lines) {
     const res = await api.put(`/stock/recipes/${menuItemId}`, { lines })
+    return res.data
+  },
+
+  // Historique : { data: [mouvements], meta: { current_page, last_page, per_page, total } }
+  // Seuls les filtres renseignés partent dans l'adresse.
+  async fetchMovements(params = {}) {
+    const query = {}
+    for (const key of MOVEMENT_PARAMS) {
+      const value = params[key]
+      if (value !== undefined && value !== null && value !== '') query[key] = value
+    }
+    const res = await api.get('/stock/movements', { params: query })
+    return res.data
+  },
+
+  // Attend { quantity, date, supplier, note }
+  async restock(ingredientId, payload) {
+    const res = await api.post(`/stock/ingredients/${ingredientId}/restock`, payload)
+    return res.data
+  },
+
+  // Attend { direction: 'remove' | 'add', quantity, reason, date, note }
+  async adjust(ingredientId, payload) {
+    const res = await api.post(`/stock/ingredients/${ingredientId}/adjust`, payload)
     return res.data
   },
 }
