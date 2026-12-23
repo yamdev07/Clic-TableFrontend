@@ -2,117 +2,196 @@
   <div class="platform">
     <aside class="side">
       <div class="brand">Clic<em>&amp;</em>Table</div>
-      <div class="side-item">♛ Espace Super Admin</div>
+      <span class="nav-title">NAVIGATION</span>
+      <div class="side-item"><Icon name="crown" /> Espace Super Admin</div>
       <div class="side-user">
         <span>{{ authStore.userName }}</span>
         <button class="side-logout" @click="logout">Déconnexion</button>
       </div>
     </aside>
 
-    <main class="main">
-      <header class="card hero">
-        <p class="role">♛ Super Administrateur, accès complet</p>
-        <h1>Espace Super Administrateur</h1>
-        <p class="muted">Suivez les restaurants inscrits, leurs essais et leurs accès.</p>
-        <nav class="pills views">
-          <button
-            v-for="view in VIEWS"
-            :key="view.value"
-            class="pill"
-            :class="{ active: currentView === view.value }"
-            :data-test="`view-${view.value}`"
-            @click="currentView = view.value"
-          >
-            {{ view.label }}
-            <span v-if="view.value === 'restaurants'" class="count">{{ stats.restaurants ?? '—' }}</span>
-          </button>
-        </nav>
-      </header>
-
-      <section v-if="currentView === 'overview'" class="stat-row">
-        <button class="card stat" @click="goTo('')">
-          <span class="label">Restaurants</span>
-          <strong>{{ stats.restaurants ?? '—' }}</strong>
-          <span class="muted">{{ stats.active ?? 0 }} actifs, {{ stats.trial ?? 0 }} en essai</span>
-        </button>
-        <button class="card stat" @click="goTo('trial')">
-          <span class="label">Essais expirés</span>
-          <strong class="amber">{{ stats.trials_expired ?? '—' }}</strong>
-          <span class="muted">Accès coupé après 14 jours</span>
-        </button>
-        <button class="card stat" @click="goTo('suspended')">
-          <span class="label">Bloqués</span>
-          <strong class="red">{{ stats.suspended ?? '—' }}</strong>
-          <span class="muted">Restaurants suspendus</span>
-        </button>
-        <div class="card stat">
-          <span class="label">Commandes</span>
-          <strong>{{ stats.orders_last_30d ?? '—' }}</strong>
-          <span class="muted">Sur les 30 derniers jours</span>
+    <div class="content">
+      <div class="topbar">
+        <div>
+          <strong class="serif">Espace Super Administrateur</strong>
+          <p class="muted date">{{ today }}</p>
         </div>
-      </section>
+        <div class="row">
+          <button class="square" title="Actualiser" aria-label="Actualiser" @click="refresh"><Icon name="refresh" /></button>
+          <span class="avatar">SA</span>
+        </div>
+      </div>
 
-      <template v-else>
-        <div class="card toolbar">
-          <div class="pills">
-            <button
-              v-for="tab in TABS"
-              :key="tab.value"
-              class="pill"
-              :class="{ active: statusFilter === tab.value }"
-              @click="setFilter(tab.value)"
-            >
-              {{ tab.label }} ({{ stats[tab.stat] ?? 0 }})
-            </button>
+      <main class="main">
+        <header class="card hero">
+          <div class="hero-top">
+            <div>
+              <p class="role"><Icon name="crown" /> Super Administrateur · Accès complet &amp; compte protégé</p>
+              <h1 class="serif">Espace Super Administrateur</h1>
+              <p class="muted intro">Centralisez les restaurants inscrits : suivre les essais, activer, bloquer et débloquer les accès.</p>
+            </div>
+            <div class="row">
+              <button class="btn" disabled title="Bientôt disponible"><Icon name="users" /> Créer un compte</button>
+              <button class="btn main-btn" disabled title="Bientôt disponible"><Icon name="plus" /> Nouveau restaurant</button>
+            </div>
           </div>
-          <input v-model="search" class="search" type="search" placeholder="Rechercher nom ou e-mail…" @input="onSearch" />
-        </div>
+          <nav class="pills views">
+            <button
+              v-for="view in VIEWS"
+              :key="view.value"
+              class="pill"
+              :class="{ active: currentView === view.value }"
+              :disabled="view.soon"
+              :title="view.soon ? 'Bientôt disponible' : undefined"
+              :data-test="`view-${view.value}`"
+              @click="currentView = view.value"
+            >
+              <Icon :name="view.icon" /> {{ view.label }}
+              <span v-if="view.value === 'restaurants'" class="count">{{ stats.restaurants ?? '—' }}</span>
+            </button>
+          </nav>
+        </header>
 
-        <p v-if="loading" class="card empty">Chargement…</p>
-        <p v-else-if="!restaurants.length" class="card empty">Aucun restaurant.</p>
-        <div v-else class="grid">
-          <article v-for="r in restaurants" :key="r.id" class="card r-card" :class="{ blocked: r.status === 'suspended' }">
-            <div class="r-head">
-              <div>
-                <h2>{{ r.name }}</h2>
-                <p class="muted">{{ r.email }}</p>
+        <template v-if="currentView === 'overview'">
+          <section class="stat-row">
+            <button class="card stat" @click="goTo('')">
+              <span class="label">Restaurants <Icon name="store" class="violet" /></span>
+              <strong>{{ stats.restaurants ?? '—' }}</strong>
+              <span class="muted">{{ stats.active ?? 0 }} actifs · {{ stats.trial ?? 0 }} en essai</span>
+            </button>
+            <div class="card stat">
+              <span class="label">Comptes inscrits <Icon name="users" class="green" /></span>
+              <strong>—</strong>
+              <span class="muted">Disponible à la prochaine étape</span>
+            </div>
+            <div class="card stat">
+              <span class="label">Sous-admins nommés <Icon name="shield" class="blue" /></span>
+              <strong class="blue">—</strong>
+              <span class="muted">+ 1 Super Admin protégé</span>
+            </div>
+            <button class="card stat" @click="goTo('suspended')">
+              <span class="label">Total bloqués <Icon name="ban" class="red" /></span>
+              <strong class="red">{{ stats.suspended ?? '—' }}</strong>
+              <span class="muted">Restaurants suspendus</span>
+            </button>
+          </section>
+
+          <div class="columns">
+            <section class="card panel">
+              <div class="panel-head">
+                <Icon name="crown" class="blue big" />
+                <div>
+                  <h3>Hiérarchie &amp; Protection des comptes</h3>
+                  <p class="muted">Règles de la plateforme</p>
+                </div>
               </div>
-              <span class="badge" :class="badgeClass(r)">{{ statusLabel(r) }}</span>
+              <div class="rule owner">
+                <b><Icon name="lock" /> Super Administrateur</b>
+                <p>Gère tous les restaurants. Lui seul pourra nommer des Sous-Admins et consulter le journal.</p>
+              </div>
+              <div class="rule">
+                <b><Icon name="shield" /> Sous-Admin (bientôt)</b>
+                <p>Accès délégué, sans suppression, sans nomination et sans journal.</p>
+              </div>
+              <button class="btn soft wide" disabled><Icon name="shield" /> Ouvrir l’équipe Sous-Admin</button>
+            </section>
+
+            <section class="card">
+              <div class="activity-head">
+                <h3>Dernières actions plateforme</h3>
+                <p class="muted">Blocages, réactivations et nominations</p>
+              </div>
+              <p class="empty">Le journal n’est pas encore activé.</p>
+            </section>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="card toolbar">
+            <div class="pills">
+              <button
+                v-for="tab in TABS"
+                :key="tab.value"
+                class="pill"
+                :class="{ active: statusFilter === tab.value }"
+                @click="setFilter(tab.value)"
+              >
+                {{ tab.label }} ({{ stats[tab.stat] ?? 0 }})
+              </button>
             </div>
+            <input v-model="search" class="search" type="search" placeholder="Rechercher restaurant, e-mail…" @input="onSearch" />
+          </div>
 
-            <dl>
-              <div><dt>Contact</dt><dd>{{ r.phone || '—' }}</dd></div>
-              <div><dt>Inscrit le</dt><dd>{{ formatDate(r.created_at) }}</dd></div>
-              <div><dt>Comptes liés</dt><dd>{{ r.users_count }}</dd></div>
-              <div><dt>Fin d’essai</dt><dd>{{ r.status === 'trial' ? formatDate(r.trial_ends_at) : '—' }}</dd></div>
-              <div><dt>Tables</dt><dd>{{ r.tables_count }}</dd></div>
-              <div><dt>Commandes</dt><dd>{{ r.orders_count }}</dd></div>
-            </dl>
+          <p v-if="loading" class="card empty">Chargement…</p>
+          <p v-else-if="!restaurants.length" class="card empty">Aucun restaurant.</p>
+          <div v-else class="grid">
+            <article v-for="r in restaurants" :key="r.id" class="card r-card" :class="{ blocked: r.status === 'suspended' }">
+              <div class="r-head">
+                <div>
+                  <h2>{{ r.name }}</h2>
+                  <p class="muted">{{ r.email }}</p>
+                </div>
+                <span class="badge" :class="badgeClass(r)">{{ statusLabel(r) }}</span>
+              </div>
 
-            <div class="actions">
-              <button v-if="r.status !== 'active'" class="btn soft" :disabled="busy === r.id" @click="activate(r)">Activer</button>
-              <button v-if="r.status === 'trial'" class="btn" :disabled="busy === r.id" @click="extendTrial(r)">+14 j d’essai</button>
-              <button v-if="r.status !== 'suspended'" class="btn danger" :disabled="busy === r.id" @click="suspend(r)">Bloquer</button>
-            </div>
-          </article>
-        </div>
+              <dl>
+                <div><dt>CONTACT</dt><dd>{{ r.phone || '—' }}</dd></div>
+                <div><dt>COMPTES LIÉS</dt><dd>{{ r.users_count }} compte{{ r.users_count > 1 ? 's' : '' }}</dd></div>
+                <div><dt>INSCRIT LE</dt><dd>{{ formatDate(r.created_at) }}</dd></div>
+                <div><dt>FIN D’ESSAI</dt><dd>{{ r.status === 'trial' ? formatDate(r.trial_ends_at) : '—' }}</dd></div>
+              </dl>
 
-        <div v-if="pagination.last_page > 1" class="pager">
-          <button class="btn" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)">Précédent</button>
-          <span>Page {{ pagination.current_page }} / {{ pagination.last_page }}</span>
-          <button class="btn" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Suivant</button>
-        </div>
-      </template>
-    </main>
+              <p class="info"><b>Activité :</b> {{ r.tables_count }} tables · {{ r.orders_count }} commandes</p>
+
+              <div class="actions">
+                <button class="btn soft" disabled title="Bientôt disponible"><Icon name="arrow" /> Accéder</button>
+                <button v-if="r.status !== 'active'" class="btn ok" :disabled="busy === r.id" @click="activate(r)">Activer</button>
+                <button v-if="r.status === 'trial'" class="btn" :disabled="busy === r.id" @click="extendTrial(r)">+14 j d’essai</button>
+                <button v-if="r.status !== 'suspended'" class="btn danger" :disabled="busy === r.id" @click="suspend(r)"><Icon name="ban" /> Bloquer</button>
+                <button class="btn" disabled title="Bientôt disponible">Note</button>
+                <button class="btn trash" disabled title="Bientôt disponible" aria-label="Supprimer"><Icon name="trash" /></button>
+              </div>
+            </article>
+          </div>
+
+          <div v-if="pagination.last_page > 1" class="pager">
+            <button class="btn" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)">Précédent</button>
+            <span>Page {{ pagination.current_page }} / {{ pagination.last_page }}</span>
+            <button class="btn" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Suivant</button>
+          </div>
+        </template>
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
+
+const ICONS = {
+  crown: '<path d="m3 7 4 4 5-7 5 7 4-4-2 12H5L3 7Z"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 7.5 8 9 4.5-1.5 8-4 8-9V6l-8-3Z"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',
+  store: '<path d="M3 9 5 3h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12v9h14v-9"/>',
+  log: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  arrow: '<path d="M7 17 17 7M9 7h8v8"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+}
+
+const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+function refresh() {
+  loadStats()
+  load(pagination.value.current_page)
+}
 
 const TABS = [
   { value: '', label: 'Tous', stat: 'restaurants' },
@@ -122,10 +201,21 @@ const TABS = [
 ]
 
 const VIEWS = [
-  { value: 'overview', label: 'Vue d’ensemble' },
-  { value: 'restaurants', label: 'Restaurants' },
+  { value: 'overview', label: 'Vue d’ensemble', icon: 'shield' },
+  { value: 'accounts', label: 'Comptes utilisateurs', icon: 'users', soon: true },
+  { value: 'team', label: 'Équipe Sous-Admin', icon: 'shield', soon: true },
+  { value: 'restaurants', label: 'Restaurants', icon: 'store' },
+  { value: 'journal', label: 'Journal plateforme', icon: 'log', soon: true },
 ]
 const currentView = ref('overview')
+
+const Icon = (props) =>
+  h('svg', {
+    class: 'icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    innerHTML: ICONS[props.name],
+  })
+Icon.props = ['name']
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -290,8 +380,44 @@ dd { margin: 0; font-size: 13px; font-weight: 600; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 13px; }
 
-@media (max-width: 1100px) { .stat-row { grid-template-columns: 1fr 1fr; } }
+.icon { width: 16px; height: 16px; flex-shrink: 0; }
+.big { width: 22px; height: 22px; }
+.serif { font-family: 'DM Serif Display', serif; font-weight: 400; }
+.content { flex: 1; min-width: 0; }
+.main { padding: 32px; gap: 24px; max-width: 1200px; margin: 0 auto; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 32px; background: white; border-bottom: 1px solid #dddce3; }
+.topbar strong { font-size: 22px; }
+.date::first-letter { text-transform: uppercase; }
+.square { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid #dddce3; background: white; cursor: pointer; }
+.avatar { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #560089; color: white; font-size: 12px; font-weight: 700; }
+.nav-title { padding: 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .09em; opacity: .55; }
+.side-item { display: flex; align-items: center; gap: 10px; }
+.hero-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.role { display: flex; align-items: center; gap: 6px; }
+.intro { max-width: 640px; }
+.btn, .pill { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.pill:disabled { opacity: .55; cursor: not-allowed; }
+.main-btn { background: #560089; border-color: #560089; color: white; }
+.label { display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.violet { color: #560089; } .green { color: #059669; } .blue { color: #5b00e6; }
+.columns { display: grid; grid-template-columns: 5fr 7fr; gap: 20px; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.panel-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #dddce3; }
+h3 { margin: 0; font-size: 14px; }
+.rule { padding: 14px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; font-size: 12px; }
+.rule.owner { background: #f3f0ff; border-color: #d9ccff; color: #3b0099; }
+.rule b { display: flex; align-items: center; gap: 8px; }
+.rule p { margin: 6px 0 0; color: #6f6a78; line-height: 1.6; }
+.wide { width: 100%; }
+.activity-head { padding: 20px; border-bottom: 1px solid #dddce3; }
+.info { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; font-size: 11px; }
+dt { letter-spacing: .04em; }
+.btn.ok { background: #d1fae5; border-color: #a7f3d0; color: #047857; }
+.trash { margin-left: auto; }
+@media (max-width: 1100px) { .stat-row { grid-template-columns: 1fr 1fr; } .columns { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
+  .topbar, .nav-title { display: none; }
   .platform { flex-direction: column; }
   .side { position: static; width: auto; height: auto; padding: 12px; gap: 10px; }
   .side-item { display: none; }
