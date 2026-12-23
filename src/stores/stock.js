@@ -181,7 +181,7 @@ export const useStockStore = defineStore('stock', {
         const body = await stockService.fetchAlerts(this.alertsFilter)
         if (token !== alertsRequest) return false
         this.alerts = body?.data ?? []
-        this.alertCounts = { ...EMPTY_COUNTS, ...(body?.counts ?? {}) }
+        this.alertCounts = { ...EMPTY_COUNTS, ...body?.counts }
         this.unreadCount = Number(this.alertCounts.unread) || 0
         this.alertsLoaded = true
         return true
