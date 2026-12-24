@@ -50,6 +50,8 @@ const FILTERS = [
   { value: 'restaurant', label: 'Restaurants' },
 ]
 const ACTIONS = {
+  'user.blocked': { label: 'Compte bloqué', color: 'red' },
+  'user.unblocked': { label: 'Compte réactivé', color: 'green' },
   'restaurant.suspended': { label: 'Restaurant suspendu', color: 'red' },
   'restaurant.activated': { label: 'Restaurant activé', color: 'green' },
   'restaurant.trial': { label: 'Remis en essai', color: 'violet' },

@@ -38,9 +38,8 @@
               <div class="actions">
                 <span v-if="u.role === 'super_admin'" class="badge super_admin">Protégé</span>
                 <template v-else>
-                  <button class="btn" :class="reason(u) ? 'unblock' : 'block'" disabled title="Bientôt disponible">
-                    {{ reason(u) ? 'Débloquer' : 'Bloquer' }}
-                  </button>
+                  <button v-if="u.blocked_at" class="btn unblock" :disabled="busy === u.id" @click="unblock(u)">Débloquer</button>
+                  <button v-else class="btn block" :disabled="busy === u.id" @click="openBlock(u)">Bloquer</button>
                   <button class="btn" disabled title="Bientôt disponible" aria-label="Modifier">✎</button>
                 </template>
               </div>
@@ -55,12 +54,25 @@
       <span>Page {{ page }} / {{ lastPage }}</span>
       <button class="btn" :disabled="page >= lastPage" @click="load(page + 1)">Suivant</button>
     </div>
+
+    <div v-if="target" class="overlay">
+      <form class="card modal" @submit.prevent="confirmBlock">
+        <h3>Bloquer le compte ?</h3>
+        <p><b>{{ target.name }}</b> ne pourra plus se connecter tant qu’il reste bloqué. Aucune donnée ne sera perdue.</p>
+        <input v-model="motif" class="search field" maxlength="255" placeholder="Motif du blocage (optionnel)" />
+        <div class="actions">
+          <button type="button" class="btn" @click="target = null">Annuler</button>
+          <button type="submit" class="btn confirm" :disabled="busy === target.id">Confirmer le blocage</button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import api from '@/services/api'
+import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
 
 const FILTERS = [
@@ -87,10 +99,38 @@ const page = ref(1)
 const lastPage = ref(1)
 const loading = ref(false)
 let timer = null
+const emit = defineEmits(['changed'])
+const busy = ref(null)
+const target = ref(null)
+const motif = ref('')
+
+function openBlock(u) {
+  target.value = u
+  motif.value = ''
+}
+
+async function send(u, action, payload, message) {
+  busy.value = u.id
+  try {
+    await api.patch('/platform/users/' + u.id + '/' + action, payload)
+    toast.success(message)
+    target.value = null
+    emit('changed')
+    await load(page.value)
+  } catch {
+    // erreur déjà notifiée par l'intercepteur
+  } finally {
+    busy.value = null
+  }
+}
+
+const confirmBlock = () => send(target.value, 'block', { reason: motif.value.trim() || null }, 'Compte bloqué')
+const unblock = (u) => send(u, 'unblock', {}, 'Compte débloqué')
 
 const initials = (name = '') => name.split(' ').filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2)
 
 const reason = (u) => {
+  if (u.blocked_at) return u.blocked_reason ? 'Motif : ' + u.blocked_reason : 'Bloqué par la plateforme'
   if (!u.is_active) return 'Compte désactivé'
   return u.restaurant?.status === 'suspended' ? 'Restaurant suspendu' : ''
 }
@@ -167,4 +207,10 @@ td { padding: 14px 16px; border-top: 1px solid #dddce3; }
   .search { flex: 1 1 100%; font-size: 16px; }
   .pill, .btn { min-height: 44px; }
 }
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.modal { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+.modal h3, .modal p { margin: 0; }
+.modal p { font-size: 13px; color: #6f6a78; }
+.field { flex: none; width: 100%; }
+.btn.confirm { background: #e11d48; border-color: #e11d48; color: white; }
 </style>

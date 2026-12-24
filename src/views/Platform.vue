@@ -102,8 +102,8 @@
           </div>
         </template>
 
-        <PlatformAccounts v-else-if="currentView === 'accounts'" :key="refreshKey" />
-        <PlatformLogs v-else-if="currentView === 'journal'" :key="refreshKey" @total="logTotal = $event" />
+        <PlatformAccounts @changed="loadAccountCounts" v-else-if="currentView === 'accounts'" :key="`comptes-${refreshKey}`" />
+        <PlatformLogs v-else-if="currentView === 'journal'" :key="`journal-${refreshKey}`" @total="logTotal = $event" />
 
         <template v-else>
           <div class="card toolbar">
