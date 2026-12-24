@@ -19,7 +19,7 @@
         <label>NOM DE L’ADMINISTRATEUR<input v-model.trim="form.name" name="name" required maxlength="255" /></label>
         <label>EMAIL<input v-model.trim="form.email" name="email" type="email" required /></label>
         <label>MOT DE PASSE INITIAL
-          <input v-model="form.password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères, majuscule, minuscule, chiffre" />
+          <PasswordField v-model="form.password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères, majuscule, minuscule, chiffre" />
         </label>
       </template>
 
@@ -34,6 +34,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import api from '@/services/api'
+import PasswordField from '@/components/platform/PasswordField.vue'
 import { toast } from '@/composables/useNotif'
 
 const props = defineProps({ mode: { type: String, required: true }, restaurant: { type: Object, default: null } })

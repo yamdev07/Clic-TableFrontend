@@ -24,7 +24,7 @@
       </div>
 
       <label>{{ user ? 'NOUVEAU MOT DE PASSE (OPTIONNEL)' : 'MOT DE PASSE INITIAL' }}
-        <input v-model="form.password" name="password" type="password" minlength="6" autocomplete="new-password"
+        <PasswordField v-model="form.password" name="password" type="password" minlength="6" autocomplete="new-password"
           :required="!user" :placeholder="user ? 'Laisser vide pour conserver l’actuel' : 'Minimum 6 caractères'" />
       </label>
       <label v-if="user">NOTE INTERNE PLATEFORME
@@ -42,6 +42,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import api from '@/services/api'
+import PasswordField from '@/components/platform/PasswordField.vue'
 import { toast } from '@/composables/useNotif'
 
 const props = defineProps({ user: { type: Object, default: null } })
