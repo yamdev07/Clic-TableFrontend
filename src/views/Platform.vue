@@ -48,6 +48,7 @@
             >
               <Icon :name="view.icon" /> {{ view.label }}
               <span v-if="view.value === 'restaurants'" class="count">{{ stats.restaurants ?? '—' }}</span>
+              <span v-if="view.value === 'accounts'" class="count">{{ accountCounts.total ?? '—' }}</span>
             </button>
           </nav>
         </header>
@@ -59,11 +60,11 @@
               <strong>{{ stats.restaurants ?? '—' }}</strong>
               <span class="muted">{{ stats.active ?? 0 }} actifs · {{ stats.trial ?? 0 }} en essai</span>
             </button>
-            <div class="card stat">
+            <button class="card stat" @click="currentView = 'accounts'">
               <span class="label">Comptes inscrits <Icon name="users" class="green" /></span>
-              <strong>—</strong>
-              <span class="muted">Disponible à la prochaine étape</span>
-            </div>
+              <strong>{{ accountCounts.total ?? '—' }}</strong>
+              <span class="muted">{{ accountCounts.active ?? 0 }} actifs · {{ accountCounts.blocked ?? 0 }} bloqués</span>
+            </button>
             <div class="card stat">
               <span class="label">Sous-admins nommés <Icon name="shield" class="blue" /></span>
               <strong class="blue">—</strong>
@@ -105,6 +106,8 @@
             </section>
           </div>
         </template>
+
+        <PlatformAccounts v-else-if="currentView === 'accounts'" :key="refreshKey" />
 
         <template v-else>
           <div class="card toolbar">
@@ -169,6 +172,7 @@
 import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
+import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
 
@@ -188,7 +192,20 @@ const ICONS = {
 
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
+const accountCounts = ref({})
+const refreshKey = ref(0)
+
+async function loadAccountCounts() {
+  try {
+    accountCounts.value = (await api.get('/platform/users')).data.counts ?? {}
+  } catch {
+    // erreur déjà notifiée par l'intercepteur
+  }
+}
+
 function refresh() {
+  refreshKey.value++
+  loadAccountCounts()
   loadStats()
   load(pagination.value.current_page)
 }
@@ -202,7 +219,7 @@ const TABS = [
 
 const VIEWS = [
   { value: 'overview', label: 'Vue d’ensemble', icon: 'shield' },
-  { value: 'accounts', label: 'Comptes utilisateurs', icon: 'users', soon: true },
+  { value: 'accounts', label: 'Comptes utilisateurs', icon: 'users' },
   { value: 'team', label: 'Équipe Sous-Admin', icon: 'shield', soon: true },
   { value: 'restaurants', label: 'Restaurants', icon: 'store' },
   { value: 'journal', label: 'Journal plateforme', icon: 'log', soon: true },
@@ -315,6 +332,7 @@ function logout() {
 }
 
 onMounted(() => {
+  loadAccountCounts()
   loadStats()
   load()
 })
