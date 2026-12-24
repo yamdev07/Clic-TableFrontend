@@ -1,5 +1,6 @@
 <template>
   <div class="platform">
+    <PlatformRestaurantDialog v-if="dialog" :mode="dialog.mode" :restaurant="dialog.restaurant" @close="dialog = null" @saved="dialog = null; refresh()" />
     <PlatformAccountForm v-if="creating" @close="creating = false" @saved="creating = false; refresh()" />
     <aside class="side">
       <div class="brand">Clic<em>&amp;</em>Table</div>
@@ -33,7 +34,7 @@
             </div>
             <div class="row">
               <button class="btn" @click="creating = true"><Icon name="users" /> Créer un compte</button>
-              <button class="btn main-btn" disabled title="Bientôt disponible"><Icon name="plus" /> Nouveau restaurant</button>
+              <button class="btn main-btn" @click="dialog = { mode: 'create' }"><Icon name="plus" /> Nouveau restaurant</button>
             </div>
           </div>
           <nav class="pills views">
@@ -129,18 +130,21 @@
               <div class="r-head">
                 <div>
                   <h2>{{ r.name }}</h2>
-                  <p class="muted">{{ r.email }}</p>
+                  <p class="muted">{{ r.address || r.email }}</p>
                 </div>
                 <span class="badge" :class="badgeClass(r)">{{ statusLabel(r) }}</span>
               </div>
 
               <dl>
+                <div><dt>PROPRIÉTAIRE</dt><dd>{{ r.users?.[0]?.name || 'Non renseigné' }}</dd></div>
                 <div><dt>CONTACT</dt><dd>{{ r.phone || '—' }}</dd></div>
                 <div><dt>COMPTES LIÉS</dt><dd>{{ r.users_count }} compte{{ r.users_count > 1 ? 's' : '' }}</dd></div>
                 <div><dt>INSCRIT LE</dt><dd>{{ formatDate(r.created_at) }}</dd></div>
                 <div><dt>FIN D’ESSAI</dt><dd>{{ r.status === 'trial' ? formatDate(r.trial_ends_at) : '—' }}</dd></div>
               </dl>
 
+              <p v-if="r.suspended_reason" class="info motif"><b>Motif :</b> {{ r.suspended_reason }}</p>
+              <p v-if="r.platform_note" class="info"><b>Note interne :</b> {{ r.platform_note }}</p>
               <p class="info"><b>Activité :</b> {{ r.tables_count }} tables · {{ r.orders_count }} commandes</p>
 
               <div class="actions">
@@ -148,7 +152,7 @@
                 <button v-if="r.status !== 'active'" class="btn ok" :disabled="busy === r.id" @click="activate(r)">Activer</button>
                 <button v-if="r.status === 'trial'" class="btn" :disabled="busy === r.id" @click="extendTrial(r)">+14 j d’essai</button>
                 <button v-if="r.status !== 'suspended'" class="btn danger" :disabled="busy === r.id" @click="suspend(r)"><Icon name="ban" /> Bloquer</button>
-                <button class="btn" disabled title="Bientôt disponible">Note</button>
+                <button class="btn" @click="dialog = { mode: 'note', restaurant: r }">Note</button>
                 <button class="btn trash" disabled title="Bientôt disponible" aria-label="Supprimer"><Icon name="trash" /></button>
               </div>
             </article>
@@ -170,6 +174,7 @@ import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
+import PlatformRestaurantDialog from '@/components/platform/PlatformRestaurantDialog.vue'
 import PlatformAccountForm from '@/components/platform/PlatformAccountForm.vue'
 import PlatformLogs from '@/components/platform/PlatformLogs.vue'
 import { toast } from '@/composables/useNotif'
@@ -193,6 +198,7 @@ const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'nu
 
 const accountCounts = ref({})
 const refreshKey = ref(0)
+const dialog = ref(null)
 const creating = ref(false)
 const logTotal = ref(null)
 
@@ -316,8 +322,7 @@ function activate(r) {
 }
 
 function suspend(r) {
-  if (!window.confirm(`Bloquer « ${r.name} » ?\nTous ses utilisateurs perdront l'accès immédiatement.`)) return
-  update(r, { status: 'suspended' }, `${r.name} bloqué`)
+  dialog.value = { mode: 'block', restaurant: r }
 }
 
 function extendTrial(r) {
@@ -446,4 +451,5 @@ dt { letter-spacing: .04em; }
   .search { flex: 1 1 100%; font-size: 16px; }
   .pill, .btn, .side-logout { min-height: 44px; }
 }
+.info.motif { background: #ffe4ea; border-color: #fda4af; color: #be123c; }
 </style>

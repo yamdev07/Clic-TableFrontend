@@ -50,6 +50,8 @@ const FILTERS = [
   { value: 'restaurant', label: 'Restaurants' },
 ]
 const ACTIONS = {
+  'restaurant.created': { label: 'Restaurant créé', color: 'green' },
+  'restaurant.note_updated': { label: 'Note mise à jour', color: '' },
   'user.created': { label: 'Compte créé', color: 'violet' },
   'user.updated': { label: 'Compte modifié', color: '' },
   'user.password_reset': { label: 'Mot de passe réinitialisé', color: 'amber' },
