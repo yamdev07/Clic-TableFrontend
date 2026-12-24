@@ -40,7 +40,7 @@
                 <template v-else>
                   <button v-if="u.blocked_at" class="btn unblock" :disabled="busy === u.id" @click="unblock(u)">Débloquer</button>
                   <button v-else class="btn block" :disabled="busy === u.id" @click="openBlock(u)">Bloquer</button>
-                  <button class="btn" disabled title="Bientôt disponible" aria-label="Modifier">✎</button>
+                  <button class="btn edit" aria-label="Modifier" title="Modifier" @click="editing = u">✎</button>
                 </template>
               </div>
             </td>
@@ -54,6 +54,8 @@
       <span>Page {{ page }} / {{ lastPage }}</span>
       <button class="btn" :disabled="page >= lastPage" @click="load(page + 1)">Suivant</button>
     </div>
+
+    <PlatformAccountForm v-if="editing" :user="editing" @close="editing = null" @saved="onSaved" />
 
     <div v-if="target" class="overlay">
       <form class="card modal" @submit.prevent="confirmBlock">
@@ -72,6 +74,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import api from '@/services/api'
+import PlatformAccountForm from '@/components/platform/PlatformAccountForm.vue'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
 
@@ -103,6 +106,13 @@ const emit = defineEmits(['changed'])
 const busy = ref(null)
 const target = ref(null)
 const motif = ref('')
+const editing = ref(null)
+
+function onSaved() {
+  editing.value = null
+  emit('changed')
+  load(page.value)
+}
 
 function openBlock(u) {
   target.value = u

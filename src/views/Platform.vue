@@ -1,5 +1,6 @@
 <template>
   <div class="platform">
+    <PlatformAccountForm v-if="creating" @close="creating = false" @saved="creating = false; refresh()" />
     <aside class="side">
       <div class="brand">Clic<em>&amp;</em>Table</div>
       <span class="nav-title">NAVIGATION</span>
@@ -31,7 +32,7 @@
               <p class="muted intro">Centralisez les restaurants inscrits : suivre les essais, activer, bloquer et débloquer les accès.</p>
             </div>
             <div class="row">
-              <button class="btn" disabled title="Bientôt disponible"><Icon name="users" /> Créer un compte</button>
+              <button class="btn" @click="creating = true"><Icon name="users" /> Créer un compte</button>
               <button class="btn main-btn" disabled title="Bientôt disponible"><Icon name="plus" /> Nouveau restaurant</button>
             </div>
           </div>
@@ -169,6 +170,7 @@ import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
+import PlatformAccountForm from '@/components/platform/PlatformAccountForm.vue'
 import PlatformLogs from '@/components/platform/PlatformLogs.vue'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
@@ -191,6 +193,7 @@ const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'nu
 
 const accountCounts = ref({})
 const refreshKey = ref(0)
+const creating = ref(false)
 const logTotal = ref(null)
 
 async function loadAccountCounts() {
