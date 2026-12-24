@@ -49,6 +49,7 @@
               <Icon :name="view.icon" /> {{ view.label }}
               <span v-if="view.value === 'restaurants'" class="count">{{ stats.restaurants ?? '—' }}</span>
               <span v-if="view.value === 'accounts'" class="count">{{ accountCounts.total ?? '—' }}</span>
+              <span v-if="view.value === 'journal'" class="count">{{ logTotal ?? '—' }}</span>
             </button>
           </nav>
         </header>
@@ -97,17 +98,12 @@
               <button class="btn soft wide" disabled><Icon name="shield" /> Ouvrir l’équipe Sous-Admin</button>
             </section>
 
-            <section class="card">
-              <div class="activity-head">
-                <h3>Dernières actions plateforme</h3>
-                <p class="muted">Blocages, réactivations et nominations</p>
-              </div>
-              <p class="empty">Le journal n’est pas encore activé.</p>
-            </section>
+            <PlatformLogs recent :key="refreshKey" @open="currentView = 'journal'" @total="logTotal = $event" />
           </div>
         </template>
 
         <PlatformAccounts v-else-if="currentView === 'accounts'" :key="refreshKey" />
+        <PlatformLogs v-else-if="currentView === 'journal'" :key="refreshKey" @total="logTotal = $event" />
 
         <template v-else>
           <div class="card toolbar">
@@ -173,6 +169,7 @@ import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
+import PlatformLogs from '@/components/platform/PlatformLogs.vue'
 import { toast } from '@/composables/useNotif'
 import { useAuthStore } from '@/stores/auth'
 
@@ -194,6 +191,7 @@ const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'nu
 
 const accountCounts = ref({})
 const refreshKey = ref(0)
+const logTotal = ref(null)
 
 async function loadAccountCounts() {
   try {
@@ -222,7 +220,7 @@ const VIEWS = [
   { value: 'accounts', label: 'Comptes utilisateurs', icon: 'users' },
   { value: 'team', label: 'Équipe Sous-Admin', icon: 'shield', soon: true },
   { value: 'restaurants', label: 'Restaurants', icon: 'store' },
-  { value: 'journal', label: 'Journal plateforme', icon: 'log', soon: true },
+  { value: 'journal', label: 'Journal plateforme', icon: 'log' },
 ]
 const currentView = ref('overview')
 
