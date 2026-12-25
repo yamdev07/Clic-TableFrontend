@@ -28,7 +28,7 @@
         <header class="card hero">
           <div class="hero-top">
             <div>
-              <p class="role"><Icon name="crown" /> Super Administrateur · Accès complet &amp; compte protégé</p>
+              <p class="role"><Icon name="crown" /> {{ authStore.isSuperAdmin ? 'Super Administrateur · Accès complet & compte protégé' : 'Sous-Admin · Gestion déléguée' }}</p>
               <h1 class="serif">Espace Super Administrateur</h1>
               <p class="muted intro">Centralisez les restaurants inscrits : suivre les essais, activer, bloquer et débloquer les accès.</p>
             </div>
@@ -39,7 +39,7 @@
           </div>
           <nav class="pills views">
             <button
-              v-for="view in VIEWS"
+              v-for="view in VIEWS.filter((v) => authStore.isSuperAdmin || v.value !== 'journal')"
               :key="view.value"
               class="pill"
               :class="{ active: currentView === view.value }"
@@ -51,6 +51,7 @@
               <Icon :name="view.icon" /> {{ view.label }}
               <span v-if="view.value === 'restaurants'" class="count">{{ stats.restaurants ?? '—' }}</span>
               <span v-if="view.value === 'accounts'" class="count">{{ accountCounts.total ?? '—' }}</span>
+              <span v-if="view.value === 'team'" class="count">{{ subAdminCount }}</span>
               <span v-if="view.value === 'journal'" class="count">{{ logTotal ?? '—' }}</span>
             </button>
           </nav>
@@ -68,11 +69,11 @@
               <strong>{{ accountCounts.total ?? '—' }}</strong>
               <span class="muted">{{ accountCounts.active ?? 0 }} actifs · {{ accountCounts.blocked ?? 0 }} bloqués</span>
             </button>
-            <div class="card stat">
+            <button class="card stat" @click="currentView = 'team'">
               <span class="label">Sous-admins nommés <Icon name="shield" class="blue" /></span>
-              <strong class="blue">—</strong>
+              <strong class="blue">{{ subAdminCount }}</strong>
               <span class="muted">+ 1 Super Admin protégé</span>
-            </div>
+            </button>
             <button class="card stat" @click="goTo('suspended')">
               <span class="label">Total bloqués <Icon name="ban" class="red" /></span>
               <strong class="red">{{ stats.suspended ?? '—' }}</strong>
@@ -80,7 +81,7 @@
             </button>
           </section>
 
-          <div class="columns">
+          <div class="columns" :style="authStore.isSuperAdmin ? '' : 'grid-template-columns: 1fr'">
             <section class="card panel">
               <div class="panel-head">
                 <Icon name="crown" class="blue big" />
@@ -94,17 +95,18 @@
                 <p>Gère tous les restaurants. Lui seul pourra nommer des Sous-Admins et consulter le journal.</p>
               </div>
               <div class="rule">
-                <b><Icon name="shield" /> Sous-Admin (bientôt)</b>
+                <b><Icon name="shield" /> Sous-Admin</b>
                 <p>Accès délégué, sans suppression, sans nomination et sans journal.</p>
               </div>
-              <button class="btn soft wide" disabled><Icon name="shield" /> Ouvrir l’équipe Sous-Admin</button>
+              <button class="btn soft wide" @click="currentView = 'team'"><Icon name="shield" /> Ouvrir l’équipe Sous-Admin</button>
             </section>
 
-            <PlatformLogs recent :key="refreshKey" @open="currentView = 'journal'" @total="logTotal = $event" />
+            <PlatformLogs recent v-if="authStore.isSuperAdmin" :key="refreshKey" @open="currentView = 'journal'" @total="logTotal = $event" />
           </div>
         </template>
 
         <PlatformAccounts @changed="loadAccountCounts" v-else-if="currentView === 'accounts'" :key="`comptes-${refreshKey}`" />
+        <PlatformTeam v-else-if="currentView === 'team'" :key="`equipe-${refreshKey}`" @changed="loadAccountCounts" />
         <PlatformLogs v-else-if="currentView === 'journal'" :key="`journal-${refreshKey}`" @total="logTotal = $event" />
 
         <template v-else>
@@ -174,6 +176,7 @@ import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
+import PlatformTeam from '@/components/platform/PlatformTeam.vue'
 import PlatformRestaurantDialog from '@/components/platform/PlatformRestaurantDialog.vue'
 import PlatformAccountForm from '@/components/platform/PlatformAccountForm.vue'
 import PlatformLogs from '@/components/platform/PlatformLogs.vue'
@@ -198,13 +201,16 @@ const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'nu
 
 const accountCounts = ref({})
 const refreshKey = ref(0)
+const subAdminCount = ref(0)
 const dialog = ref(null)
 const creating = ref(false)
 const logTotal = ref(null)
 
 async function loadAccountCounts() {
   try {
-    accountCounts.value = (await api.get('/platform/users')).data.counts ?? {}
+    const { data } = await api.get('/platform/users')
+    accountCounts.value = data.counts ?? {}
+    subAdminCount.value = data.users?.data?.filter((u) => u.role === 'sous_admin').length ?? 0
   } catch {
     // erreur déjà notifiée par l'intercepteur
   }
@@ -227,7 +233,7 @@ const TABS = [
 const VIEWS = [
   { value: 'overview', label: 'Vue d’ensemble', icon: 'shield' },
   { value: 'accounts', label: 'Comptes utilisateurs', icon: 'users' },
-  { value: 'team', label: 'Équipe Sous-Admin', icon: 'shield', soon: true },
+  { value: 'team', label: 'Équipe Sous-Admin', icon: 'shield' },
   { value: 'restaurants', label: 'Restaurants', icon: 'store' },
   { value: 'journal', label: 'Journal plateforme', icon: 'log' },
 ]

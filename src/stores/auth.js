@@ -6,6 +6,7 @@ import { useStockStore } from '@/stores/stock'
 
 const ROLE_LABELS = {
   super_admin: 'Plateforme',
+  sous_admin: 'Sous-Admin',
   admin: 'Administrateur',
   manager: 'Gérant',
   waiter: 'Serveur',
@@ -16,6 +17,7 @@ const ROLE_LABELS = {
 // Which routes each role can access (by route name)
 const ROLE_PERMISSIONS = {
   super_admin: ['Platform'],
+  sous_admin: ['Platform'],
   admin: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments','Stock', 'Users', 'Logs', 'RestaurantSettings'],
   manager: ['Dashboard', 'Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder', 'Kitchen', 'Payments', 'Stock', 'Logs'],
   waiter: ['Tables', 'Menu', 'Orders', 'NewOrderSelect', 'NewOrder'],
@@ -25,6 +27,7 @@ const ROLE_PERMISSIONS = {
 
 const ROLE_HOME = {
   super_admin: '/platform',
+  sous_admin: '/platform',
   admin: '/',
   manager: '/',
   waiter: '/orders',
@@ -42,6 +45,7 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state) => !!state.token,
     isSuperAdmin: (state) => state.user?.role === 'super_admin',
+    isPlatformUser: (state) => ['super_admin', 'sous_admin'].includes(state.user?.role),
     isAdmin: (state) => state.user?.role === 'admin',
     isWaiter: (state) => state.user?.role === 'waiter',
     isKitchen: (state) => state.user?.role === 'kitchen',

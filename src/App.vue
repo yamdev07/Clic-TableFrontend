@@ -50,7 +50,7 @@ watch(
 
 // Pas de sidebar restaurant sur les pages publiques ni sur l'espace plateforme
 const showSidebar = computed(
-  () => route.matched.length > 0 && !['/login', '/register'].includes(route.path) && !authStore.isSuperAdmin,
+  () => route.matched.length > 0 && !['/login', '/register'].includes(route.path) && !authStore.isPlatformUser,
 )
 
 </script>

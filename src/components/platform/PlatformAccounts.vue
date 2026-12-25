@@ -37,7 +37,7 @@
             <td>
               <div class="actions">
                 <span v-if="u.role === 'super_admin'" class="badge super_admin">Protégé</span>
-                <template v-else>
+                <template v-else-if="u.role !== 'sous_admin' || authStore.isSuperAdmin">
                   <button v-if="u.blocked_at" class="btn unblock" :disabled="busy === u.id" @click="unblock(u)">Débloquer</button>
                   <button v-else class="btn block" :disabled="busy === u.id" @click="openBlock(u)">Bloquer</button>
                   <button class="btn edit" aria-label="Modifier" title="Modifier" @click="editing = u">✎</button>
@@ -55,7 +55,7 @@
       <button class="btn" :disabled="page >= lastPage" @click="load(page + 1)">Suivant</button>
     </div>
 
-    <PlatformAccountForm v-if="editing" :user="editing" @close="editing = null" @saved="onSaved" />
+    <PlatformAccountForm v-if="editing" :can-reset="authStore.isSuperAdmin" :user="editing" @close="editing = null" @saved="onSaved" />
 
     <div v-if="target" class="overlay">
       <form class="card modal" @submit.prevent="confirmBlock">
@@ -86,6 +86,7 @@ const FILTERS = [
 ]
 const ROLES = {
   super_admin: 'Super Administrateur',
+  sous_admin: 'Sous-Admin',
   admin: 'Administrateur',
   manager: 'Gérant',
   waiter: 'Serveur',

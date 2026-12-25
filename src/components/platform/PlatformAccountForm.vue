@@ -23,7 +23,7 @@
         </label>
       </div>
 
-      <label>{{ user ? 'NOUVEAU MOT DE PASSE (OPTIONNEL)' : 'MOT DE PASSE INITIAL' }}
+      <label v-if="!user || canReset">{{ user ? 'NOUVEAU MOT DE PASSE (OPTIONNEL)' : 'MOT DE PASSE INITIAL' }}
         <PasswordField v-model="form.password" name="password" type="password" minlength="6" autocomplete="new-password"
           :required="!user" :placeholder="user ? 'Laisser vide pour conserver l’actuel' : 'Minimum 6 caractères'" />
       </label>
@@ -45,7 +45,7 @@ import api from '@/services/api'
 import PasswordField from '@/components/platform/PasswordField.vue'
 import { toast } from '@/composables/useNotif'
 
-const props = defineProps({ user: { type: Object, default: null } })
+const props = defineProps({ user: { type: Object, default: null }, canReset: { type: Boolean, default: true } })
 const emit = defineEmits(['close', 'saved'])
 
 const ROLES = { admin: 'Administrateur', manager: 'Gérant', waiter: 'Serveur', kitchen: 'Cuisinier', cashier: 'Caissier' }

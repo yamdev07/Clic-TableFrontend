@@ -50,6 +50,8 @@ const FILTERS = [
   { value: 'restaurant', label: 'Restaurants' },
 ]
 const ACTIONS = {
+  'team.appointed': { label: 'Nomination Sous-Admin', color: 'violet' },
+  'team.revoked': { label: 'Révocation Sous-Admin', color: 'amber' },
   'restaurant.created': { label: 'Restaurant créé', color: 'green' },
   'restaurant.note_updated': { label: 'Note mise à jour', color: '' },
   'user.created': { label: 'Compte créé', color: 'violet' },
