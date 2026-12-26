@@ -25,6 +25,9 @@ function closeEcho() {
 }
 
 async function getEcho() {
+  // Pas de temps réel pendant une visite plateforme : l'écran se recharge régulièrement
+  if (localStorage.getItem('impersonation')) return null
+
   const token = currentToken()
 
   // Autre compte depuis l'ouverture (déconnexion puis reconnexion sans recharger la page) :

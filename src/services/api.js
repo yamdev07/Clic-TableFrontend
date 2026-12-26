@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { API_BASE_URL } from '@/config'
 import { toast } from '@/composables/useNotif'
+import { current, stop } from '@/utils/impersonation'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -20,6 +21,13 @@ api.interceptors.response.use(
   (error) => {
     const status  = error.response?.status
     const data    = error.response?.data
+
+    // Visite d'un restaurant terminée ou expirée : retour à la plateforme
+    if (current() && (status === 401 || (status === 403 && (data?.code === 'account_inactive' || data?.message === 'Accès au restaurant terminé.')))) {
+      stop()
+      window.location.href = '/platform'
+      return new Promise(() => {})
+    }
 
     // 401 — session expirée
 if (status === 401 && !['/login', '/register'].includes(window.location.pathname)) {

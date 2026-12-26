@@ -17,6 +17,7 @@
 <div v-if="showSidebar && menuOpen" class="menu-overlay" @click="menuOpen = false"></div>
 <Sidebar v-if="showSidebar" :open="menuOpen" />
     <div class="main-content" :class="{ 'full-width': !showSidebar }">
+      <ImpersonationBanner />
       <router-view v-slot="{ Component }">
         <Transition name="page" mode="out-in">
           <component :is="Component" />
@@ -32,6 +33,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Notification from '@/components/Notification.vue'
 import Sidebar from '@/components/Sidebar.vue'
+import ImpersonationBanner from '@/components/platform/ImpersonationBanner.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNavLoader } from '@/composables/useNavLoader'
 

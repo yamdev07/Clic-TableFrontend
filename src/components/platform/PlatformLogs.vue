@@ -10,7 +10,6 @@
         <button v-for="f in FILTERS" :key="f.value" class="pill" :class="{ active: type === f.value }" @click="setType(f.value)">
           {{ f.label }}
         </button>
-        <button class="pill" disabled title="Bientôt disponible">Impersonation</button>
         <input v-model="search" class="search" type="search" placeholder="Filtrer…" @input="onSearch" />
       </div>
     </div>
@@ -48,8 +47,12 @@ const FILTERS = [
   { value: '', label: 'Tout' },
   { value: 'user', label: 'Comptes' },
   { value: 'restaurant', label: 'Restaurants' },
+  { value: 'impersonation', label: 'Impersonation' },
 ]
 const ACTIONS = {
+  'impersonation.started': { label: 'Entrée impersonation', color: 'amber' },
+  'impersonation.ended': { label: 'Sortie impersonation', color: '' },
+  'impersonation.action': { label: 'Action (impersonation)', color: 'amber' },
   'user.deleted': { label: 'Compte supprimé', color: 'red' },
   'restaurant.deleted': { label: 'Restaurant supprimé', color: 'red' },
   'team.appointed': { label: 'Nomination Sous-Admin', color: 'violet' },

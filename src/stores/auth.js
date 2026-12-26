@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import api from '@/services/api'
+import { clear as clearImpersonation } from '@/utils/impersonation'
 import { resetEcho } from '@/composables/useEcho'
 import { useCashStore } from '@/stores/cash'
 import { useStockStore } from '@/stores/stock'
@@ -119,6 +120,10 @@ export const useAuthStore = defineStore('auth', {
       this.token = null
       this.user = null
       localStorage.removeItem('token')
+      const platformToken = clearImpersonation()
+      if (platformToken) {
+        api.post('/logout', {}, { headers: { Authorization: 'Bearer ' + platformToken } }).catch(() => {})
+      }
 
       // 2. Fermer la connexion temps réel de l'ancien utilisateur
       resetEcho()

@@ -150,7 +150,7 @@
               <p class="info"><b>Activité :</b> {{ r.tables_count }} tables · {{ r.orders_count }} commandes</p>
 
               <div class="actions">
-                <button class="btn soft" disabled title="Bientôt disponible"><Icon name="arrow" /> Accéder</button>
+                <button class="btn soft" :disabled="busy === r.id" @click="enter(r)"><Icon name="arrow" /> Accéder</button>
                 <button v-if="r.status !== 'active'" class="btn ok" :disabled="busy === r.id" @click="activate(r)">Activer</button>
                 <button v-if="r.status === 'trial'" class="btn" :disabled="busy === r.id" @click="extendTrial(r)">+14 j d’essai</button>
                 <button v-if="r.status !== 'suspended'" class="btn danger" :disabled="busy === r.id" @click="suspend(r)"><Icon name="ban" /> Bloquer</button>
@@ -175,6 +175,7 @@
 import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
+import { start as startVisit } from '@/utils/impersonation'
 import PlatformAccounts from '@/components/platform/PlatformAccounts.vue'
 import PlatformTeam from '@/components/platform/PlatformTeam.vue'
 import PlatformRestaurantDialog from '@/components/platform/PlatformRestaurantDialog.vue'
@@ -325,6 +326,17 @@ async function update(r, payload, successMessage) {
 function activate(r) {
   if (!window.confirm(`Activer l'abonnement de « ${r.name} » ?\nÀ faire après réception du paiement.`)) return
   update(r, { status: 'active' }, `${r.name} activé`)
+}
+
+async function enter(r) {
+  busy.value = r.id
+  try {
+    const { data } = await api.post('/platform/restaurants/' + r.id + '/impersonate')
+    startVisit(data, authStore.userRoleLabel)
+    window.location.assign('/')
+  } catch {
+    busy.value = null
+  }
 }
 
 async function removeRestaurant(r) {
