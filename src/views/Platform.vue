@@ -155,7 +155,7 @@
                 <button v-if="r.status === 'trial'" class="btn" :disabled="busy === r.id" @click="extendTrial(r)">+14 j d’essai</button>
                 <button v-if="r.status !== 'suspended'" class="btn danger" :disabled="busy === r.id" @click="suspend(r)"><Icon name="ban" /> Bloquer</button>
                 <button class="btn" @click="dialog = { mode: 'note', restaurant: r }">Note</button>
-                <button class="btn trash" disabled title="Bientôt disponible" aria-label="Supprimer"><Icon name="trash" /></button>
+                <button v-if="authStore.isSuperAdmin" class="btn trash" title="Supprimer" aria-label="Supprimer" :disabled="busy === r.id" @click="removeRestaurant(r)"><Icon name="trash" /></button>
               </div>
             </article>
           </div>
@@ -325,6 +325,17 @@ async function update(r, payload, successMessage) {
 function activate(r) {
   if (!window.confirm(`Activer l'abonnement de « ${r.name} » ?\nÀ faire après réception du paiement.`)) return
   update(r, { status: 'active' }, `${r.name} activé`)
+}
+
+async function removeRestaurant(r) {
+  if (!window.confirm('Supprimer « ' + r.name + ' » ? Tous ses comptes perdront l’accès.')) return
+  try {
+    await api.delete('/platform/restaurants/' + r.id)
+    toast.success('Restaurant supprimé')
+    refresh()
+  } catch {
+    // erreur déjà notifiée par l'intercepteur
+  }
 }
 
 function suspend(r) {

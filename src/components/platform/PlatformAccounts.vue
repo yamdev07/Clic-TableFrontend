@@ -41,6 +41,7 @@
                   <button v-if="u.blocked_at" class="btn unblock" :disabled="busy === u.id" @click="unblock(u)">Débloquer</button>
                   <button v-else class="btn block" :disabled="busy === u.id" @click="openBlock(u)">Bloquer</button>
                   <button class="btn edit" aria-label="Modifier" title="Modifier" @click="editing = u">✎</button>
+                  <button v-if="authStore.isSuperAdmin && u.id !== authStore.user?.id" class="btn block" data-test="delete" aria-label="Supprimer" title="Supprimer" :disabled="busy === u.id" @click="remove(u)">🗑</button>
                 </template>
               </div>
             </td>
@@ -137,6 +138,18 @@ async function send(u, action, payload, message) {
 
 const confirmBlock = () => send(target.value, 'block', { reason: motif.value.trim() || null }, 'Compte bloqué')
 const unblock = (u) => send(u, 'unblock', {}, 'Compte débloqué')
+
+async function remove(u) {
+  if (!window.confirm('Supprimer le compte de « ' + u.name + ' » ? Il n’aura plus accès.')) return
+  try {
+    await api.delete('/platform/users/' + u.id)
+    toast.success('Compte supprimé')
+    emit('changed')
+    await load(page.value)
+  } catch {
+    // erreur déjà notifiée par l'intercepteur
+  }
+}
 
 const initials = (name = '') => name.split(' ').filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2)
 

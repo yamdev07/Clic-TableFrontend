@@ -21,6 +21,7 @@
         <div v-if="owner" class="row">
           <button class="btn" @click="editing = m">Modifier</button>
           <button class="btn warn" data-test="revoke" @click="revoke(m)">Révoquer</button>
+          <button class="btn" @click="remove(m)">Supprimer</button>
         </div>
       </div>
     </section>
@@ -122,6 +123,17 @@ async function save() {
     error.value = e.response?.data?.message || 'Action impossible.'
   } finally {
     busy.value = false
+  }
+}
+
+async function remove(m) {
+  if (!window.confirm('Supprimer le compte de « ' + m.name + ' » ? Il n’aura plus accès.')) return
+  try {
+    await api.delete('/platform/users/' + m.id)
+    toast.success('Compte supprimé')
+    done()
+  } catch {
+    // erreur déjà notifiée par l'intercepteur
   }
 }
 
