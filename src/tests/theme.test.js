@@ -12,8 +12,8 @@ describe('thème', () => {
     expect(resolveInitialTheme('light', true)).toBe('light')
   })
 
-  it('sans choix mémorisé, suit le navigateur', () => {
-    expect(resolveInitialTheme(null, true)).toBe('dark')
+  it('sans choix mémorisé, le mode clair par défaut', () => {
+    expect(resolveInitialTheme(null, true)).toBe('light')
     expect(resolveInitialTheme(null, false)).toBe('light')
     expect(resolveInitialTheme('n’importe quoi', false)).toBe('light')
   })

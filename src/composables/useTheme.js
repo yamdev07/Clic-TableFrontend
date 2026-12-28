@@ -1,11 +1,10 @@
-// Thème clair / sombre : le choix est mémorisé ; sans choix, on suit le réglage du navigateur.
+// Thème clair / sombre : clair par défaut ; le choix de la personne est mémorisé.
 import { ref } from 'vue'
 
 export const THEME_STORAGE_KEY = 'clicettable-theme'
 
-export function resolveInitialTheme(stored, prefersDark) {
-  if (stored === 'dark' || stored === 'light') return stored
-  return prefersDark ? 'dark' : 'light'
+export function resolveInitialTheme(stored) {
+  return stored === 'dark' ? 'dark' : 'light'
 }
 
 export function applyTheme(theme, root = document.documentElement) {
@@ -25,12 +24,7 @@ function readStoredTheme() {
 
 // À appeler une fois au démarrage de l'application (main.js)
 export function initTheme() {
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-
-  theme.value = resolveInitialTheme(readStoredTheme(), prefersDark)
+  theme.value = resolveInitialTheme(readStoredTheme())
   applyTheme(theme.value)
   initialized = true
   return theme.value

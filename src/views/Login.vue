@@ -6,13 +6,7 @@
 
     <div class="login-left">
       <div class="brand-mark">
-        <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M3 6h18M3 12h18M3 18h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="20" cy="18" r="3" fill="#C9A24D"/>
-          </svg>
-        </div>
-        <span class="brand-name">Clic<em>&</em>Table</span>
+        <ClicTableLogo sur-sombre :taille="36" />
       </div>
 
       <div class="tagline-block">
@@ -40,6 +34,9 @@
 
     <div class="login-right">
       <div class="login-card">
+        <div class="login-logo">
+          <ClicTableLogo :taille="44" />
+        </div>
         <div class="card-header">
           <h1>Connexion</h1>
           <p>Bienvenue. Entrez vos identifiants pour accéder à votre espace.</p>
@@ -67,7 +64,6 @@
           <div class="field-group">
             <div class="label-row">
               <label for="password">Mot de passe</label>
-              <a href="#" class="forgot-link">Oublié ?</a>
             </div>
             <div class="input-wrap">
               <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -153,6 +149,7 @@
 </template>
 
 <script setup>
+import ClicTableLogo from '../components/ClicTableLogo.vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -644,5 +641,28 @@ const handleLogin = async () => {
     width: 100%;
     padding: 40px 24px;
   }
+}
+/* ── Style de la maquette ── */
+.login-bg { display: none; }
+.login-left {
+  flex: 1 1 0;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0.72)),
+    url('../assets/fond-connexion.jpg') center / cover no-repeat;
+}
+.login-right { flex: 1 1 0; width: auto; background: var(--bg); }
+.login-logo { display: flex; justify-content: center; margin-bottom: 32px; }
+.login-logo :deep(.ct-nom) { font-size: 30px; }
+.card-header { text-align: center; }
+.card-header h1 { font-family: var(--font-serif); font-weight: 400; font-size: 30px; }
+.input-wrap input { background: var(--surface); }
+
+@media (min-width: 821px) {
+  .login-card { max-width: 420px; }
+  .login-logo :deep(svg) { width: 64px; height: 64px; }
+  .login-logo :deep(.ct-nom) { font-size: 44px; }
+  .card-header p { font-size: 15px; }
+  .input-wrap input { height: 48px; font-size: 15px; }
+  .submit-btn { height: 50px; font-size: 15px; }
 }
 </style>

@@ -2,14 +2,8 @@
   <aside class="sidebar" :class="{ 'sidebar--open': open }">
     <!-- Brand -->
     <router-link to="/" class="sidebar-brand">
-      <div class="brand-logo">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round" />
-          <path d="M17 3c1.8 2.2 1.8 6.8 0 9v9" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-      </div>
       <div class="brand-text">
-        <span class="brand-name">Clic<em>&amp;</em>Table</span>
+        <ClicTableLogo sur-sombre :taille="32" />
         <span class="brand-tagline">{{ authStore.restaurantName }}</span>
       </div>
     </router-link>
@@ -203,6 +197,7 @@
 </template>
 
 <script setup>
+import ClicTableLogo from './ClicTableLogo.vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
