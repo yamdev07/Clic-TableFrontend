@@ -9,7 +9,7 @@
         <div class="brand-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M3 6h18M3 12h18M3 18h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="20" cy="18" r="3" fill="#a78bfa"/>
+            <circle cx="20" cy="18" r="3" fill="#C9A24D"/>
           </svg>
         </div>
         <span class="brand-name">Clic<em>&</em>Table</span>
@@ -216,9 +216,9 @@ const handleRegister = async () => {
   background:
     linear-gradient(
       to bottom,
-      rgba(10, 8, 20, 0.55) 0%,
-      rgba(10, 8, 20, 0.3) 40%,
-      rgba(10, 8, 20, 0.72) 100%
+      rgba(15, 26, 20, 0.55) 0%,
+      rgba(15, 26, 20, 0.3) 40%,
+      rgba(15, 26, 20, 0.72) 100%
     ),
     url('https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80')
     center / cover no-repeat;

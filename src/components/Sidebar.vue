@@ -4,8 +4,8 @@
     <router-link to="/" class="sidebar-brand">
       <div class="brand-logo">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" />
-          <path d="M17 3c1.8 2.2 1.8 6.8 0 9v9" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M17 3c1.8 2.2 1.8 6.8 0 9v9" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round" />
         </svg>
       </div>
       <div class="brand-text">
@@ -275,8 +275,8 @@ onBeforeUnmount(() => {
 .sidebar {
   width: 248px;
   flex-shrink: 0;
-  background: #140b24;
-  color: #e9d5ff;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -300,12 +300,12 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #5b21b6;
+  background: rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(91, 33, 182, 0.45);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
 .brand-text {
@@ -325,12 +325,12 @@ onBeforeUnmount(() => {
 
 .brand-name em {
   font-style: normal;
-  color: #facc15;
+  color: var(--gold);
 }
 
 .brand-tagline {
   font-size: 11px;
-  color: rgba(233, 213, 255, 0.65);
+  color: rgba(216, 223, 217, 0.65);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -354,12 +354,12 @@ onBeforeUnmount(() => {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.09em;
-  color: rgba(233, 213, 255, 0.55);
+  color: rgba(216, 223, 217, 0.55);
 }
 
 .nav-version {
   font-size: 11px;
-  color: rgba(233, 213, 255, 0.45);
+  color: rgba(216, 223, 217, 0.45);
 }
 
 .nav-item {
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
-  color: rgba(233, 213, 255, 0.78);
+  color: rgba(216, 223, 217, 0.78);
   border-left: 3px solid transparent;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -383,11 +383,11 @@ onBeforeUnmount(() => {
 
 .nav-item.router-link-active,
 .nav-item.nav-active {
-  background: #5b21b6;
-  color: #ffffff;
+  background: var(--gold);
+  color: #14251b;
   font-weight: 600;
-  border-left-color: #facc15;
-  box-shadow: 0 6px 18px rgba(91, 33, 182, 0.35);
+  border-left-color: var(--gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
 .nav-icon {
@@ -417,8 +417,8 @@ onBeforeUnmount(() => {
 }
 
 .nav-item.nav-active .nav-badge {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: rgba(20, 37, 27, 0.15);
+  color: #14251b;
 }
 
 .sidebar-spacer {
@@ -461,12 +461,12 @@ onBeforeUnmount(() => {
 }
 
 .floor-dot--purple {
-  background: #7c3aed;
+  background: #fb923c;
 }
 
 .floor-label {
   font-size: 10.5px;
-  color: rgba(233, 213, 255, 0.65);
+  color: rgba(216, 223, 217, 0.65);
   line-height: 1.2;
 }
 
@@ -502,8 +502,8 @@ onBeforeUnmount(() => {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #5b21b6;
-  color: #ffffff;
+  background: var(--gold);
+  color: #14251b;
   font-size: 12px;
   font-weight: 700;
   display: flex;
@@ -531,7 +531,7 @@ onBeforeUnmount(() => {
 
 .user-role {
   font-size: 11px;
-  color: rgba(233, 213, 255, 0.65);
+  color: rgba(216, 223, 217, 0.65);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
 .logout-btn {
   background: transparent;
   border: 0;
-  color: rgba(233, 213, 255, 0.65);
+  color: rgba(216, 223, 217, 0.65);
   cursor: pointer;
   padding: 6px;
   border-radius: 8px;

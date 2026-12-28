@@ -85,14 +85,14 @@ body {
   top: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, #7c3aed, #a78bfa, #7c3aed);
+  background: linear-gradient(90deg, var(--gold), #e2c278, var(--gold));
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
   z-index: 9999;
   width: 0%;
   opacity: 0;
   transition: width 0.25s ease, opacity 0.2s ease;
-  box-shadow: 0 0 8px rgba(124, 58, 237, 0.6);
+  box-shadow: 0 0 8px rgba(201, 162, 77, 0.6);
   pointer-events: none;
 }
 
@@ -139,7 +139,7 @@ body {
     height: 44px;
     border: 0;
     border-radius: 12px;
-    background: #5b21b6;
+    background: var(--brand-button);
     color: #ffffff;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);

@@ -3,66 +3,66 @@
   --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'DM Serif Display', Georgia, serif;
 
-  --brand: #4B0082;
-  --brand-hover: #3D006B;
-  --brand-soft: #EFE7F6;
-  --brand-button: #4B0082;
-  --brand-text: #4B0082;
+  --brand: #1F3D2B;
+  --brand-hover: #16301F;
+  --brand-soft: #E6ECE7;
+  --brand-button: #1F3D2B;
+  --brand-text: #1F3D2B;
 
-  --gold: #D4AF37;
-   --silver: #C0C0C0;
-  --gold-text: #9A6F00;
-  --border: #DADAE0;
+  --gold: #C9A24D;
+  --silver: #D5DCD6;
+  --gold-text: #7A5C14;
+  --border: #E3D8C4;
 
-  --bg: #F4F4F6;
+  --bg: #F3EBDD;
   --surface: #FFFFFF;
-  --surface-2: #F9F9FB;
+  --surface-2: #FAF6EE;
 
-  --text: #1E1726;
-  --text-muted: #625B6B;
+  --text: #1F2A23;
+  --text-muted: #5C665F;
 
-  --sidebar-bg: #1A0B2E;
-  --sidebar-text: #C0C0C0;
+  --sidebar-bg: #1F3D2B;
+  --sidebar-text: #D8DFD9;
   --sidebar-text-active: #FFFFFF;
 
-  --chart-inactive: #E8E5EE;
-  --gauge-track: #DADAE0;
+  --chart-inactive: #E6DEC9;
+  --gauge-track: #E3D8C4;
 
-  --success: #059669;
-  --danger: #DC2626;
+  --success: #15803D;
+  --danger: #B91C1C;
 
-  /* En-têtes des trois colonnes de la cuisine (couleurs fixes de la maquette) */
-  --kitchen-queued: #6b21a8;
-  --kitchen-preparing: #ea580c;
-  --kitchen-ready: #15803d;
+  /* En-têtes des trois colonnes de la cuisine */
+  --kitchen-queued: #1D4ED8;
+  --kitchen-preparing: #C2410C;
+  --kitchen-ready: #15803D;
 }
 
 [data-theme="dark"] {
-  --bg: #0F0818;
-  --surface: #1A1026;
-  --surface-2: #241635;
-  --border: #3A2A52;
+  --bg: #0F1A14;
+  --surface: #18271E;
+  --surface-2: #203327;
+  --border: #2C4234;
 
-  --text: #F3EFF8;
-  --text-muted: #C0C0C0;
+  --text: #F3EBDD;
+  --text-muted: #B9C2B5;
 
-  --brand: #4B0082;
-  --brand-text: #B38CF0;
-  --brand-button: #7B2FD6;
-  --brand-hover: #6924BA;
-  --brand-soft: #2D1A45;
+  --brand: #34704C;
+  --brand-text: #E2C278;
+  --brand-button: #34704C;
+  --brand-hover: #2B5C3F;
+  --brand-soft: #223629;
 
-  --sidebar-bg: #0A0510;
-  --sidebar-text: #C0C0C0;
+  --sidebar-bg: #0B140F;
+  --sidebar-text: #B9C2B5;
   --sidebar-text-active: #FFFFFF;
 
-  --chart-inactive: rgba(192, 192, 192, 0.25);
-  --gauge-track: rgba(192, 192, 192, 0.25);
+  --chart-inactive: rgba(185, 194, 181, 0.22);
+  --gauge-track: rgba(185, 194, 181, 0.22);
 
-  --gold: #D4AF37;
-  --silver: #C0C0C0;
+  --gold: #C9A24D;
+  --silver: #B9C2B5;
 
-  --gold-text: #D4AF37;
-  --success: #34D399;
+  --gold-text: #C9A24D;
+  --success: #4ADE80;
   --danger: #F87171;
 }
