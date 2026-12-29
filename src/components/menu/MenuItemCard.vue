@@ -50,6 +50,10 @@
     <div class="mic-foot">
       <div class="mic-status">
         <template v-if="mode === 'manage'">
+          <button type="button" class="mic-edit" :disabled="busy" @click="emit('edit', item)">
+            <Pencil :size="14" />
+            <span>Modifier</span>
+          </button>
           <span class="mic-switch-label">{{ manageLabel }}</span>
           <button
             type="button"
@@ -101,7 +105,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { PackageCheck, ShoppingBag, Trash2, TriangleAlert, UtensilsCrossed } from '@lucide/vue'
+import { PackageCheck, Pencil, ShoppingBag, Trash2, TriangleAlert, UtensilsCrossed } from '@lucide/vue'
 import {
   formatOrdersCount,
   formatOutOfStockDate,
@@ -118,7 +122,7 @@ const props = defineProps({
   busy: { type: Boolean, default: false }, // une action est en cours sur ce plat
 })
 
-const emit = defineEmits(['report-out-of-stock', 'restock', 'delete'])
+const emit = defineEmits(['report-out-of-stock', 'restock', 'delete', 'edit'])
 
 const state = computed(() => getStockState(props.item))
 const dateLabel = computed(() => formatOutOfStockDate(props.item.out_of_stock_at, props.now))
@@ -226,5 +230,15 @@ const onSwitch = () => {
   .mic-trash { padding: 12px; }
   .mic-foot { flex-wrap: wrap; }
   .mic-report, .mic-restock { min-height: 44px; }
+}
+.mic-edit {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  color: var(--text); font: inherit; font-size: 12px; font-weight: 600;
+}
+.mic-edit:hover:not(:disabled) { border-color: var(--brand); }
+.mic-edit:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 720px) {
+  .mic-edit { min-height: 44px; }
 }
 </style>

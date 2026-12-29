@@ -78,6 +78,25 @@ describe('menuService', () => {
     expect(api.put).toHaveBeenCalledWith('/menu/p1', { name: 'Nouveau nom', price: 1000 })
   })
 
+    it('updateItem avec une image envoie un POST multipart avec _method=PUT', async () => {
+    api.post.mockResolvedValueOnce({ data: { id: 'p1' } })
+    const image = new File(['x'], 'neuf.png', { type: 'image/png' })
+
+    await menuService.updateItem('p1', { name: 'Plat', description: '', image })
+
+    const [url, body] = api.post.mock.calls[0]
+    expect(url).toBe('/menu/p1')
+    expect(body.get('_method')).toBe('PUT')
+    expect(body.get('description')).toBe('')
+    expect(body.get('image').name).toBe('neuf.png')
+    expect(api.put).not.toHaveBeenCalled()
+  })
+
+  it("updateItem n'envoie pas une image ou un temps de préparation absents", async () => {
+    api.put.mockResolvedValueOnce({ data: { id: 'p1' } })
+    await menuService.updateItem('p1', { name: 'Plat', preparation_time: null, image: null })
+    expect(api.put).toHaveBeenCalledWith('/menu/p1', { name: 'Plat' })
+  })
   it('deleteItem envoie DELETE /menu/{id}', async () => {
     api.delete.mockResolvedValueOnce({})
     await menuService.deleteItem('p1')

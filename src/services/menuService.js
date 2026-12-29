@@ -23,9 +23,20 @@ export const menuService = {
     return api.post('/menu', form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
 
-  // Modifie un plat (en JSON : le backend n'accepte pas d'image à la modification)
-  updateItem: (itemId, fields) => api.put(`/menu/${itemId}`, fields),
+   // Modifie un plat. Sans image : JSON. Avec image : multipart en POST et _method=PUT,
+  // car PHP ne lit pas les fichiers envoyés en PUT.
+  updateItem(itemId, fields) {
+    // Les valeurs null sont ignorées ; une chaîne vide reste envoyée (effacer la description)
+    const data = Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== null && value !== undefined),
+    )
+    if (!data.image) return api.put(`/menu/${itemId}`, data)
 
+    const form = new FormData()
+    form.append('_method', 'PUT')
+    for (const [key, value] of Object.entries(data)) form.append(key, value)
+    return api.post(`/menu/${itemId}`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
   // Supprime un plat (gérant et admin)
   deleteItem: (itemId) => api.delete(`/menu/${itemId}`),
 

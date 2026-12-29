@@ -2,7 +2,7 @@
   <div class="ifm-overlay">
     <div class="ifm" role="dialog" aria-modal="true" aria-labelledby="ifm-title">
       <header class="ifm-head">
-        <h2 id="ifm-title">Nouveau plat</h2>
+                <h2 id="ifm-title">{{ item ? 'Modifier le plat' : 'Nouveau plat' }}</h2>
         <button type="button" class="ifm-close" aria-label="Fermer" @click="emit('cancel')">
           <X :size="18" />
         </button>
@@ -54,7 +54,7 @@
               @change="onFile"
             />
           </label>
-          <span class="ifm-file-name">{{ image ? image.name : 'Aucun fichier' }}</span>
+            <span class="ifm-file-name">{{ image ? image.name : item?.image_url ? 'Image actuelle' : 'Aucun fichier' }}</span>
         </div>
         <span v-if="imageError" class="ifm-error">{{ imageError }}</span>
       </div>
@@ -76,6 +76,7 @@ import { Upload, X } from '@lucide/vue'
 const props = defineProps({
   categories: { type: Array, default: () => [] }, // { id, name }
   busy: { type: Boolean, default: false }, // envoi en cours
+    item: { type: Object, default: null }, // plat à modifier ; null = création
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
@@ -84,11 +85,11 @@ const emit = defineEmits(['confirm', 'cancel'])
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
-const name = ref('')
-const description = ref('')
-const price = ref('')
-const prep = ref(15)
-const categoryId = ref('')
+const name = ref(props.item?.name ?? '')
+const description = ref(props.item?.description ?? '')
+const price = ref(String(props.item?.price ?? ''))
+const prep = ref(props.item?.preparation_time ?? 15)
+const categoryId = ref(props.item?.category_id ?? '')
 const image = shallowRef(null) // le fichier lui-même, jamais copié
 const imageError = ref('')
 

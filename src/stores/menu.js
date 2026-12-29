@@ -94,6 +94,21 @@ export const useMenuStore = defineStore('menu', {
       await this.loadMenu()
       return true
     },
+        // Modifie un plat (image possible). Renvoie true si ça a marché ; si le backend refuse, rien n'a
+    // changé et on ne recharge pas.
+    async updateItem(itemId, fields) {
+      if (this.saving) return false
+      this.saving = true
+      try {
+        await menuService.updateItem(itemId, fields)
+      } catch {
+        return false
+      } finally {
+        this.saving = false
+      }
+      await this.loadMenu()
+      return true
+    },
 
     // ── Suppléments & extras ──
 

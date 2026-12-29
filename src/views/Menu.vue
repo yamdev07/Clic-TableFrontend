@@ -84,6 +84,7 @@
         @report-out-of-stock="onReport"
         @restock="onRestock"
         @delete="onDelete"
+        @edit="editingItem = $event"
       />
     </div>
 
@@ -99,13 +100,13 @@
     />
 
     <ItemFormModal
-      v-if="showForm"
+      v-if="showForm || editingItem"
+      :item="editingItem"
       :categories="categories"
       :busy="saving"
-      @confirm="onCreate"
-      @cancel="showForm = false"
+      @confirm="onSave"
+      @cancel="closeForm"
     />
-
     <SupplementsModal
       v-if="showSupplements"
       :supplements="supplements"
@@ -188,6 +189,7 @@ const availability = ref('all')
 const now = ref(Date.now())
 const reportingItem = ref(null)
 const showForm = ref(false)
+const editingItem = ref(null)
 const showSupplements = ref(false)
 
 const normalize = (text) =>
@@ -230,9 +232,16 @@ async function onDelete(item) {
   await menuStore.deleteItem(item.id)
 }
 
-async function onCreate(fields) {
-  const ok = await menuStore.createItem(fields)
-  if (ok) showForm.value = false
+function closeForm() {
+  showForm.value = false
+  editingItem.value = null
+}
+
+async function onSave(fields) {
+  const ok = editingItem.value
+    ? await menuStore.updateItem(editingItem.value.id, fields)
+    : await menuStore.createItem(fields)
+  if (ok) closeForm()
 }
 
 // ── Suppléments & extras (gérant et administrateur) ──
