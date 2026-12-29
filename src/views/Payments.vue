@@ -366,4 +366,9 @@ onBeforeUnmount(() => {
 @media (max-width: 720px) {
   .cash-view { padding: 16px 12px 32px; gap: 14px; }
 }
+/* ── Mode sombre : fond crème (cet onglet seulement) ── */
+:global([data-theme="dark"] .cash-view) {
+  background: #F3EBDD;
+  color: #1F3D2B;
+}
 </style>

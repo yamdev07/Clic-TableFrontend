@@ -346,4 +346,22 @@ async function saveFiscal() {
   .rs-actions { justify-content: stretch; }
   .rs-btn { width: 100%; min-height: 48px; }
 }
+/* ── Mode sombre : fond crème, cartes foncées (cet onglet seulement) ── */
+:global([data-theme="dark"] .rs-view) {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  box-sizing: border-box;
+  background: #F3EBDD;
+}
+:global([data-theme="dark"] .rs-view .rs-head h1) { color: #1F3D2B; }
+:global([data-theme="dark"] .rs-view .rs-head p) { color: #5C665F; }
+:global([data-theme="dark"] .rs-view .rs-badge) { color: #15803D; }
+
+@media (min-width: 721px) {
+  :global([data-theme="dark"] .rs-view) {
+    padding-inline: max(24px, calc((100% - 852px) / 2));
+  }
+}
 </style>

@@ -568,4 +568,8 @@ onBeforeUnmount(() => {
   .or-table-btn { min-height: 56px; }
   .or-btn { min-height: 44px; flex: 1; }
 }
+/* ── Mode sombre : fond crème, cartes foncées (cet onglet seulement) ── */
+:global([data-theme="dark"] .orders-view) { background: #F3EBDD; }
+:global([data-theme="dark"] .orders-view .or-header h1) { color: #1F3D2B; }
+:global([data-theme="dark"] .orders-view .or-header p) { color: #5C665F; }
 </style>

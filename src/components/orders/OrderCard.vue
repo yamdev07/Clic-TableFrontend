@@ -265,4 +265,44 @@ button.oc-cta { cursor: pointer; }
   .oc-cta { min-height: 44px; }
   .oc-trash { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
 }
+/* ── Mode sombre : carte OrderCard en crème (cet onglet / composant) ── */
+:global([data-theme="dark"] .oc) {
+  background: #F3EBDD;
+  border-color: rgba(31, 61, 43, 0.18);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .oc .oc-meta),
+:global([data-theme="dark"] .oc .oc-ring-inner) {
+  background: #FAF6EE;
+  border-color: rgba(31, 61, 43, 0.14);
+}
+:global([data-theme="dark"] .oc .oc-table),
+:global([data-theme="dark"] .oc .oc-num),
+:global([data-theme="dark"] .oc .oc-total strong) {
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .oc .oc-meta-info),
+:global([data-theme="dark"] .oc .oc-items-head),
+:global([data-theme="dark"] .oc .oc-item-qty),
+:global([data-theme="dark"] .oc .oc-total span),
+:global([data-theme="dark"] .oc .oc-empty) {
+  color: #5C665F;
+}
+:global([data-theme="dark"] .oc .oc-items-head),
+:global([data-theme="dark"] .oc .oc-foot) {
+  border-color: rgba(31, 61, 43, 0.14);
+}
+:global([data-theme="dark"] .oc .oc-cta--muted) {
+  background: #FAF6EE;
+  border-color: rgba(31, 61, 43, 0.18);
+  color: #5C665F;
+}
+:global([data-theme="dark"] .oc .oc-cta--outline-danger) {
+  background: #FAF6EE;
+}
+:global([data-theme="dark"] .oc .oc-cta--green-soft) {
+  background: rgba(21, 128, 61, 0.16);
+  border-color: rgba(21, 128, 61, 0.45);
+  color: #14532D;
+}
 </style>

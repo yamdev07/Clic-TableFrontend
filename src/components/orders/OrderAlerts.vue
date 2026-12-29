@@ -114,4 +114,27 @@ const names = (entry) => entry.items.map((item) => item.item_name).join(', ')
   .oa-btn { min-height: 44px; white-space: normal; text-align: center; }
   .oa-actions { flex-direction: column; align-items: stretch; width: 100%; }
 }
+/* ── Mode sombre : bannières pleines foncées sur fond crème ── */
+:global([data-theme="dark"] .oa-banner--success) {
+  background: #0F2E22;
+  border-color: #22C55E;
+  color: #DCFCE7;
+}
+:global([data-theme="dark"] .oa-banner--danger) {
+  background: #331116;
+  border-color: #EF4444;
+  color: #FEE2E2;
+}
+:global([data-theme="dark"] .oa-banner--warning) {
+  background: #33220A;
+  border-color: #F59E0B;
+  color: #FEF3C7;
+}
+:global([data-theme="dark"] .oa-btn--outline) {
+  background: #1A1416;
+  border-color: #F87171;
+  color: #FCA5A5;
+}
+:global([data-theme="dark"] .oa-btn--success) { background: #15803D; }
+:global([data-theme="dark"] .oa-btn--danger) { background: #B91C1C; }
 </style>

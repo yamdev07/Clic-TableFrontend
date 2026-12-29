@@ -1803,4 +1803,10 @@ onMounted(async () => {
   .modal-total-box { text-align: left; }
   .cancel-modal-btn, .confirm-modal-btn { min-height: 48px; width: 100%; }
 }
+/* ── Mode sombre : fond crème, cartes foncées (cet onglet seulement) ── */
+:global([data-theme="dark"] .pos-page) { background: #F3EBDD; }
+:global([data-theme="dark"] .pos-page .page-title) { color: #1F3D2B; }
+:global([data-theme="dark"] .pos-page .breadcrumb) { color: #5C665F; }
+:global([data-theme="dark"] .pos-page .breadcrumb em) { color: #7A5C14; }
+:global([data-theme="dark"] .pos-page .breadcrumb-active) { color: #1F3D2B; }
 </style>

@@ -342,4 +342,17 @@ onBeforeUnmount(() => {
   .kv-toolbar-actions { width: 100%; }
   .kv-toolbar-actions .kv-btn { flex: 1; justify-content: center; }
 }
+/* ── Mode sombre : fond crème, cartes et colonnes foncées (cet onglet seulement) ── */
+:global([data-theme="dark"] .kitchen-view) { background: #F3EBDD; }
+:global([data-theme="dark"] .kitchen-view .kv-title-row h1) { color: #1F3D2B; }
+:global([data-theme="dark"] .kitchen-view .kv-date) { color: #5C665F; }
+:global([data-theme="dark"] .kitchen-view .kv-toolbar) { border-bottom-color: rgba(31, 61, 43, 0.16); }
+:global([data-theme="dark"] .kitchen-view .kv-btn--outline) {
+  border-color: #1F3D2B;
+  color: #1F3D2B;
+  background: transparent;
+}
+:global([data-theme="dark"] .kitchen-view .kv-btn--outline:hover) {
+  background: rgba(31, 61, 43, 0.08);
+}
 </style>

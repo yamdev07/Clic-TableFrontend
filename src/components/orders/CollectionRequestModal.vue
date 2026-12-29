@@ -372,4 +372,74 @@ const submit = () => {
   .cr-footer { position: sticky; bottom: 0; padding: 12px 14px; background: var(--surface); }
   .cr-btn-cancel, .cr-btn-submit { min-height: 48px; }
 }
+/* ── Mode sombre : modale Demande d'encaissement en crème ── */
+:global([data-theme="dark"] .cr-modal) {
+  background: #F3EBDD;
+  border-color: rgba(31, 61, 43, 0.18);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .cr-modal .cr-header) {
+  background: #EDE3D1;
+  border-bottom-color: rgba(31, 61, 43, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-footer) {
+  background: #F3EBDD;
+  border-top-color: rgba(31, 61, 43, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-title),
+:global([data-theme="dark"] .cr-modal .cr-amount-value),
+:global([data-theme="dark"] .cr-modal .cr-items-count),
+:global([data-theme="dark"] .cr-modal .cr-method-title),
+:global([data-theme="dark"] .cr-modal .cr-operator-name),
+:global([data-theme="dark"] .cr-modal .cr-phone-number) {
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .cr-modal .cr-order-num),
+:global([data-theme="dark"] .cr-modal .cr-amount-label),
+:global([data-theme="dark"] .cr-modal .cr-step-label),
+:global([data-theme="dark"] .cr-modal .cr-step-hint),
+:global([data-theme="dark"] .cr-modal .cr-amount-meta),
+:global([data-theme="dark"] .cr-modal .cr-method-sub),
+:global([data-theme="dark"] .cr-modal .cr-procedure-list),
+:global([data-theme="dark"] .cr-modal .cr-phone-beneficiary),
+:global([data-theme="dark"] .cr-modal .cr-close) {
+  color: #5C665F;
+}
+:global([data-theme="dark"] .cr-modal .cr-close:hover) {
+  background: rgba(31, 61, 43, 0.08);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .cr-modal .cr-amount-box),
+:global([data-theme="dark"] .cr-modal .cr-phone-card--muted) {
+  background: #FAF6EE;
+  border-color: rgba(31, 61, 43, 0.16);
+}
+:global([data-theme="dark"] .cr-modal .cr-method-card),
+:global([data-theme="dark"] .cr-modal .cr-operator-card),
+:global([data-theme="dark"] .cr-modal .cr-copy-btn),
+:global([data-theme="dark"] .cr-modal .cr-btn-cancel) {
+  background: #FAF6EE;
+  border-color: rgba(31, 61, 43, 0.18);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .cr-modal .cr-method-card--cash.is-selected) {
+  border-color: var(--success);
+  background: rgba(5, 150, 105, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-method-card--mm.is-selected) {
+  border-color: var(--brand);
+  background: rgba(21, 128, 61, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-method-card--card.is-selected) {
+  border-color: #0ea5e9;
+  background: rgba(14, 165, 233, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-operator-card.is-selected) {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+:global([data-theme="dark"] .cr-modal .cr-btn-submit) {
+  background: #1F3D2B;
+  color: #F3EBDD;
+}
 </style>

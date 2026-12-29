@@ -212,4 +212,36 @@ function submit() {
   .ifm-actions { position: sticky; bottom: 0; flex-direction: column-reverse; padding: 12px 0 4px; background: var(--surface); }
   .ifm-btn { min-height: 48px; width: 100%; justify-content: center; }
 }
+/* ── Mode sombre : modale Nouveau plat en crème ── */
+:global([data-theme="dark"] .ifm) {
+  background: #F3EBDD;
+  border-color: rgba(31, 61, 43, 0.18);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .ifm .ifm-head h2) {
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .ifm .ifm-label),
+:global([data-theme="dark"] .ifm .ifm-file-name),
+:global([data-theme="dark"] .ifm .ifm-close),
+:global([data-theme="dark"] .ifm .ifm-btn--ghost) {
+  color: #5C665F;
+}
+:global([data-theme="dark"] .ifm .ifm-close:hover),
+:global([data-theme="dark"] .ifm .ifm-btn--ghost:hover) {
+  background: rgba(31, 61, 43, 0.08);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .ifm .ifm-field input[type='text']),
+:global([data-theme="dark"] .ifm .ifm-field input[type='number']),
+:global([data-theme="dark"] .ifm .ifm-field textarea),
+:global([data-theme="dark"] .ifm .ifm-field select),
+:global([data-theme="dark"] .ifm .ifm-file-btn) {
+  background: #FAF6EE;
+  border-color: rgba(31, 61, 43, 0.2);
+  color: #1F3D2B;
+}
+:global([data-theme="dark"] .ifm .ifm-actions) {
+  background: #F3EBDD;
+}
 </style>
