@@ -20,6 +20,7 @@ describe('ItemFormModal : modification', () => {
 
     expect(wrapper.text()).toContain('Modifier le plat')
     expect(wrapper.text()).toContain('Image actuelle')
+        expect(wrapper.find('img.ifm-preview').attributes('src')).toBe('yassa.jpg')
     expect(wrapper.find('input[name="name"]').element.value).toBe('Yassa')
     expect(wrapper.find('select').element.value).toBe('c1')
 

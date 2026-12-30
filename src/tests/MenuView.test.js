@@ -102,7 +102,10 @@ beforeEach(() => {
   vi.resetAllMocks()
   setActivePinia(createPinia())
   localStorage.clear()
-  api.get.mockResolvedValue({ data: makeMenu() })
+    // Sans espace pour les tests existants ; le menu pour le reste
+  api.get.mockImplementation((url) =>
+    Promise.resolve({ data: url === '/menu-spaces' ? [] : makeMenu() }),
+  )
 })
 
 afterEach(() => {
@@ -115,7 +118,8 @@ describe('Menu : chargement', () => {
   it('charge le menu au démarrage et affiche un plat par carte', async () => {
     const wrapper = await mountMenu()
 
-    expect(api.get).toHaveBeenCalledTimes(1)
+     expect(api.get).toHaveBeenCalledTimes(2)
+    expect(api.get).toHaveBeenCalledWith('/menu-spaces')
     expect(api.get).toHaveBeenCalledWith('/menu')
     expect(shownNames(wrapper)).toEqual(ALL_NAMES)
   })
@@ -401,5 +405,41 @@ describe('Menu : rechargement automatique', () => {
     vi.advanceTimersByTime(60000)
     await flushPromises()
     expect(api.get).not.toHaveBeenCalled()
+  })
+})
+
+describe('Menu : espaces', () => {
+  it('montre les plats de l’espace choisi et masque les catégories vides', async () => {
+    const spaces = [
+      { id: 's1', name: 'Restaurant', type: 'restaurant' },
+      { id: 's2', name: 'Bar', type: 'bar' },
+    ]
+    const category = (id, name, space, items) => ({
+      id,
+      name,
+      menu_space_id: space,
+      menu_items: items.map(([itemId, itemName]) => makeItem(itemId, itemName, { category_id: id })),
+    })
+    const menu = [
+      category('c1', 'Entrées', 's1', [['p1', 'Salade']]),
+      category('c2', 'Desserts', 's1', []),
+      category('c3', 'Bières', 's2', [['p2', 'Béninoise']]),
+    ]
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === '/menu-spaces' ? spaces : menu }),
+    )
+
+    const wrapper = await mountMenu()
+
+    expect(shownNames(wrapper)).toEqual(['Salade'])
+    expect(buttonByText(wrapper, 'Entrées')).toBeTruthy()
+    expect(buttonByText(wrapper, 'Desserts')).toBeUndefined()
+    expect(buttonByText(wrapper, 'Bières')).toBeUndefined()
+
+    await wrapper.findAll('button.spb-tab')[1].trigger('click')
+
+    expect(shownNames(wrapper)).toEqual(['Béninoise'])
+    expect(buttonByText(wrapper, 'Bières')).toBeTruthy()
+    expect(buttonByText(wrapper, 'Entrées')).toBeUndefined()
   })
 })

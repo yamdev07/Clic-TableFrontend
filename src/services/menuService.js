@@ -45,6 +45,16 @@ export const menuService = {
 
   // Remet un plat en vente (gérant et admin seulement)
   restock: (itemId) => api.patch(`/menu/${itemId}/in-stock`),
+    // Espaces du menu (création : gérant et admin)
+  async fetchSpaces() {
+    const response = await api.get('/menu-spaces')
+    return response.data
+  },
+
+  async createSpace(fields) {
+    const response = await api.post('/menu-spaces', fields)
+    return response.data
+  },
 
   // Suppléments partagés du restaurant (lecture : admin, gérant, serveur, caissier ;
   // création et suppression : admin et gérant). Le backend renvoie { data: [...] }.

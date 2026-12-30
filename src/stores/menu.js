@@ -4,6 +4,7 @@ import { menuService } from '@/services/menuService'
 export const useMenuStore = defineStore('menu', {
   state: () => ({
     categories: [], // { id, name }
+        spaces: [], // espaces du menu : { id, name, type }
     items: [], // tous les plats à plat, chacun avec son category_id
     loading: false, // true seulement pendant le tout premier chargement
     loaded: false,
@@ -32,7 +33,11 @@ export const useMenuStore = defineStore('menu', {
         const categories = []
         const items = []
         for (const category of data) {
-          categories.push({ id: category.id, name: category.name })
+                    categories.push({
+            id: category.id,
+            name: category.name,
+            ...(category.menu_space_id && { menu_space_id: category.menu_space_id }),
+          })
           for (const item of category.menu_items ?? []) {
             items.push({ ...item, category_id: item.category_id ?? category.id })
           }
@@ -109,7 +114,33 @@ export const useMenuStore = defineStore('menu', {
       await this.loadMenu()
       return true
     },
+    // Recharge la liste des espaces. Renvoie true si ça a marché.
+    async loadSpaces() {
+      try {
+        const data = await menuService.fetchSpaces()
+        this.spaces = data.map(({ id, name, type }) => ({ id, name, type }))
+        return true
+      } catch {
+        return false
+      }
+    },
 
+    // Crée un espace. Renvoie son id, ou null si le backend refuse.
+    async createSpace(fields) {
+      if (this.saving) return null
+      this.saving = true
+      let space
+      try {
+        space = await menuService.createSpace(fields)
+      } catch {
+        return null
+      } finally {
+        this.saving = false
+      }
+      await this.loadSpaces()
+      await this.loadMenu()
+      return space.id
+    },
     // ── Suppléments & extras ──
 
     // Recharge la liste des suppléments. Renvoie true si ça a marché.

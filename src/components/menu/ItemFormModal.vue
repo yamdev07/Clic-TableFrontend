@@ -51,11 +51,16 @@
               type="file"
               class="ifm-file-input"
               accept="image/jpeg,image/png,image/webp"
+              :key="fileKey"
               @change="onFile"
             />
           </label>
             <span class="ifm-file-name">{{ image ? image.name : item?.image_url ? 'Image actuelle' : 'Aucun fichier' }}</span>
         </div>
+         <img v-if="preview" :src="preview" alt="Aperçu de l’image" class="ifm-preview" />
+        <button v-if="image" type="button" class="ifm-btn ifm-btn--ghost" @click="removeNewImage">
+          Retirer la nouvelle image
+        </button>
         <span v-if="imageError" class="ifm-error">{{ imageError }}</span>
       </div>
 
@@ -70,7 +75,7 @@
 </template>
 
 <script setup>
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Upload, X } from '@lucide/vue'
 
 const props = defineProps({
@@ -92,6 +97,25 @@ const prep = ref(props.item?.preparation_time ?? 15)
 const categoryId = ref(props.item?.category_id ?? '')
 const image = shallowRef(null) // le fichier lui-même, jamais copié
 const imageError = ref('')
+// Aperçu : la nouvelle image si on en choisit une, sinon l'image actuelle du plat
+const newPreview = ref('')
+const fileKey = ref(0)
+const preview = computed(() => newPreview.value || props.item?.image_url || '')
+
+const freePreview = () => {
+  if (newPreview.value) URL.revokeObjectURL?.(newPreview.value)
+}
+
+watch(image, (file) => {
+  freePreview()
+  newPreview.value = file ? (URL.createObjectURL?.(file) ?? '') : ''
+})
+onBeforeUnmount(freePreview)
+
+function removeNewImage() {
+  image.value = null
+  fileKey.value++
+}
 
 const isWholeNumber = (text) => /^\d+$/.test(text)
 
@@ -244,5 +268,9 @@ function submit() {
 }
 :global([data-theme="dark"] .ifm .ifm-actions) {
   background: #F3EBDD;
+}
+.ifm-preview {
+  display: block; width: 96px; height: 64px; margin-top: 10px; object-fit: cover;
+  border: 1px solid var(--border); border-radius: 12px;
 }
 </style>

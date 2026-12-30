@@ -17,12 +17,20 @@
           <Sparkles :size="16" />
           <span>Suppléments &amp; Extras</span>
         </button>
-        <button v-if="canCreate" type="button" class="mv-new" @click="showForm = true">
+        <button v-if="canCreate" type="button" class="mv-new" @click="openNew">
           <Plus :size="16" />
           <span>Nouveau plat</span>
         </button>
       </div>
     </header>
+        <SpaceBar
+      :spaces="spaces"
+      :active-id="activeSpace?.id ?? null"
+      :counts="spaceCounts"
+      :can-create="canCreate"
+      @select="selectedSpaceId = $event"
+      @create="showSpaceForm = true"
+    />
 
     <div class="mv-toolbar">
       <div class="mv-tabs">
@@ -33,10 +41,10 @@
           :aria-pressed="selectedCategory === null"
           @click="selectedCategory = null"
         >
-          Tous ({{ items.length }})
+         Tous ({{ spaceItems.length }})
         </button>
         <button
-          v-for="category in categories"
+         v-for="category in tabCategories"
           :key="category.id"
           type="button"
           class="mv-tab"
@@ -68,6 +76,12 @@
     <p v-else-if="!loaded" class="mv-empty">
       Impossible de charger le menu. Nouvel essai automatique dans quelques secondes.
     </p>
+        <div v-else-if="spaceItems.length === 0 && (activeSpace || !categories.length)" class="mv-empty">
+      <UtensilsCrossed :size="32" />
+      <p v-if="!canCreate">Demandez à votre gérant de préparer le menu</p>
+      <p v-else-if="!activeSpace">Créez un espace, puis ajoutez-y vos plats</p>
+      <p v-else>Ajoutez un plat à cet espace</p>
+    </div>
     <div v-else-if="filteredItems.length === 0" class="mv-empty">
       <UtensilsCrossed :size="32" />
       <p>Aucun plat trouvé</p>
@@ -102,10 +116,16 @@
     <ItemFormModal
       v-if="showForm || editingItem"
       :item="editingItem"
-      :categories="categories"
+      :categories="visibleCategories"
       :busy="saving"
       @confirm="onSave"
       @cancel="closeForm"
+    />
+        <SpaceFormModal
+      v-if="showSpaceForm"
+      :busy="saving"
+      @confirm="onCreateSpace"
+      @cancel="showSpaceForm = false"
     />
     <SupplementsModal
       v-if="showSupplements"
@@ -121,7 +141,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref,watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Plus, Search, Sparkles, UtensilsCrossed } from '@lucide/vue'
 import MenuItemCard from '@/components/menu/MenuItemCard.vue'
@@ -131,6 +151,8 @@ import SupplementsModal from '@/components/menu/SupplementsModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menu'
 import { getStockState } from '@/utils/menuDisplay'
+import SpaceBar from '@/components/menu/SpaceBar.vue'
+import SpaceFormModal from '@/components/menu/SpaceFormModal.vue'
 
 const authStore = useAuthStore()
 const menuStore = useMenuStore()
@@ -145,6 +167,7 @@ const {
   supplementsLoading,
   savingSupplement,
   busySupplementIds,
+  spaces,
 } = storeToRefs(menuStore)
 
 const menuMode = computed(() => authStore.menuMode)
@@ -191,6 +214,58 @@ const reportingItem = ref(null)
 const showForm = ref(false)
 const editingItem = ref(null)
 const showSupplements = ref(false)
+// ── Espaces ──
+const selectedSpaceId = ref(null)
+const showSpaceForm = ref(false)
+
+const activeSpace = computed(
+  () => spaces.value.find((s) => s.id === selectedSpaceId.value) ?? spaces.value[0] ?? null,
+)
+
+const visibleCategories = computed(() =>
+  activeSpace.value
+    ? categories.value.filter((c) => c.menu_space_id === activeSpace.value.id)
+    : categories.value,
+)
+
+const spaceItems = computed(() => {
+  if (!activeSpace.value) return items.value
+  const ids = new Set(visibleCategories.value.map((c) => c.id))
+  return items.value.filter((item) => ids.has(item.category_id))
+})
+
+// Dans un espace, seules les catégories qui ont des plats ont un onglet
+const tabCategories = computed(() =>
+  activeSpace.value
+    ? visibleCategories.value.filter((c) => spaceItems.value.some((i) => i.category_id === c.id))
+    : categories.value,
+)
+
+const spaceCounts = computed(() => {
+  const spaceOfCategory = new Map(categories.value.map((c) => [c.id, c.menu_space_id]))
+  const counts = {}
+  for (const item of items.value) {
+    const id = spaceOfCategory.get(item.category_id)
+    if (id) counts[id] = (counts[id] ?? 0) + 1
+  }
+  return counts
+})
+
+watch(tabCategories, (list) => {
+  if (!list.some((c) => c.id === selectedCategory.value)) selectedCategory.value = null
+})
+
+function openNew() {
+  if (!spaces.value.length && !categories.value.length) showSpaceForm.value = true
+  else showForm.value = true
+}
+
+async function onCreateSpace(fields) {
+  const id = await menuStore.createSpace(fields)
+  if (!id) return
+  selectedSpaceId.value = id
+  showSpaceForm.value = false
+}
 
 const normalize = (text) =>
   String(text ?? '')
@@ -202,7 +277,7 @@ const normalize = (text) =>
 // Un plat masqué (indisponible sans rupture) ne se voit que sous « Tous »
 const filteredItems = computed(() => {
   const query = normalize(search.value)
-  return items.value.filter((item) => {
+return spaceItems.value.filter((item) => {
     if (selectedCategory.value !== null && item.category_id !== selectedCategory.value) return false
     const state = getStockState(item)
     if (availability.value === 'available' && state !== 'available') return false
@@ -264,6 +339,7 @@ let reloadTimer = null
 
 onMounted(() => {
   menuStore.loadMenu()
+  menuStore.loadSpaces()
   // Rechargement toutes les 30 s : une rupture déclarée ailleurs finit par apparaître
   reloadTimer = setInterval(() => {
     now.value = Date.now()

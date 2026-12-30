@@ -97,7 +97,7 @@
 
       <span v-if="ordersLabel" class="mic-orders">
         <ShoppingBag :size="14" />
-        <strong>{{ ordersLabel }}</strong> commandes (30 j)
+              <strong title="Commandes des 30 derniers jours">{{ ordersLabel }}</strong>
       </span>
     </div>
   </article>

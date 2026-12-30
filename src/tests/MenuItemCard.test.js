@@ -45,7 +45,7 @@ describe('MenuItemCard : contenu commun', () => {
     expect(text).toContain('Entrées')
     expect(text).toContain('4 000 F CFA')
     expect(text).toContain('3.9k')
-    expect(text).toContain('commandes')
+        expect(text).not.toContain('commandes')
   })
 
   it("n'affiche pas de nombre de commandes si le backend n'en renvoie pas", () => {
