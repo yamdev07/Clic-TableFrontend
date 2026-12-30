@@ -121,10 +121,10 @@ onMounted(() => load(props.recent ? 1 : page.value))
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px; }
 h3 { margin: 0; font-size: 14px; }
 .muted { margin: 0; font-size: 12px; color: #6f6a78; }
-.link { border: none; background: none; color: #560089; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
+.link { border: none; background: none; color: #1f3d2b; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { min-height: 36px; padding: 6px 12px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; color: #6f6a78; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
-.pill.active { background: #560089; border-color: #560089; color: white; }
+.pill.active { background: #1f3d2b; border-color: #1f3d2b; color: white; }
 .pill:disabled { opacity: .5; cursor: not-allowed; }
 .search { min-height: 36px; width: 170px; padding: 6px 12px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; font: inherit; font-size: 12px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #dddce3; font-size: 12px; }
@@ -133,7 +133,7 @@ h3 { margin: 0; font-size: 14px; }
 .badge { display: inline-block; margin-right: 8px; padding: 3px 8px; border-radius: 7px; background: #eee; font-size: 10px; font-weight: 700; }
 .red { background: #ffe4e6; color: #be123c; }
 .green { background: #d1fae5; color: #047857; }
-.violet { background: #ede9fe; color: #5b21b6; }
+.violet { background: #f6ecd2; color: #7a5c12; }
 .amber { background: #fef3c7; color: #92400e; }
 .empty { margin: 0; padding: 28px; border-top: 1px solid #dddce3; text-align: center; color: #6f6a78; font-size: 13px; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 12px; font-size: 12px; border-top: 1px solid #dddce3; }

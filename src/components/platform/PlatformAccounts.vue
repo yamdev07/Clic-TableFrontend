@@ -198,7 +198,7 @@ onMounted(() => load())
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; color: #6f6a78; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
-.pill.active { background: #560089; border-color: #560089; color: white; }
+.pill.active { background: #1f3d2b; border-color: #1f3d2b; color: white; }
 .search { flex: 0 1 290px; min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 1px solid #dddce3; background: #f8f8fa; font: inherit; font-size: 13px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
@@ -208,16 +208,16 @@ td { padding: 14px 16px; border-top: 1px solid #dddce3; }
 .empty { text-align: center; color: #6f6a78; padding: 32px; }
 .who { display: flex; align-items: center; gap: 12px; }
 .avatar { flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #ea6a00; color: white; font-size: 12px; font-weight: 700; }
-.avatar.super_admin { background: #4f00e0; }
+.avatar.super_admin { background: #1f3d2b; }
 .avatar.waiter { background: #2546f0; }
 .avatar.kitchen { background: #c2410c; }
 .avatar.manager { background: #0d9488; }
-.me { padding: 1px 6px; border-radius: 5px; background: #f3e5f8; color: #560089; font-size: 10px; font-weight: 700; }
+.me { padding: 1px 6px; border-radius: 5px; background: #e8eee3; color: #1f3d2b; font-size: 10px; font-weight: 700; }
 .mail { font-family: ui-monospace, monospace; font-size: 11px; color: #6f6a78; }
 .reason { font-size: 11px; color: #e11d48; }
 .soft-text { color: #6f6a78; }
 .badge { display: inline-block; padding: 4px 10px; border-radius: 8px; border: 1px solid #dddce3; background: #f8f8fa; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.badge.super_admin { background: #ede9fe; border-color: #c4b5fd; color: #4f00e0; }
+.badge.super_admin { background: #f6ecd2; border-color: #c9a24d; color: #1f3d2b; }
 .badge.ok { background: #d1fae5; border-color: #a7f3d0; color: #047857; }
 .badge.blocked { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
 .last { margin-top: 4px; font-size: 10px; color: #6f6a78; }

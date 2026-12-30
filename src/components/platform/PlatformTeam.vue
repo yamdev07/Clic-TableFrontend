@@ -161,7 +161,7 @@ h3 { margin: 0; font-size: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .end { justify-content: flex-end; }
 .btn { min-height: 38px; padding: 7px 14px; border-radius: 12px; border: 1px solid #dddce3; background: white; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
-.btn.primary { background: #560089; border-color: #560089; color: white; }
+.btn.primary { background: #1f3d2b; border-color: #1f3d2b; color: white; }
 .btn.warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
 .overlay { position: fixed; inset: 0; z-index: 40; display: flex; padding: 16px; background: rgba(0, 0, 0, .6); overflow-y: auto; }
 .modal { width: 100%; max-width: 440px; margin: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; }

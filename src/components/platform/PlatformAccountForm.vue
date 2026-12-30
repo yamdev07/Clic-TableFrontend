@@ -105,7 +105,7 @@ textarea { resize: none; }
 .error { margin: 0; padding: 10px; border-radius: 10px; background: #ffe4e6; color: #be123c; font-size: 12px; font-weight: 600; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid #dddce3; }
 .btn { min-height: 40px; padding: 8px 16px; border-radius: 12px; border: 1px solid #dddce3; background: white; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
-.btn.primary { background: #560089; border-color: #560089; color: white; }
+.btn.primary { background: #1f3d2b; border-color: #1f3d2b; color: white; }
 .btn:disabled { opacity: .5; }
 @media (max-width: 720px) {
   input, select, textarea { font-size: 16px; min-height: 44px; }
