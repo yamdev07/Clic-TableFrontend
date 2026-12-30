@@ -25,6 +25,20 @@
         </button>
       </div>
     </div>
+        <SpaceBar
+      :spaces="spaces"
+      :active-id="activeSpace?.id ?? null"
+      :counts="spaceCounts"
+      :can-create="canCreate"
+      @select="selectSpace"
+      @create="showSpaceForm = true"
+    />
+    <SpaceFormModal
+      v-if="showSpaceForm"
+      :busy="menuStore.saving"
+      @confirm="onCreateSpace"
+      @cancel="showSpaceForm = false"
+    />
 
     <!-- Barre de catégories -->
     <div class="categories-bar">
@@ -36,7 +50,6 @@
         :class="{ active: selectedCategoryKey === cat.key }"
         @click="selectedCategoryKey = cat.key"
       >
-        <span class="cat-icon">{{ cat.icon }}</span>
         <span>{{ cat.label }}</span>
       </button>
     </div>
@@ -47,7 +60,7 @@
       <section class="catalog-col">
         <div class="catalog-toolbar">
           <div class="catalog-heading">
-            <span>TOUS LES ARTICLES DU MENU</span>
+               <span>{{ activeSpace ? activeSpace.name : 'TOUS LES ARTICLES DU MENU' }}</span>
             <span class="catalog-num">({{ filteredItems.length }})</span>
           </div>
 
@@ -61,6 +74,15 @@
 
         <div v-if="loadingMenu" class="dishes-grid">
           <div v-for="n in 8" :key="n" class="dish-skeleton"></div>
+        </div>
+         <div v-else-if="spaceItems.length === 0" class="empty-box">
+          <span>🍽️</span>
+          <p v-if="!canCreate">Demandez à votre gérant de préparer le menu</p>
+          <p v-else-if="!activeSpace">Créez un espace, puis ajoutez-y vos plats</p>
+          <template v-else>
+            <p>Ajoutez un plat à cet espace</p>
+            <button type="button" class="ghost-btn" @click="router.push('/menu')">Aller au menu</button>
+          </template>
         </div>
 
         <div v-else-if="filteredItems.length === 0" class="empty-box">
@@ -441,6 +463,9 @@ import { toast } from '@/composables/useNotif'
 import { useBillingStore } from '@/stores/billing'
 import { ticketRows } from '@/utils/billing'
 import { buildItemRequests } from '@/utils/orderItems'
+import SpaceBar from '@/components/menu/SpaceBar.vue'
+import SpaceFormModal from '@/components/menu/SpaceFormModal.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -479,16 +504,49 @@ const modalDrinkId = ref(null)
 const selectedExtraIds = ref([])
 const modalNote = ref('')
 
-const categoryPills = [
-  { key: 'all', label: 'Tous les plats', icon: '🍽️' },
-  { key: 'entrees', label: 'Snacks & Entrées', icon: '🥟' },
-  { key: 'burgers', label: 'Burgers', icon: '🍔' },
-  { key: 'pizzas', label: 'Pizzas & Pains', icon: '🍕' },
-  { key: 'plats', label: 'Plats Principaux', icon: '🍲' },
-  { key: 'grillades', label: 'Grillades', icon: '🍖' },
-  { key: 'boissons', label: 'Boissons', icon: '🥤' },
-  { key: 'desserts', label: 'Douceurs', icon: '🧁' },
-]
+const authStore = useAuthStore()
+const canCreate = computed(() => ['admin', 'manager'].includes(authStore.user?.role))
+
+const selectedSpaceId = ref(null)
+const showSpaceForm = ref(false)
+const spaces = computed(() => menuStore.spaces ?? [])
+const activeSpace = computed(
+  () => spaces.value.find((s) => s.id === selectedSpaceId.value) ?? spaces.value[0] ?? null,
+)
+const spaceItems = computed(() =>
+  activeSpace.value
+    ? allItems.value.filter((i) => i.spaceId === activeSpace.value.id)
+    : allItems.value,
+)
+const spaceCounts = computed(() => {
+  const counts = {}
+  for (const item of allItems.value) {
+    if (item.spaceId) counts[item.spaceId] = (counts[item.spaceId] ?? 0) + 1
+  }
+  return counts
+})
+
+// Seules les catégories qui ont des plats ont un bouton
+const categoryPills = computed(() => {
+  const found = new Map(spaceItems.value.map((i) => [i.categoryKey, i.categoryName]))
+  return [
+    { key: 'all', label: 'Tous les plats' },
+    ...Array.from(found, ([key, label]) => ({ key, label })),
+  ]
+})
+
+function selectSpace(id) {
+  selectedSpaceId.value = id
+  selectedCategoryKey.value = 'all'
+}
+
+async function onCreateSpace(fields) {
+  const id = await menuStore.createSpace(fields)
+  if (!id) return
+  showSpaceForm.value = false
+  await loadMenu()
+  selectSpace(id)
+}
 
 const currentTable = computed(() =>
   tables.value.find((t) => String(t.id) === String(selectedTableId.value)),
@@ -528,14 +586,13 @@ const isCustomizable = (item) => {
   )
 }
 
-const availableDrinks = computed(() =>
-  allItems.value.filter(
-    (it) =>
-      it.is_available &&
-      ((it.categoryName || '').toLowerCase().includes('boisson') ||
-        (it.categoryName || '').toLowerCase().includes('drink')),
-  ),
-)
+// Boissons proposées avec un plat : celles des espaces Bar
+const availableDrinks = computed(() => {
+  const barIds = new Set(spaces.value.filter((s) => s.type === 'bar').map((s) => s.id))
+  return allItems.value.filter(
+    (it) => it.is_available && (barIds.has(it.spaceId) || /boisson|drink/i.test(it.categoryName || '')),
+  )
+})
 
 const availableSupplements = computed(() =>
   (supplements.value || []).filter((s) => s.is_available !== false),
@@ -543,31 +600,13 @@ const availableSupplements = computed(() =>
 
 const filteredItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return allItems.value.filter((item) => {
-    const nameLower = (item.name || '').toLowerCase()
-    const descLower = (item.description || '').toLowerCase()
-    const catLower = (item.categoryName || '').toLowerCase()
-
-    let matchesCat = true
-    if (selectedCategoryKey.value === 'entrees') {
-      matchesCat = catLower.includes('entrée') || catLower.includes('entree') || catLower.includes('snack')
-    } else if (selectedCategoryKey.value === 'burgers') {
-      matchesCat = nameLower.includes('burger') || nameLower.includes('wrap') || catLower.includes('burger')
-    } else if (selectedCategoryKey.value === 'pizzas') {
-      matchesCat = nameLower.includes('pizza') || catLower.includes('pizza')
-    } else if (selectedCategoryKey.value === 'plats') {
-      matchesCat = catLower.includes('plat')
-    } else if (selectedCategoryKey.value === 'grillades') {
-      matchesCat = catLower.includes('grillade')
-    } else if (selectedCategoryKey.value === 'boissons') {
-      matchesCat = catLower.includes('boisson')
-    } else if (selectedCategoryKey.value === 'desserts') {
-      matchesCat = catLower.includes('dessert') || catLower.includes('douceur')
-    }
-
-    const matchesSearch = !q || nameLower.includes(q) || descLower.includes(q)
-    return matchesCat && matchesSearch
-  })
+  return spaceItems.value.filter(
+    (item) =>
+      (selectedCategoryKey.value === 'all' || item.categoryKey === selectedCategoryKey.value) &&
+      (!q ||
+        (item.name || '').toLowerCase().includes(q) ||
+        (item.description || '').toLowerCase().includes(q)),
+  )
 })
 
 const visibleCart = computed(() => {
@@ -810,6 +849,8 @@ const loadMenu = async () => {
           ...item,
           categoryName: cat.name || item.category || 'Menu',
           categorySlug: cat.slug || '',
+           categoryKey: cat.id ?? cat.name,
+          spaceId: cat.menu_space_id ?? null,
         })
       }
     }
@@ -864,6 +905,7 @@ const submitOrder = async () => {
 
 onMounted(async () => {
   await Promise.all([loadTables(), loadMenu(), menuStore.loadSupplements(), billingStore.load(true)])
+    await menuStore.loadSpaces?.()
 })
 </script>
 <style scoped>
